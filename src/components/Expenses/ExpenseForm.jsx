@@ -12,6 +12,7 @@ const ExpenseForm = ({ isOpen, onClose, onSubmit, initialData, categories, accou
     receiptUrl: '',
     type: 'EXPENSE',
     accountId: '',
+    paymentChannel: '',
   });
 
   // ⭐ Managed merchant list
@@ -46,6 +47,7 @@ const ExpenseForm = ({ isOpen, onClose, onSubmit, initialData, categories, accou
         receiptUrl: initialData.receiptUrl || '',
         type: initialData.type || 'EXPENSE',
         accountId: initialData.accountId || '',
+        paymentChannel: initialData.paymentChannel || '',
       });
     } else {
       const firstCat = categories[0];
@@ -58,6 +60,7 @@ const ExpenseForm = ({ isOpen, onClose, onSubmit, initialData, categories, accou
         receiptUrl: '',
         type: firstCat?.type || 'EXPENSE',
         accountId: '',
+        paymentChannel: '',
       });
     }
     setIsAddingNew(false);
@@ -115,6 +118,13 @@ const ExpenseForm = ({ isOpen, onClose, onSubmit, initialData, categories, accou
       toast.error('Please enter a valid amount.');
       return;
     }
+    // New expenses must state how they were paid. Editing a historical record may
+    // keep it Unspecified rather than forcing a backfill.
+    if (!initialData && !formData.paymentChannel) {
+      toast.error('Choose a payment mode');
+      return;
+    }
+
     if (!formData.categoryId) {
       toast.error('Please select a category.');
       return;
@@ -305,9 +315,31 @@ const ExpenseForm = ({ isOpen, onClose, onSubmit, initialData, categories, accou
             />
           </div>
 
+          <div className="mb-4">
+            <label className="block text-gray-700 dark:text-gray-300 mb-2">
+              Payment Mode {initialData ? '' : <span className="text-red-500">*</span>}
+            </label>
+            <select
+              name="paymentChannel"
+              value={formData.paymentChannel}
+              onChange={handleChange}
+              required={!initialData}
+              className="w-full px-4 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+            >
+              <option value="">{initialData ? 'Unspecified' : 'Choose a payment mode'}</option>
+              <option value="UPI">UPI</option>
+              <option value="CARD">Credit Card (direct)</option>
+              <option value="DEBIT_CARD">Debit Card</option>
+              <option value="BANK_TRANSFER">Bank Transfer</option>
+              <option value="CASH">Cash</option>
+              <option value="WALLET">Wallet</option>
+              <option value="OTHER">Other</option>
+            </select>
+          </div>
+
           {accounts.length > 0 && (
             <div className="mb-4">
-              <label className="block text-gray-700 dark:text-gray-300 mb-2">Paid with (optional)</label>
+              <label className="block text-gray-700 dark:text-gray-300 mb-2">Paid from (optional)</label>
               <select
                 name="accountId"
                 value={formData.accountId}

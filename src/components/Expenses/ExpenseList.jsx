@@ -3,6 +3,7 @@ import api from '../../api/client';
 import toast from 'react-hot-toast';
 import ExpenseForm from './ExpenseForm';
 import ExpenseTrendChart from './ExpenseTrendChart';
+import PaymentInsights from './PaymentInsights';
 import { formatIndianCurrency } from '../../utils/helpers';
 import {
   MONTH_OPTIONS,
@@ -31,6 +32,7 @@ const ExpenseList = () => {
   const [filterAccount, setFilterAccount] = useState('');
   const [filterChannel, setFilterChannel] = useState('');
   const [accounts, setAccounts] = useState([]);
+  const [view, setView] = useState('transactions');
   const [filterYear, setFilterYear] = useState('');
 
   useEffect(() => {
@@ -257,17 +259,21 @@ const ExpenseList = () => {
           </select>
         </label>
         <label className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
-          <span className="whitespace-nowrap">Channel</span>
+          <span className="whitespace-nowrap">Payment mode</span>
           <select
             value={filterChannel}
             onChange={(e) => setFilterChannel(e.target.value)}
-            aria-label="Filter by payment channel"
+            aria-label="Filter by payment mode"
             className="px-3 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white"
           >
-            <option value="">All Channels</option>
+            <option value="">All Modes</option>
             <option value="UPI">UPI</option>
-            <option value="CARD">Card</option>
+            <option value="CARD">Credit Card (direct)</option>
+            <option value="DEBIT_CARD">Debit Card</option>
+            <option value="BANK_TRANSFER">Bank Transfer</option>
             <option value="CASH">Cash</option>
+            <option value="WALLET">Wallet</option>
+            <option value="OTHER">Other</option>
           </select>
         </label>
         {/* ⭐ Merchant filter */}
@@ -320,6 +326,33 @@ const ExpenseList = () => {
         </div>
       </div>
 
+      <div className="inline-flex rounded-lg border dark:border-gray-700 overflow-hidden mb-6">
+        {[
+          ['transactions', 'Transactions'],
+          ['insights', 'Payment Insights'],
+        ].map(([key, label]) => (
+          <button
+            key={key}
+            onClick={() => setView(key)}
+            className={`px-4 py-2 text-sm ${
+              view === key
+                ? 'bg-blue-600 text-white'
+                : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300'
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {view === 'insights' ? (
+        <PaymentInsights
+          expenses={sorted}
+          accounts={accounts}
+          onEdit={(row) => { setEditingExpense(row); setShowForm(true); }}
+        />
+      ) : (
+        <>
       {/* Same filtered rows as the table below; only EXPENSE rows are plotted. */}
       <ExpenseTrendChart
         expenses={sorted}
@@ -430,6 +463,9 @@ const ExpenseList = () => {
           </table>
         </div>
       </div>
+
+        </>
+      )}
 
       <ExpenseForm
         isOpen={showForm}
