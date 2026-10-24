@@ -18,6 +18,7 @@ import Income from './components/Income/Income';
 import RecurringRules from './components/Recurring/RecurringRules';
 import MerchantInsights from './components/Merchants/MerchantInsights';
 import LoansList from './components/Loans/LoansList';
+import Accounts from './components/Accounts/Accounts';
 import LoanForm from './components/Loans/LoanForm';
 import LoanDetail from './components/Loans/LoanDetail';
 
@@ -60,6 +61,7 @@ function App() {
           <Route path="/reset-password" element={<ResetPassword />} />
           <Route path="/" element={token ? <Dashboard /> : <Navigate to="/login" />} />
           <Route path="/expenses" element={token ? <ExpenseList /> : <Navigate to="/login" />} />
+          <Route path="/accounts" element={token ? <Accounts /> : <Navigate to="/login" />} />
           <Route path="/budgets" element={token ? <BudgetManager /> : <Navigate to="/login" />} />
           <Route path="/categories" element={token ? <CategoryManager /> : <Navigate to="/login" />} />
           <Route path="/settings" element={token ? <Settings /> : <Navigate to="/login" />} />

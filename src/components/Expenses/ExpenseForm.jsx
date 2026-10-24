@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import api from '../../api/client';
 import toast from 'react-hot-toast';
 
-const ExpenseForm = ({ isOpen, onClose, onSubmit, initialData, categories, isLoading }) => {
+const ExpenseForm = ({ isOpen, onClose, onSubmit, initialData, categories, accounts = [], isLoading }) => {
   const [formData, setFormData] = useState({
     amount: '',
     date: new Date().toISOString().split('T')[0],
@@ -11,6 +11,7 @@ const ExpenseForm = ({ isOpen, onClose, onSubmit, initialData, categories, isLoa
     categoryId: '',
     receiptUrl: '',
     type: 'EXPENSE',
+    accountId: '',
   });
 
   // ⭐ Managed merchant list
@@ -44,6 +45,7 @@ const ExpenseForm = ({ isOpen, onClose, onSubmit, initialData, categories, isLoa
         categoryId: initialData.categoryId || '',
         receiptUrl: initialData.receiptUrl || '',
         type: initialData.type || 'EXPENSE',
+        accountId: initialData.accountId || '',
       });
     } else {
       const firstCat = categories[0];
@@ -55,6 +57,7 @@ const ExpenseForm = ({ isOpen, onClose, onSubmit, initialData, categories, isLoa
         categoryId: firstCat ? firstCat.id : '',
         receiptUrl: '',
         type: firstCat?.type || 'EXPENSE',
+        accountId: '',
       });
     }
     setIsAddingNew(false);
@@ -301,6 +304,25 @@ const ExpenseForm = ({ isOpen, onClose, onSubmit, initialData, categories, isLoa
               className="w-full px-4 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
           </div>
+
+          {accounts.length > 0 && (
+            <div className="mb-4">
+              <label className="block text-gray-700 dark:text-gray-300 mb-2">Paid with (optional)</label>
+              <select
+                name="accountId"
+                value={formData.accountId}
+                onChange={handleChange}
+                className="w-full px-4 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+              >
+                <option value="">Not specified</option>
+                {accounts.map((account) => (
+                  <option key={account.id} value={account.id}>
+                    {account.type === 'CREDIT_CARD' ? 'Card' : 'Bank'} — {account.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
 
           <div className="flex justify-end space-x-3">
             <button

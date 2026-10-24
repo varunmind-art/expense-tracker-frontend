@@ -28,6 +28,9 @@ const ExpenseList = () => {
   const [submitting, setSubmitting] = useState(false);
   const [typeTab, setTypeTab] = useState('ALL');
   const [filterMonth, setFilterMonth] = useState('');
+  const [filterAccount, setFilterAccount] = useState('');
+  const [filterChannel, setFilterChannel] = useState('');
+  const [accounts, setAccounts] = useState([]);
   const [filterYear, setFilterYear] = useState('');
 
   useEffect(() => {
@@ -36,14 +39,16 @@ const ExpenseList = () => {
 
   const fetchData = async () => {
     try {
-      const [expRes, catRes, merRes] = await Promise.all([
+      const [expRes, catRes, merRes, accRes] = await Promise.all([
         api.get('/expenses'),
         api.get('/categories'),
         api.get('/merchants'),
+        api.get('/accounts').catch(() => ({ data: [] })),
       ]);
       setExpenses(expRes.data);
       setCategories(catRes.data);
       setMerchantList(merRes.data || []);
+      setAccounts(accRes.data || []);
     } catch (error) {
       toast.error('Failed to load data');
     } finally {
@@ -110,6 +115,8 @@ const ExpenseList = () => {
     merchant: filterMerchant,
     month: filterMonth,
     year: filterYear,
+    accountId: filterAccount,
+    channel: filterChannel,
   };
 
   // Memoised on the primitive filters so the derived arrays keep a stable
@@ -118,7 +125,7 @@ const ExpenseList = () => {
   const filtered = useMemo(
     () => filterExpenses(expenses, activeFilters),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [expenses, typeTab, search, filterCategory, filterMerchant, filterMonth, filterYear]
+    [expenses, typeTab, search, filterCategory, filterMerchant, filterMonth, filterYear, filterAccount, filterChannel]
   );
   const sorted = useMemo(
     () => sortExpenses(filtered, { sortBy, sortOrder }),
@@ -139,6 +146,8 @@ const ExpenseList = () => {
     setFilterCategory('');
     setFilterMerchant('');
     setSearch('');
+    setFilterAccount('');
+    setFilterChannel('');
   };
 
   if (loading) return <div className="text-center py-10">Loading...</div>;
@@ -233,6 +242,34 @@ const ExpenseList = () => {
         >
           Clear Filters
         </button>
+        <label className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
+          <span className="whitespace-nowrap">Account</span>
+          <select
+            value={filterAccount}
+            onChange={(e) => setFilterAccount(e.target.value)}
+            aria-label="Filter by funding account"
+            className="px-3 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+          >
+            <option value="">All Accounts</option>
+            {accounts.map((a) => (
+              <option key={a.id} value={a.id}>{a.name}</option>
+            ))}
+          </select>
+        </label>
+        <label className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
+          <span className="whitespace-nowrap">Channel</span>
+          <select
+            value={filterChannel}
+            onChange={(e) => setFilterChannel(e.target.value)}
+            aria-label="Filter by payment channel"
+            className="px-3 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+          >
+            <option value="">All Channels</option>
+            <option value="UPI">UPI</option>
+            <option value="CARD">Card</option>
+            <option value="CASH">Cash</option>
+          </select>
+        </label>
         {/* ⭐ Merchant filter */}
         <select
           value={filterMerchant}
@@ -300,6 +337,7 @@ const ExpenseList = () => {
                 <th className="px-4 py-3 text-left text-sm font-semibold text-gray-700 dark:text-gray-300">Type</th>
                 <th className="px-4 py-3 text-left text-sm font-semibold text-gray-700 dark:text-gray-300">Category</th>
                 <th className="px-4 py-3 text-left text-sm font-semibold text-gray-700 dark:text-gray-300">Merchant</th>
+                <th className="px-4 py-3 text-left text-sm font-semibold text-gray-700 dark:text-gray-300">Paid with</th>
                 <th className="px-4 py-3 text-left text-sm font-semibold text-gray-700 dark:text-gray-300">Note</th>
                 <th className="px-4 py-3 text-right text-sm font-semibold text-gray-700 dark:text-gray-300">Amount</th>
                 <th className="px-4 py-3 text-center text-sm font-semibold text-gray-700 dark:text-gray-300">Actions</th>
@@ -345,6 +383,25 @@ const ExpenseList = () => {
                           <span className="text-gray-400">—</span>
                         )}
                       </td>
+                      <td className="px-4 py-3 text-sm text-gray-700 dark:text-gray-300">
+                        {(() => {
+                          const account = accounts.find((a) => a.id === e.accountId);
+                          if (!account) return <span className="text-gray-400">—</span>;
+                          return (
+                            <span className="inline-flex flex-col">
+                              <span className="inline-flex items-center gap-1">
+                                <span className="text-xs px-1.5 py-0.5 rounded bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200">
+                                  {account.type === 'CREDIT_CARD' ? 'Card' : 'Bank'}
+                                </span>
+                                <span>{account.name}</span>
+                              </span>
+                              {e.paymentChannel && (
+                                <span className="text-xs text-gray-500 dark:text-gray-400">{e.paymentChannel}</span>
+                              )}
+                            </span>
+                          );
+                        })()}
+                      </td>
                       <td className="px-4 py-3 text-sm text-gray-700 dark:text-gray-300">{e.note || '-'}</td>
                       <td className={`px-4 py-3 text-sm font-semibold text-right ${
                         isSav ? 'text-green-600 dark:text-green-400' : 'text-gray-800 dark:text-white'
@@ -380,6 +437,7 @@ const ExpenseList = () => {
         onSubmit={handleSubmit}
         initialData={editingExpense}
         categories={categories}
+        accounts={accounts}
         isLoading={submitting}
       />
     </div>

@@ -39,6 +39,8 @@ export const DEFAULT_TRANSACTION_FILTERS = {
   merchant: '',
   month: '',
   year: '',
+  accountId: '',
+  channel: '',
 };
 
 const ISO_CALENDAR = /^(\d{4})-(\d{2})-(\d{2})/;
@@ -109,6 +111,8 @@ export const filterExpenses = (expenses = [], filters = {}) => {
     merchant = '',
     month = '',
     year = '',
+    accountId = '',
+    channel = '',
   } = filters || {};
 
   const needle = String(search || '').toLowerCase();
@@ -123,6 +127,9 @@ export const filterExpenses = (expenses = [], filters = {}) => {
 
     if (categoryId && expense.categoryId !== categoryId) return false;
     if (merchant && expense.merchant !== merchant) return false;
+    // Funding account and payment channel are separate from the category.
+    if (accountId && expense.accountId !== accountId) return false;
+    if (channel && String(expense.paymentChannel || '').toUpperCase() !== channel) return false;
 
     if (needle) {
       const matches =
@@ -191,6 +198,9 @@ export const summarizeTransactions = (rows = []) => {
 
 /** True when any filter other than sorting/type is narrowing the list. */
 export const hasActiveFilters = (filters = {}) => {
-  const { search = '', categoryId = '', merchant = '', month = '', year = '' } = filters || {};
-  return Boolean(search) || Boolean(categoryId) || Boolean(merchant) || Boolean(month) || Boolean(year);
+  const {
+    search = '', categoryId = '', merchant = '', month = '', year = '', accountId = '', channel = '',
+  } = filters || {};
+  return Boolean(search) || Boolean(categoryId) || Boolean(merchant) || Boolean(month) ||
+    Boolean(year) || Boolean(accountId) || Boolean(channel);
 };
