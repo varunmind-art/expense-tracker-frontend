@@ -1,10 +1,11 @@
-import React from 'react';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
+import { appLocalDateString } from '../../utils/dateWindow';
+import { formatIndianCurrency } from '../../utils/helpers';
 
 const TrendChart = ({ expenses }) => {
   const days = {};
   expenses.forEach(exp => {
-    const date = new Date(exp.date).toISOString().split('T')[0];
+    const date = appLocalDateString(exp.date);
     // ✅ Parse amount to float
     days[date] = (days[date] || 0) + parseFloat(exp.amount || 0);
   });
@@ -26,7 +27,7 @@ const TrendChart = ({ expenses }) => {
           <CartesianGrid strokeDasharray="3 3" />
           <XAxis dataKey="date" />
           <YAxis />
-          <Tooltip />
+          <Tooltip formatter={(value) => formatIndianCurrency(value)} />
           <Legend />
           <Line type="monotone" dataKey="amount" stroke="#8884d8" strokeWidth={2} />
         </LineChart>

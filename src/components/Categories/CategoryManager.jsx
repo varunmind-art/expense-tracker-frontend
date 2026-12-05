@@ -330,10 +330,10 @@ const CategoryManager = () => {
     if (!window.confirm('Delete this category?')) return;
     try {
       await api.delete(`/categories/${id}`);
-      setCategories(categories.filter((c) => c.id !== id));
+      setCategories((prev) => prev.filter((c) => c.id !== id));
       toast.success('Deleted');
     } catch (error) {
-      toast.error('Cannot delete default categories');
+      toast.error(error.response?.data?.error || 'Failed to delete category');
     }
   };
 

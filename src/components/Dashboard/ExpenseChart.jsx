@@ -1,5 +1,5 @@
-import React from 'react';
 import { PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer } from 'recharts';
+import { formatIndianCurrency } from '../../utils/helpers';
 
 const COLORS = ['#FF6B6B', '#4ECDC4', '#45B7D1', '#96CEB4', '#FFEEAD', '#D4A5A5', '#9B59B6', '#E67E22', '#2ECC71', '#95A5A6'];
 
@@ -31,7 +31,7 @@ const ExpenseChart = ({ expenses }) => {
               <Cell key={`cell-${index}`} fill={entry.color} />
             ))}
           </Pie>
-          <Tooltip />
+          <Tooltip formatter={(value) => formatIndianCurrency(value)} />
           <Legend />
         </PieChart>
       </ResponsiveContainer>

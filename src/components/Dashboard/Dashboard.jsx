@@ -17,6 +17,7 @@ const Dashboard = () => {
   const [expenses, setExpenses] = useState([]);
   const [budgets, setBudgets] = useState([]);
   const [categories, setCategories] = useState([]);
+  const [accounts, setAccounts] = useState([]);
   const [summary, setSummary] = useState(null);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('this-month');
@@ -50,7 +51,7 @@ const Dashboard = () => {
       const endDate = dateWindow.end;
       const monthStr = dateWindow.monthLabel;
 
-      const [expRes, budRes, catRes, sumRes] = await Promise.all([
+      const [expRes, budRes, catRes, sumRes, accRes] = await Promise.all([
         api.get('/expenses', {
           params: {
             startDate: startDate.toISOString(),
@@ -61,11 +62,13 @@ const Dashboard = () => {
         api.get('/budgets'),
         api.get('/categories'),
         api.get('/dashboard/summary', { params: { month: monthStr } }),
+        api.get('/accounts').catch(() => ({ data: [] })),
       ]);
       setExpenses(expRes.data);
       setBudgets(budRes.data);
       setCategories(catRes.data);
       setSummary(sumRes.data);
+      setAccounts(accRes.data || []);
     } catch (error) {
       console.error(error);
       toast.error('Failed to load dashboard data');
@@ -164,6 +167,7 @@ const Dashboard = () => {
         onSubmit={handleAddExpense}
         initialData={null}
         categories={categories}
+        accounts={accounts}
         isLoading={submitting}
       />
     </div>

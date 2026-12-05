@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import api from '../../api/client';
 import toast from 'react-hot-toast';
 import ExpenseForm from './ExpenseForm';
@@ -15,13 +16,15 @@ import {
 } from '../../utils/expenseFilters';
 
 const ExpenseList = () => {
+  const [searchParams] = useSearchParams();
+  const initialMerchant = searchParams.get('merchant') || '';
   const [expenses, setExpenses] = useState([]);
   const [categories, setCategories] = useState([]);
   const [merchantList, setMerchantList] = useState([]); // ⭐
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [filterCategory, setFilterCategory] = useState('');
-  const [filterMerchant, setFilterMerchant] = useState(''); // ⭐
+  const [filterMerchant, setFilterMerchant] = useState(initialMerchant); // ⭐
   const [sortBy, setSortBy] = useState('date');
   const [sortOrder, setSortOrder] = useState('desc');
   const [showForm, setShowForm] = useState(false);
@@ -34,6 +37,13 @@ const ExpenseList = () => {
   const [accounts, setAccounts] = useState([]);
   const [view, setView] = useState('transactions');
   const [filterYear, setFilterYear] = useState('');
+
+  useEffect(() => {
+    const paramMerchant = searchParams.get('merchant');
+    if (paramMerchant !== null) {
+      setFilterMerchant(paramMerchant);
+    }
+  }, [searchParams]);
 
   useEffect(() => {
     fetchData();
@@ -63,8 +73,8 @@ const ExpenseList = () => {
     try {
       await api.delete(`/expenses/${id}`);
       toast.success('Deleted');
-      setExpenses(expenses.filter((e) => e.id !== id));
-    } catch (error) {
+      setExpenses((prev) => prev.filter((e) => e.id !== id));
+    } catch {
       toast.error('Delete failed');
     }
   };
@@ -74,11 +84,11 @@ const ExpenseList = () => {
     try {
       if (editingExpense) {
         const res = await api.put(`/expenses/${editingExpense.id}`, data);
-        setExpenses(expenses.map((e) => (e.id === res.data.id ? res.data : e)));
+        setExpenses((prev) => prev.map((e) => (e.id === res.data.id ? res.data : e)));
         toast.success('Updated');
       } else {
         const res = await api.post('/expenses', data);
-        setExpenses([res.data, ...expenses]);
+        setExpenses((prev) => [res.data, ...prev]);
         toast.success(data.type === 'SAVINGS' ? 'Savings added!' : 'Expense added!');
       }
       // Refresh merchant list
@@ -379,7 +389,7 @@ const ExpenseList = () => {
             <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
               {sorted.length === 0 ? (
                 <tr>
-                  <td colSpan="7" className="px-4 py-8 text-center text-gray-500 dark:text-gray-400">
+                  <td colSpan="8" className="px-4 py-8 text-center text-gray-500 dark:text-gray-400">
                     No entries found
                   </td>
                 </tr>
