@@ -2,7 +2,7 @@ name: Frontend CI
 
 on:
   push:
-    branches: [main, p0-hardening]
+    branches: [main, p0-hardening, 'm5-*']
   pull_request:
     branches: [main]
 

@@ -8,6 +8,29 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'icons.svg', 'icon-192.png', 'icon-512.png'],
+      workbox: {
+        runtimeCaching: [
+          {
+            urlPattern: ({ url, request }) =>
+              request.method === 'GET' &&
+              /^\/api\/(categories|accounts|payment-accounts|expenses|incomes|budgets|loans|merchants|merchant-list|recurring-rules|dashboard|pending)/.test(
+                url.pathname
+              ),
+            handler: 'NetworkFirst',
+            options: {
+              cacheName: 'expense-api-read-cache',
+              networkTimeoutSeconds: 5,
+              expiration: {
+                maxEntries: 80,
+                maxAgeSeconds: 24 * 60 * 60,
+              },
+              cacheableResponse: {
+                statuses: [0, 200],
+              },
+            },
+          },
+        ],
+      },
       manifest: {
         name: 'Expense Tracker',
         short_name: 'Expenses',

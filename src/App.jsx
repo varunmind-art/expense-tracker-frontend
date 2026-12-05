@@ -8,6 +8,7 @@ import ForgotPassword from './components/Auth/ForgotPassword';
 import ResetPassword from './components/Auth/ResetPassword';
 import Navbar from './components/Layout/Navbar';
 import ErrorBoundary from './components/Common/ErrorBoundary';
+import OfflineBanner from './components/Common/OfflineBanner';
 
 // Route-level code splitting keeps the initial bundle small while lazily
 // loading charts, loan tables, and secondary tools on navigation.
@@ -61,6 +62,7 @@ function App() {
     <ErrorBoundary>
       <div className="min-h-screen bg-gray-50 dark:bg-gray-900 transition-colors duration-200">
         <Toaster position="top-right" />
+        <OfflineBanner />
         {token && <Navbar />}
         <div className={token ? 'container mx-auto px-4 py-6' : ''}>
           <Suspense fallback={<PageLoader />}>
