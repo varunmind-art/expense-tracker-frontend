@@ -129,8 +129,8 @@ const ExpenseFormBody = ({ onClose, onSubmit, initialData, categories, accounts 
     formData.merchant && !managedMerchants.some((m) => m.name === formData.merchant);
 
   const modal = (
-    <div className="fixed inset-0 glass-scrim flex items-center justify-center z-50 p-4 overflow-y-auto">
-      <div className="glass-surface-elevated max-w-md w-full p-6 my-8">
+    <div className="fixed inset-0 glass-scrim fade-scrim flex items-center justify-center z-50 p-4 overflow-y-auto">
+      <div className="glass-surface-elevated spring-pop max-w-md w-full p-6 my-8">
         <h2 className="text-2xl font-bold text-gray-800 dark:text-white glass:text-white mb-4">
           {initialData ? 'Edit Entry' : isSavings ? 'Add Savings' : 'Add Expense'}
         </h2>

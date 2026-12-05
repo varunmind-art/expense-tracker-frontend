@@ -50,7 +50,7 @@ const TrendTooltip = ({ active, payload, colors }) => {
 
 const Stat = ({ label, value, hint, tone = '' }) => (
   <div>
-    <p className="text-xs text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant glass:uppercase glass:tracking-wider glass:font-medium">
+    <p className="text-xs text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant glass:font-medium">
       {label}
     </p>
     <p className={`text-lg font-bold tabular-nums ${tone || 'text-gray-800 dark:text-white glass:text-white'}`}>

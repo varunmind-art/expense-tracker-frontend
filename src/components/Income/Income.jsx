@@ -146,7 +146,7 @@ const Income = () => {
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
-        <h1 className="text-3xl font-bold text-gray-800 dark:text-white glass:text-white glass:tracking-tight glass-text-shadow">
+        <h1 className="page-title text-gray-800 dark:text-white glass:text-white glass-text-shadow">
           Income
         </h1>
         <input
@@ -304,9 +304,9 @@ const Income = () => {
         onClose={savingEdit ? () => {} : () => setEditingIncome(null)}
         className="relative z-50"
       >
-        <div className="fixed inset-0 glass-scrim" aria-hidden="true" />
+        <div className="fixed inset-0 glass-scrim fade-scrim" aria-hidden="true" />
         <div className="fixed inset-0 flex items-center justify-center p-4">
-          <DialogPanel className="max-w-md w-full glass-surface-elevated p-6">
+          <DialogPanel className="max-w-md w-full glass-surface-elevated spring-pop p-6">
             <DialogTitle className="text-xl font-bold text-gray-800 dark:text-white glass:text-white mb-4">
               Edit Income
             </DialogTitle>

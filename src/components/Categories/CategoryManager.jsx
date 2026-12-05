@@ -155,7 +155,7 @@ const IconPicker = ({ value, onChange }) => {
           ) : (
             filtered.map((g) => (
               <div key={g.label} className="mb-2">
-                <div className="text-xs font-semibold text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant uppercase tracking-wider sticky top-12 bg-white dark:bg-gray-800 glass:bg-[#131b2e]/90 py-1">
+                <div className="text-xs font-semibold text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant sticky top-12 bg-white dark:bg-gray-800 glass:bg-[#131b2e]/90 py-1">
                   {g.label}
                 </div>
                 <div className="grid grid-cols-5 gap-1">
@@ -350,7 +350,7 @@ const CategoryManager = () => {
 
   return (
     <div>
-      <h1 className="text-3xl font-bold text-gray-800 dark:text-white glass:text-white glass:tracking-tight glass-text-shadow mb-6">
+      <h1 className="page-title text-gray-800 dark:text-white glass:text-white glass-text-shadow mb-6">
         Categories
       </h1>
 
@@ -431,8 +431,8 @@ const CategoryManager = () => {
       {/* Edit Modal */}
       {editingId &&
         createPortal(
-          <div className="fixed inset-0 glass-scrim flex items-center justify-center z-50 p-4">
-            <div className="glass-surface-elevated max-w-md w-full p-6">
+          <div className="fixed inset-0 glass-scrim fade-scrim flex items-center justify-center z-50 p-4">
+            <div className="glass-surface-elevated spring-pop max-w-md w-full p-6">
               <h2 className="text-2xl font-bold text-gray-800 dark:text-white glass:text-white mb-4">Edit Category</h2>
               <form onSubmit={(e) => { e.preventDefault(); handleSaveEdit(); }}>
                 <div className="mb-4">

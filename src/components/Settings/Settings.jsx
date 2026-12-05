@@ -90,7 +90,7 @@ const Settings = () => {
   return (
     <div className="space-y-6 max-w-3xl">
       <div>
-        <h1 className="text-3xl font-bold text-gray-800 dark:text-white glass:text-white glass:tracking-tight glass-text-shadow">
+        <h1 className="page-title text-gray-800 dark:text-white glass:text-white glass-text-shadow">
           Settings
         </h1>
         {user?.email && (

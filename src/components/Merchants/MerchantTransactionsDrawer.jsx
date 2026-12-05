@@ -268,11 +268,11 @@ const MerchantTransactionsDrawerBody = ({ merchantName, onClose }) => {
 
   const drawerContent = (
     <div
-      className="fixed inset-0 glass-scrim z-50 flex justify-end"
+      className="fixed inset-0 glass-scrim fade-scrim z-50 flex justify-end"
       onClick={onClose}
     >
       <div
-        className="glass-drawer h-full w-full max-w-md overflow-y-auto"
+        className="glass-drawer spring-drawer-right h-full w-full max-w-md overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}

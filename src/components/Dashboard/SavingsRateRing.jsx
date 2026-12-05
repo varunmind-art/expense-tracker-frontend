@@ -20,9 +20,12 @@ const SavingsRateRing = ({ summary }) => {
   const offset = circumference - (rate / 100) * circumference;
 
   return (
-    <div className="glass-surface p-4 glass:p-6 flex flex-col items-center justify-center">
-      <h3 className="text-lg font-semibold text-gray-800 dark:text-white glass:text-white glass-text-shadow mb-4 self-start">
-        Savings Rate
+    <div
+      data-spotlight="saved"
+      className="glass-surface cq-card p-4 glass:p-6 flex flex-col items-center justify-center"
+    >
+      <h3 className="section-title text-gray-800 dark:text-white glass:text-white glass-text-shadow mb-4 self-start">
+        Savings rate
       </h3>
       <div className="relative" style={{ width: size, height: size }}>
         <svg width={size} height={size} className="-rotate-90 overflow-visible">

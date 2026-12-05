@@ -195,8 +195,8 @@ const LoanPayments = ({ loanId, payments = [], totals = null, outstanding = null
 
       {editing &&
         createPortal(
-          <div className="fixed inset-0 glass-scrim flex items-center justify-center z-50 p-4">
-            <div className="glass-surface-elevated max-w-md w-full p-6">
+          <div className="fixed inset-0 glass-scrim fade-scrim flex items-center justify-center z-50 p-4">
+            <div className="glass-surface-elevated spring-pop max-w-md w-full p-6">
               <h2 className="text-2xl font-bold text-gray-800 dark:text-white glass:text-white mb-1">
                 Edit payment
               </h2>

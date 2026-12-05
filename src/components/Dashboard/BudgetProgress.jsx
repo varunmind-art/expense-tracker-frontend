@@ -89,7 +89,7 @@ const BudgetProgress = ({ expenses, budgets, window: availableWindow }) => {
 
             <div className="w-full bg-gray-200 dark:bg-gray-700 glass:bg-white/10 rounded-full h-2.5 overflow-hidden">
               <div
-                className={`h-2.5 rounded-full transition-all duration-500 ${
+                className={`h-2.5 rounded-full transition-[width] duration-500 ${
                   row.overBudget
                     ? 'bg-red-600 glass:bg-rose-400'
                     : row.percentage > 90

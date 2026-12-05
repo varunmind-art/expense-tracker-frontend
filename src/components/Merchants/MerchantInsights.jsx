@@ -350,7 +350,7 @@ const MerchantInsights = () => {
     <div>
       <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
         <div>
-          <h1 className="text-3xl font-bold text-gray-800 dark:text-white glass:text-white glass:tracking-tight glass-text-shadow">
+          <h1 className="page-title text-gray-800 dark:text-white glass:text-white glass-text-shadow">
             Merchant Insights
           </h1>
           <p className="text-sm text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant mt-1">
@@ -367,28 +367,28 @@ const MerchantInsights = () => {
 
       <ManageMerchantsPanel />
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+      <div className="snap-rail md:grid-cols-3 md:gap-4 mb-6">
         <div className="glass-surface p-4 glass:p-5">
-          <p className="text-sm text-gray-500 dark:text-gray-400 glass:text-xs glass:uppercase glass:tracking-wider glass:font-semibold glass:text-glass-on-surface-variant">
-            Merchants Active
+          <p className="text-sm text-gray-500 dark:text-gray-400 glass:font-medium glass:text-glass-on-surface-variant">
+            Merchants active
           </p>
-          <p className="text-2xl font-bold text-gray-800 dark:text-white glass:text-white tabular-nums mt-0.5">
+          <p className="kpi-hero text-gray-800 dark:text-white glass:text-white mt-0.5">
             {filtered.length}
           </p>
         </div>
         <div className="glass-surface p-4 glass:p-5">
-          <p className="text-sm text-gray-500 dark:text-gray-400 glass:text-xs glass:uppercase glass:tracking-wider glass:font-semibold glass:text-glass-on-surface-variant">
-            Total Spent
+          <p className="text-sm text-gray-500 dark:text-gray-400 glass:font-medium glass:text-glass-on-surface-variant">
+            Total spent
           </p>
-          <p className="text-2xl font-bold text-gray-800 dark:text-white glass:text-white tabular-nums mt-0.5">
+          <p className="kpi-hero text-gray-800 dark:text-white glass:text-white mt-0.5">
             {formatIndianCurrency(totalMonth)}
           </p>
         </div>
         <div className="glass-surface p-4 glass:p-5">
-          <p className="text-sm text-gray-500 dark:text-gray-400 glass:text-xs glass:uppercase glass:tracking-wider glass:font-semibold glass:text-glass-on-surface-variant">
-            Avg Per Merchant
+          <p className="text-sm text-gray-500 dark:text-gray-400 glass:font-medium glass:text-glass-on-surface-variant">
+            Average per merchant
           </p>
-          <p className="text-2xl font-bold text-gray-800 dark:text-white glass:text-white tabular-nums mt-0.5">
+          <p className="kpi-hero text-gray-800 dark:text-white glass:text-white mt-0.5">
             {formatIndianCurrency(filtered.length > 0 ? totalMonth / filtered.length : 0)}
           </p>
         </div>

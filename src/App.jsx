@@ -8,6 +8,7 @@ import Register from './components/Auth/Register';
 import ForgotPassword from './components/Auth/ForgotPassword';
 import ResetPassword from './components/Auth/ResetPassword';
 import Navbar from './components/Layout/Navbar';
+import MobileDock from './components/Layout/MobileDock';
 import ErrorBoundary from './components/Common/ErrorBoundary';
 import OfflineBanner from './components/Common/OfflineBanner';
 
@@ -35,7 +36,7 @@ const PageLoader = () => (
 
 const NotFound = () => (
   <div className="max-w-md mx-auto mt-16 glass-surface p-8 text-center space-y-4">
-    <h1 className="text-2xl font-bold text-gray-800 dark:text-white glass:text-white">Page not found</h1>
+    <h1 className="page-title text-gray-800 dark:text-white glass:text-white">Page not found</h1>
     <p className="text-sm text-gray-600 dark:text-gray-300 glass:text-glass-on-surface-variant">
       The page you are looking for does not exist.
     </p>
@@ -84,7 +85,7 @@ function App() {
           <Toaster position="top-right" toastOptions={toastOptions} />
           <OfflineBanner />
           {token && <Navbar />}
-          <div className={token ? 'container mx-auto px-4 sm:px-6 py-6 flex-1' : 'flex-1'}>
+          <main className={token ? 'container mx-auto px-4 sm:px-6 pt-6 pb-24 lg:pb-8 flex-1' : 'flex-1'}>
             <Suspense fallback={<PageLoader />}>
               <Routes>
                 <Route path="/login" element={!token ? <Login /> : <Navigate to="/" />} />
@@ -110,7 +111,8 @@ function App() {
                 <Route path="*" element={token ? <NotFound /> : <Navigate to="/login" replace />} />
               </Routes>
             </Suspense>
-          </div>
+          </main>
+          {token && <MobileDock />}
         </div>
       </div>
     </ErrorBoundary>

@@ -26,10 +26,10 @@ const Register = () => {
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900 glass:bg-transparent px-4 py-10">
       <div className="fixed top-4 right-4 z-20"><ThemeToggle showLabels /></div>
-      <div className="max-w-md w-full glass-surface-elevated p-8">
-        <h2 className="text-3xl font-bold text-center text-gray-800 dark:text-white glass:text-white glass-text-shadow mb-6">
+      <div className="max-w-md w-full glass-surface-elevated spring-pop p-8">
+        <h1 className="page-title text-center text-gray-800 dark:text-white glass:text-white glass-text-shadow mb-6">
           Create Account
-        </h2>
+        </h1>
         <form onSubmit={handleSubmit}>
           <div className="mb-4">
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 glass:text-glass-on-surface mb-2">
