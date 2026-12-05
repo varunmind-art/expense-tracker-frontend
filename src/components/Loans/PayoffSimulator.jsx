@@ -6,8 +6,8 @@ import { BUTTON, CARD, INPUT, LABEL, formatDate, formatMonths, formatPercent } f
 
 const Stat = ({ label, value, tone = '' }) => (
   <div>
-    <p className="text-xs text-gray-500 dark:text-gray-400">{label}</p>
-    <p className={`text-lg font-bold ${tone || 'text-gray-800 dark:text-white'}`}>{value}</p>
+    <p className="text-xs text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant">{label}</p>
+    <p className={`text-lg font-bold tabular-nums ${tone || 'text-gray-800 dark:text-white glass:text-white'}`}>{value}</p>
   </div>
 );
 
@@ -137,8 +137,10 @@ const PayoffSimulator = ({ loan, summary, onRecord }) => {
             <button
               type="button"
               onClick={() => setKeepEmi(true)}
-              className={`px-3 py-2 rounded-lg text-sm transition ${
-                keepEmi ? 'bg-blue-600 text-white' : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200'
+              className={`px-3 py-2 rounded-lg glass:rounded-xl text-sm font-medium transition ${
+                keepEmi
+                  ? 'bg-blue-600 text-white glass:bg-white glass:text-[#2f3131]'
+                  : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 glass:bg-white/10 glass:text-white/80 glass:border glass:border-white/15 glass:hover:bg-white/20'
               }`}
             >
               Reduce my tenure (keep the EMI)
@@ -146,8 +148,10 @@ const PayoffSimulator = ({ loan, summary, onRecord }) => {
             <button
               type="button"
               onClick={() => setKeepEmi(false)}
-              className={`px-3 py-2 rounded-lg text-sm transition ${
-                !keepEmi ? 'bg-blue-600 text-white' : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200'
+              className={`px-3 py-2 rounded-lg glass:rounded-xl text-sm font-medium transition ${
+                !keepEmi
+                  ? 'bg-blue-600 text-white glass:bg-white glass:text-[#2f3131]'
+                  : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 glass:bg-white/10 glass:text-white/80 glass:border glass:border-white/15 glass:hover:bg-white/20'
               }`}
             >
               Reduce my EMI
@@ -204,8 +208,8 @@ const PayoffSimulator = ({ loan, summary, onRecord }) => {
           </div>
 
           <div className="overflow-x-auto">
-            <table className="min-w-full text-sm">
-              <thead className="bg-gray-50 dark:bg-gray-700/50 text-gray-600 dark:text-gray-300">
+            <table className="min-w-full text-sm tabular-nums">
+              <thead className="glass-table-head text-gray-600 dark:text-gray-300 glass:text-glass-on-surface-variant">
                 <tr>
                   <th className="px-3 py-2 text-left font-medium">Scenario</th>
                   <th className="px-3 py-2 text-right font-medium">Months left</th>
@@ -213,9 +217,9 @@ const PayoffSimulator = ({ loan, summary, onRecord }) => {
                   <th className="px-3 py-2 text-right font-medium">Payoff</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
+              <tbody className="glass-table-body">
                 <tr>
-                  <td className="px-3 py-2 text-gray-700 dark:text-gray-200">Do nothing</td>
+                  <td className="px-3 py-2 text-gray-700 dark:text-gray-200 glass:text-glass-on-surface">Do nothing</td>
                   <td className="px-3 py-2 text-right">{prepayment.baseline.months}</td>
                   <td className="px-3 py-2 text-right">
                     {formatIndianCurrency(prepayment.baseline.totalInterest)}
@@ -224,15 +228,15 @@ const PayoffSimulator = ({ loan, summary, onRecord }) => {
                     {formatDate(prepayment.baseline.payoffDate)}
                   </td>
                 </tr>
-                <tr className="bg-green-50 dark:bg-green-900/20">
-                  <td className="px-3 py-2 font-medium text-green-900 dark:text-green-200">
+                <tr className="bg-green-50 dark:bg-green-900/20 glass:bg-emerald-400/15">
+                  <td className="px-3 py-2 font-medium text-green-900 dark:text-green-200 glass:text-emerald-200">
                     With prepayment
                   </td>
-                  <td className="px-3 py-2 text-right">{prepayment.scenario.months}</td>
-                  <td className="px-3 py-2 text-right">
+                  <td className="px-3 py-2 text-right glass:text-white">{prepayment.scenario.months}</td>
+                  <td className="px-3 py-2 text-right glass:text-white">
                     {formatIndianCurrency(prepayment.scenario.totalInterest)}
                   </td>
-                  <td className="px-3 py-2 text-right">
+                  <td className="px-3 py-2 text-right glass:text-white">
                     {formatDate(prepayment.scenario.payoffDate)}
                   </td>
                 </tr>

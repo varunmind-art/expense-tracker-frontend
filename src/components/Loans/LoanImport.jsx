@@ -5,10 +5,10 @@ import { formatIndianCurrency } from '../../utils/helpers';
 import { BUTTON, CARD, LABEL, formatDate } from '../../utils/loans';
 
 const STATUS_STYLE = {
-  NEW: 'bg-green-50 dark:bg-green-900/20 text-green-800 dark:text-green-200',
-  DUPLICATE: 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300',
-  INVALID: 'bg-red-50 dark:bg-red-900/20 text-red-800 dark:text-red-200',
-  CONFLICT: 'bg-amber-50 dark:bg-amber-900/20 text-amber-800 dark:text-amber-200',
+  NEW: 'bg-green-50 dark:bg-green-900/20 text-green-800 dark:text-green-200 glass:bg-emerald-400/15 glass:text-emerald-200',
+  DUPLICATE: 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 glass:bg-white/5 glass:text-glass-on-surface-variant',
+  INVALID: 'bg-red-50 dark:bg-red-900/20 text-red-800 dark:text-red-200 glass:bg-rose-500/20 glass:text-rose-200',
+  CONFLICT: 'bg-amber-50 dark:bg-amber-900/20 text-amber-800 dark:text-amber-200 glass:bg-amber-400/20 glass:text-amber-200',
 };
 
 const SAMPLE = `Date,Narration,Amount,Principal,Interest,Reference
@@ -98,7 +98,7 @@ const LoanImport = ({ loanId, onImported }) => {
             rows={8}
             spellCheck={false}
             placeholder={SAMPLE}
-            className="w-full px-3 py-2 border rounded-lg font-mono text-xs dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+            className="w-full px-3 py-2 font-mono text-xs glass-input"
           />
           <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
             Recognised columns: Date, Narration/Description, Amount/Debit, Reference,
@@ -160,8 +160,8 @@ const LoanImport = ({ loanId, onImported }) => {
           </div>
 
           <div className="overflow-x-auto mb-4">
-            <table className="min-w-full text-sm">
-              <thead className="bg-gray-50 dark:bg-gray-700/50 text-gray-600 dark:text-gray-300">
+            <table className="min-w-full text-sm tabular-nums">
+              <thead className="glass-table-head text-gray-600 dark:text-gray-300 glass:text-glass-on-surface-variant">
                 <tr>
                   <th className="px-3 py-2 text-left font-medium">Row</th>
                   <th className="px-3 py-2 text-left font-medium">Status</th>
@@ -172,7 +172,7 @@ const LoanImport = ({ loanId, onImported }) => {
                   <th className="px-3 py-2 text-left font-medium">Reconciliation</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
+              <tbody className="glass-table-body">
                 {preview.rows.map((row, index) => (
                   <tr key={`${row.index}-${index}`} className={STATUS_STYLE[row.status] || ''}>
                     <td className="px-3 py-2">{(row.index ?? index) + 1}</td>

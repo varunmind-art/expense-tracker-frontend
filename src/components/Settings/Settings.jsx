@@ -5,6 +5,7 @@ import { useAuth } from '../../context/AuthContext';
 import { validateNewPassword } from '../../utils/resetPassword';
 import GmailIntegration from './GmailIntegration';
 import ConfirmDialog from '../Common/ConfirmDialog';
+import ThemeToggle from '../Common/ThemeToggle';
 
 const Settings = () => {
   const { user, updateToken, logout } = useAuth();
@@ -84,37 +85,52 @@ const Settings = () => {
     }
   };
 
-  const inputClass =
-    'w-full px-3 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500';
+  const inputClass = 'w-full px-3 py-2 text-sm glass-input';
 
   return (
     <div className="space-y-6 max-w-3xl">
       <div>
-        <h1 className="text-3xl font-bold text-gray-800 dark:text-white">Settings</h1>
+        <h1 className="text-3xl font-bold text-gray-800 dark:text-white glass:text-white glass:tracking-tight glass-text-shadow">
+          Settings
+        </h1>
         {user?.email && (
-          <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-            Signed in as <span className="font-medium text-gray-700 dark:text-gray-200">{user.email}</span>
+          <p className="text-sm text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant mt-1">
+            Signed in as{' '}
+            <span className="font-medium text-gray-700 dark:text-gray-200 glass:text-white">{user.email}</span>
           </p>
         )}
+      </div>
+
+      {/* Appearance */}
+      <div className="glass-surface p-6 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h3 className="text-lg font-semibold text-gray-800 dark:text-white glass:text-white">
+            Appearance
+          </h3>
+          <p className="text-sm text-gray-600 dark:text-gray-400 glass:text-glass-on-surface-variant mt-0.5">
+            Switch between Light, Dark, and Atmospheric Glass (Aurora or Fintech backdrop).
+          </p>
+        </div>
+        <ThemeToggle showLabels />
       </div>
 
       {/* Gmail Integration */}
       <GmailIntegration />
 
       {/* Security & Sessions */}
-      <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow space-y-6">
+      <div className="glass-surface p-6 space-y-6">
         <div>
-          <h3 className="text-lg font-semibold text-gray-800 dark:text-white">
+          <h3 className="text-lg font-semibold text-gray-800 dark:text-white glass:text-white">
             Security &amp; Sessions
           </h3>
-          <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+          <p className="text-sm text-gray-600 dark:text-gray-400 glass:text-glass-on-surface-variant mt-1">
             Changing your password automatically signs out every other device while keeping this session active.
           </p>
         </div>
 
         <form onSubmit={handleChangePassword} className="space-y-4 max-w-md">
           <div>
-            <label htmlFor="current-password" className="block text-sm text-gray-700 dark:text-gray-300 mb-1">
+            <label htmlFor="current-password" className="block text-sm text-gray-700 dark:text-gray-300 glass:text-glass-on-surface mb-1">
               Current Password
             </label>
             <input
@@ -127,7 +143,7 @@ const Settings = () => {
             />
           </div>
           <div>
-            <label htmlFor="new-password" className="block text-sm text-gray-700 dark:text-gray-300 mb-1">
+            <label htmlFor="new-password" className="block text-sm text-gray-700 dark:text-gray-300 glass:text-glass-on-surface mb-1">
               New Password
             </label>
             <input
@@ -139,10 +155,10 @@ const Settings = () => {
               className={inputClass}
               required
             />
-            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">At least 8 characters.</p>
+            <p className="text-xs text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant mt-1">At least 8 characters.</p>
           </div>
           <div>
-            <label htmlFor="confirm-password" className="block text-sm text-gray-700 dark:text-gray-300 mb-1">
+            <label htmlFor="confirm-password" className="block text-sm text-gray-700 dark:text-gray-300 glass:text-glass-on-surface mb-1">
               Confirm New Password
             </label>
             <input
@@ -158,23 +174,23 @@ const Settings = () => {
           <button
             type="submit"
             disabled={changingPassword}
-            className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2 rounded-lg text-sm font-medium transition disabled:opacity-50"
+            className="px-5 py-2 text-sm glass-btn-primary disabled:opacity-50"
           >
             {changingPassword ? 'Updating...' : 'Change Password'}
           </button>
         </form>
 
-        <div className="pt-4 border-t border-gray-200 dark:border-gray-700 flex flex-wrap items-center justify-between gap-4">
+        <div className="pt-4 border-t border-gray-200 dark:border-gray-700 glass:border-white/15 flex flex-wrap items-center justify-between gap-4">
           <div>
-            <p className="text-sm font-medium text-gray-800 dark:text-white">Sign out everywhere</p>
-            <p className="text-xs text-gray-500 dark:text-gray-400">
+            <p className="text-sm font-medium text-gray-800 dark:text-white glass:text-white">Sign out everywhere</p>
+            <p className="text-xs text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant">
               Revokes all active web and Android companion tokens immediately.
             </p>
           </div>
           <button
             type="button"
             onClick={() => setConfirmLogoutAll(true)}
-            className="px-4 py-2 rounded-lg border border-red-300 dark:border-red-700 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 text-sm font-medium transition"
+            className="px-4 py-2 rounded-lg border border-red-300 dark:border-red-700 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 glass:bg-rose-500/15 glass:border-rose-400/35 glass:text-rose-200 glass:hover:bg-rose-500/25 glass:rounded-[0.875rem] text-sm font-medium transition"
           >
             Sign Out All Devices
           </button>
@@ -182,12 +198,12 @@ const Settings = () => {
       </div>
 
       {/* Data Backup & Export */}
-      <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow space-y-4">
+      <div className="glass-surface p-6 space-y-4">
         <div>
-          <h3 className="text-lg font-semibold text-gray-800 dark:text-white">
+          <h3 className="text-lg font-semibold text-gray-800 dark:text-white glass:text-white">
             Data Backup &amp; Export
           </h3>
-          <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+          <p className="text-sm text-gray-600 dark:text-gray-400 glass:text-glass-on-surface-variant mt-1">
             Download a complete snapshot of your financial records for personal archiving.
           </p>
         </div>
@@ -202,7 +218,7 @@ const Settings = () => {
                 setExportingJson
               )
             }
-            className="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition disabled:opacity-50"
+            className="px-4 py-2 text-sm glass-btn-primary disabled:opacity-50"
           >
             {exportingJson ? 'Preparing Backup...' : 'Export Full JSON Backup'}
           </button>
@@ -210,7 +226,7 @@ const Settings = () => {
             type="button"
             disabled={exportingCsv}
             onClick={() => downloadFile('/export/csv', 'expenses_export.csv', setExportingCsv)}
-            className="px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 text-sm font-medium transition disabled:opacity-50"
+            className="px-4 py-2 text-sm font-medium glass-btn-ghost disabled:opacity-50"
           >
             {exportingCsv ? 'Exporting...' : 'Export Expenses CSV'}
           </button>

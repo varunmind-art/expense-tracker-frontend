@@ -80,8 +80,10 @@ const LoansList = () => {
     <div>
       <div className="flex flex-wrap justify-between items-center gap-4 mb-6">
         <div>
-          <h1 className="text-3xl font-bold text-gray-800 dark:text-white">My Loans</h1>
-          <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
+          <h1 className="text-3xl font-bold text-gray-800 dark:text-white glass:text-white glass:tracking-tight glass-text-shadow">
+            My Loans
+          </h1>
+          <p className="text-sm text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant mt-1">
             Track every loan, its balance and what a prepayment would save you.
           </p>
         </div>
@@ -142,13 +144,13 @@ const LoansList = () => {
                 Each balance is the bank's figure as of its own statement date. They are not summed,
                 and they are not principal outstanding.
               </p>
-              <ul className="divide-y divide-gray-100 dark:divide-gray-700">
+              <ul className="divide-y divide-gray-100 dark:divide-gray-700 glass:divide-white/10">
                 {totals.bankBalances.map((row) => (
                   <li key={row.id} className="py-2 flex flex-wrap justify-between gap-2 text-sm">
-                    <span className="text-gray-700 dark:text-gray-200">{row.name}</span>
-                    <span className="text-gray-800 dark:text-gray-100 font-medium">
+                    <span className="text-gray-700 dark:text-gray-200 glass:text-glass-on-surface">{row.name}</span>
+                    <span className="text-gray-800 dark:text-gray-100 glass:text-white font-medium tabular-nums">
                       {formatIndianCurrency(row.balance)}
-                      <span className="text-gray-500 dark:text-gray-400 font-normal">
+                      <span className="text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant font-normal">
                         {row.asOf ? ` as of ${formatDate(row.asOf)}` : ' (no statement date)'}
                       </span>
                     </span>
@@ -228,22 +230,22 @@ const LoansList = () => {
 
                 <div className="mb-4">
                   {principalAllocationPending(summary) ? (
-                    <p className="text-xs rounded bg-amber-50 dark:bg-amber-900/20 text-amber-800 dark:text-amber-200 px-2 py-1.5">
+                    <p className="text-xs rounded glass:rounded-xl bg-amber-50 dark:bg-amber-900/20 glass:bg-amber-400/15 glass:border glass:border-amber-300/25 text-amber-800 dark:text-amber-200 glass:text-amber-200 px-2.5 py-2">
                       Principal allocation pending — the bank did not disclose a principal/interest split, so
                       outstanding principal and repayment progress are not shown.
                     </p>
                   ) : (
                     <>
-                      <div className="flex justify-between text-xs text-gray-500 dark:text-gray-400 mb-1">
+                      <div className="flex justify-between text-xs text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant mb-1 tabular-nums">
                         <span>{formatPercent(summary.progressPercent)} repaid</span>
                         <span>
                           {formatIndianCurrency(summary.principalRepaid)} of{' '}
                           {formatIndianCurrency(loan.originalPrincipal)}
                         </span>
                       </div>
-                      <div className="w-full h-2 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
+                      <div className="w-full h-2 bg-gray-200 dark:bg-gray-700 glass:bg-white/10 rounded-full overflow-hidden">
                         <div
-                          className="h-full bg-blue-600 dark:bg-blue-500 rounded-full transition-all"
+                          className="h-full bg-blue-600 dark:bg-blue-500 glass-aurora:bg-gradient-to-r glass-aurora:from-indigo-400 glass-aurora:to-pink-400 glass-fintech:bg-gradient-to-r glass-fintech:from-sky-400 glass-fintech:to-emerald-400 rounded-full transition-all"
                           style={{ width: progressWidth(summary.progressPercent) }}
                         />
                       </div>

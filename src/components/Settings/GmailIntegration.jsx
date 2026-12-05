@@ -114,16 +114,16 @@ const GmailIntegration = () => {
   };
 
   return (
-    <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow">
-      <h3 className="text-lg font-semibold text-gray-800 dark:text-white mb-4">
+    <div className="glass-surface p-6">
+      <h3 className="text-lg font-semibold text-gray-800 dark:text-white glass:text-white mb-4">
         Gmail Integration
       </h3>
-      <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
+      <p className="text-sm text-gray-600 dark:text-gray-400 glass:text-glass-on-surface-variant mb-4">
         Connect your Gmail account to automatically import receipts and create expenses.
       </p>
       {isConnected ? (
         <div className="flex flex-wrap items-center gap-4">
-          <div className="flex items-center space-x-2 text-green-600 dark:text-green-400">
+          <div className="flex items-center space-x-2 text-green-600 dark:text-green-400 glass:text-emerald-300 font-medium">
             <span>✅</span>
             <span>Gmail is connected</span>
           </div>
@@ -131,7 +131,7 @@ const GmailIntegration = () => {
             type="button"
             onClick={handleSync}
             disabled={isSyncing || isDisconnecting}
-            className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition disabled:opacity-50"
+            className="px-4 py-2 text-sm glass-btn-primary disabled:opacity-50"
           >
             {isSyncing ? 'Syncing...' : 'Sync Now'}
           </button>
@@ -139,11 +139,11 @@ const GmailIntegration = () => {
             type="button"
             onClick={handleDisconnect}
             disabled={isDisconnecting || isSyncing}
-            className="border border-red-300 dark:border-red-700 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 px-4 py-2 rounded-lg transition disabled:opacity-50"
+            className="border border-red-300 dark:border-red-700 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 glass:bg-rose-500/15 glass:border-rose-400/35 glass:text-rose-200 glass:hover:bg-rose-500/25 glass:rounded-[0.875rem] px-4 py-2 text-sm font-medium rounded-lg transition disabled:opacity-50"
           >
             {isDisconnecting ? 'Disconnecting...' : 'Disconnect'}
           </button>
-          <p className="text-xs text-gray-500 dark:text-gray-400">
+          <p className="text-xs text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant">
             Auto-sync runs every 6 hours.
           </p>
         </div>
@@ -152,7 +152,7 @@ const GmailIntegration = () => {
           type="button"
           onClick={handleConnect}
           disabled={isLoading}
-          className="bg-red-600 hover:bg-red-700 text-white px-6 py-2 rounded-lg transition disabled:opacity-50"
+          className="bg-red-600 hover:bg-red-700 text-white px-6 py-2 text-sm font-semibold rounded-lg transition glass:bg-white glass:text-[#2f3131] glass:hover:bg-[#e2e2e2] glass:rounded-[0.875rem] disabled:opacity-50"
         >
           {isLoading ? 'Connecting...' : 'Connect Gmail'}
         </button>

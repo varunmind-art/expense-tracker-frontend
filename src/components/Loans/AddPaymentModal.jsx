@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import api from '../../api/client';
 import toast from 'react-hot-toast';
 import { formatIndianCurrency } from '../../utils/helpers';
@@ -104,13 +105,13 @@ const AddPaymentModal = ({ loan, summary, initialMode, initialAmount, onClose, o
 
   const outstanding = summary?.outstandingPrincipal;
 
-  return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-      <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-lg w-full p-6 max-h-[90vh] overflow-y-auto">
-        <h2 className="text-2xl font-bold text-gray-800 dark:text-white mb-1">
+  const modal = (
+    <div className="fixed inset-0 glass-scrim flex items-center justify-center z-50 p-4">
+      <div className="glass-surface-elevated max-w-lg w-full p-6 max-h-[90vh] overflow-y-auto">
+        <h2 className="text-2xl font-bold text-gray-800 dark:text-white glass:text-white mb-1">
           Record payment
         </h2>
-        <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">
+        <p className="text-sm text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant mb-4 tabular-nums">
           {loan.name} · outstanding {formatIndianCurrency(outstanding)}
         </p>
 
@@ -120,10 +121,10 @@ const AddPaymentModal = ({ loan, summary, initialMode, initialAmount, onClose, o
               key={option.value}
               type="button"
               onClick={() => setMode(option.value)}
-              className={`px-3 py-1 rounded-lg text-sm transition ${
+              className={`px-3 py-1.5 rounded-lg glass:rounded-xl text-sm font-medium transition ${
                 mode === option.value
-                  ? 'bg-blue-600 text-white'
-                  : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200'
+                  ? 'bg-blue-600 text-white glass:bg-white glass:text-[#2f3131]'
+                  : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 glass:bg-white/10 glass:text-white/80 glass:border glass:border-white/15 glass:hover:bg-white/20'
               }`}
             >
               {option.label}
@@ -195,41 +196,41 @@ const AddPaymentModal = ({ loan, summary, initialMode, initialAmount, onClose, o
           </div>
 
           {canPreview && (
-            <div className="mb-4 rounded-lg bg-blue-50 dark:bg-blue-900/20 p-4">
-              <p className="text-sm font-semibold text-blue-900 dark:text-blue-200 mb-2">
+            <div className="mb-4 rounded-lg glass:rounded-xl bg-blue-50 dark:bg-blue-900/20 glass:bg-emerald-400/15 glass:border glass:border-emerald-300/25 p-4">
+              <p className="text-sm font-semibold text-blue-900 dark:text-blue-200 glass:text-emerald-200 mb-2">
                 Impact of this prepayment
               </p>
               {previewing ? (
-                <p className="text-sm text-blue-800 dark:text-blue-300">Calculating...</p>
+                <p className="text-sm text-blue-800 dark:text-blue-300 glass:text-glass-on-surface-variant">Calculating...</p>
               ) : preview ? (
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm tabular-nums">
                   <div>
-                    <p className="text-xs text-blue-800 dark:text-blue-300">Interest saved</p>
-                    <p className="font-bold text-blue-900 dark:text-blue-100">
+                    <p className="text-xs text-blue-800 dark:text-blue-300 glass:text-glass-on-surface-variant">Interest saved</p>
+                    <p className="font-bold text-blue-900 dark:text-blue-100 glass:text-emerald-300">
                       {formatIndianCurrency(preview.interestSaved)}
                     </p>
                   </div>
                   <div>
-                    <p className="text-xs text-blue-800 dark:text-blue-300">Tenure reduced</p>
-                    <p className="font-bold text-blue-900 dark:text-blue-100">
+                    <p className="text-xs text-blue-800 dark:text-blue-300 glass:text-glass-on-surface-variant">Tenure reduced</p>
+                    <p className="font-bold text-blue-900 dark:text-blue-100 glass:text-white">
                       {formatMonths(preview.monthsSaved)}
                     </p>
                   </div>
                   <div>
-                    <p className="text-xs text-blue-800 dark:text-blue-300">New payoff</p>
-                    <p className="font-bold text-blue-900 dark:text-blue-100">
+                    <p className="text-xs text-blue-800 dark:text-blue-300 glass:text-glass-on-surface-variant">New payoff</p>
+                    <p className="font-bold text-blue-900 dark:text-blue-100 glass:text-white">
                       {formatDate(preview.newPayoffDate)}
                     </p>
                   </div>
                   <div className="sm:col-span-3">
-                    <p className="text-xs text-blue-800 dark:text-blue-300">EMI after prepayment</p>
-                    <p className="font-semibold text-blue-900 dark:text-blue-100">
+                    <p className="text-xs text-blue-800 dark:text-blue-300 glass:text-glass-on-surface-variant">EMI after prepayment</p>
+                    <p className="font-semibold text-blue-900 dark:text-blue-100 glass:text-white">
                       {formatIndianCurrency(preview.emiAfter)} (unchanged)
                     </p>
                   </div>
                 </div>
               ) : (
-                <p className="text-sm text-blue-800 dark:text-blue-300">
+                <p className="text-sm text-blue-800 dark:text-blue-300 glass:text-glass-on-surface-variant">
                   Enter an amount to see the interest and time you would save.
                 </p>
               )}
@@ -248,6 +249,8 @@ const AddPaymentModal = ({ loan, summary, initialMode, initialAmount, onClose, o
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modal, document.body) : modal;
 };
 
 export default AddPaymentModal;

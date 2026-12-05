@@ -97,15 +97,15 @@ export const progressWidth = (percent) => {
 export const scheduleStatusClasses = (status) => {
   switch (status) {
     case 'PAID':
-      return 'bg-green-50 dark:bg-green-900/20 text-green-800 dark:text-green-200';
+      return 'bg-green-50 dark:bg-green-900/20 text-green-800 dark:text-green-200 glass:bg-emerald-400/15 glass:text-emerald-200';
     case 'PARTIAL':
-      return 'bg-amber-50 dark:bg-amber-900/20 text-amber-800 dark:text-amber-200';
+      return 'bg-amber-50 dark:bg-amber-900/20 text-amber-800 dark:text-amber-200 glass:bg-amber-400/15 glass:text-amber-200';
     case 'OVERDUE':
-      return 'bg-red-50 dark:bg-red-900/30 text-red-800 dark:text-red-200 font-medium';
+      return 'bg-red-50 dark:bg-red-900/30 text-red-800 dark:text-red-200 glass:bg-rose-500/25 glass:text-rose-200 font-medium';
     case 'UNPAID':
-      return 'bg-red-50 dark:bg-red-900/20 text-red-800 dark:text-red-200';
+      return 'bg-red-50 dark:bg-red-900/20 text-red-800 dark:text-red-200 glass:bg-rose-500/15 glass:text-rose-200';
     default:
-      return 'text-gray-500 dark:text-gray-400';
+      return 'text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant';
   }
 };
 
@@ -127,25 +127,24 @@ export const scheduleStatusLabel = (status) => {
 /** Tailwind classes shared by every button variant used in the Loans screens. */
 export const BUTTON = {
   primary:
-    'bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition disabled:opacity-50',
+    'px-4 py-2 text-sm glass-btn-primary disabled:opacity-50',
   secondary:
-    'px-4 py-2 border rounded-lg text-gray-700 dark:text-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700 transition',
+    'px-4 py-2 text-sm font-medium glass-btn-ghost',
   danger:
-    'px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg transition disabled:opacity-50',
+    'px-4 py-2 text-sm font-medium bg-red-600 hover:bg-red-700 text-white rounded-lg transition glass:bg-rose-500/85 glass:hover:bg-rose-500 glass:rounded-[0.875rem] disabled:opacity-50',
   subtle:
-    'px-2 py-1 text-xs font-medium rounded bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-200 hover:bg-blue-200 dark:hover:bg-blue-800 transition',
+    'px-2.5 py-1 text-xs font-medium rounded bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-200 hover:bg-blue-200 dark:hover:bg-blue-800 glass:bg-white/15 glass:text-white glass:border glass:border-white/20 glass:hover:bg-white/25 glass:rounded-lg transition',
   subtleDanger:
-    'px-2 py-1 text-xs font-medium rounded bg-red-100 dark:bg-red-900 text-red-700 dark:text-red-200 hover:bg-red-200 dark:hover:bg-red-800 transition',
+    'px-2.5 py-1 text-xs font-medium rounded bg-red-100 dark:bg-red-900 text-red-700 dark:text-red-200 hover:bg-red-200 dark:hover:bg-red-800 glass:bg-rose-500/20 glass:text-rose-200 glass:border glass:border-rose-400/30 glass:hover:bg-rose-500/30 glass:rounded-lg transition',
   subtleNeutral:
-    'px-2 py-1 text-xs font-medium rounded bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 hover:bg-gray-200 dark:hover:bg-gray-600 transition',
+    'px-2.5 py-1 text-xs font-medium rounded bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 hover:bg-gray-200 dark:hover:bg-gray-600 glass:bg-white/10 glass:text-glass-on-surface glass:border glass:border-white/15 glass:hover:bg-white/20 glass:rounded-lg transition',
 };
 
-export const INPUT =
-  'w-full px-3 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white';
+export const INPUT = 'w-full px-3 py-2 text-sm glass-input';
 
-export const CARD = 'bg-white dark:bg-gray-800 p-6 rounded-lg shadow';
+export const CARD = 'glass-surface p-6';
 
-export const LABEL = 'block text-sm text-gray-600 dark:text-gray-400 mb-1';
+export const LABEL = 'block text-sm text-gray-600 dark:text-gray-400 glass:text-glass-on-surface-variant mb-1';
 
 /**
  * The one thing a user needs to see about a loan at a glance, derived from the
@@ -167,13 +166,13 @@ export const loanStatusLabel = (status) => LOAN_STATUS_LABELS[status] || 'Active
 export const loanStatusClasses = (status) => {
   switch (status) {
     case 'SETTLEMENT_PENDING':
-      return 'bg-amber-100 dark:bg-amber-900 text-amber-800 dark:text-amber-200';
+      return 'bg-amber-100 dark:bg-amber-900 text-amber-800 dark:text-amber-200 glass:bg-amber-400/20 glass:text-amber-200 glass:border glass:border-amber-300/30 glass:rounded-full';
     case 'CLOSED':
-      return 'bg-green-100 dark:bg-green-900 text-green-700 dark:text-green-200';
+      return 'bg-green-100 dark:bg-green-900 text-green-700 dark:text-green-200 glass:bg-emerald-400/20 glass:text-emerald-200 glass:border glass:border-emerald-300/30 glass:rounded-full';
     case 'PAUSED':
-      return 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300';
+      return 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 glass:bg-white/10 glass:text-glass-on-surface-variant glass:border glass:border-white/15 glass:rounded-full';
     default:
-      return 'bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-200';
+      return 'bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-200 glass:bg-sky-400/20 glass:text-sky-200 glass:border glass:border-sky-300/30 glass:rounded-full';
   }
 };
 

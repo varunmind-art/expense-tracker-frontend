@@ -6,9 +6,9 @@ import { BUTTON, CARD, INPUT, LABEL, formatDate } from '../../utils/loans';
 
 const Stat = ({ label, value, hint = null, tone = '' }) => (
   <div>
-    <p className="text-xs text-gray-500 dark:text-gray-400">{label}</p>
-    <p className={`text-lg font-bold ${tone || 'text-gray-800 dark:text-white'}`}>{value}</p>
-    {hint ? <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{hint}</p> : null}
+    <p className="text-xs text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant">{label}</p>
+    <p className={`text-lg font-bold tabular-nums ${tone || 'text-gray-800 dark:text-white glass:text-white'}`}>{value}</p>
+    {hint ? <p className="text-xs text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant mt-0.5">{hint}</p> : null}
   </div>
 );
 
@@ -256,8 +256,8 @@ const LoanLedger = ({ loanId, onChanged }) => {
 
         {disbursements?.disbursements?.length ? (
           <div className="overflow-x-auto">
-            <table className="min-w-full text-sm">
-              <thead className="bg-gray-50 dark:bg-gray-700/50 text-gray-600 dark:text-gray-300">
+            <table className="min-w-full text-sm tabular-nums">
+              <thead className="glass-table-head text-gray-600 dark:text-gray-300 glass:text-glass-on-surface-variant">
                 <tr>
                   <th className="px-3 py-2 text-left font-medium">Date</th>
                   <th className="px-3 py-2 text-right font-medium">Amount</th>
@@ -266,7 +266,7 @@ const LoanLedger = ({ loanId, onChanged }) => {
                   <th className="px-3 py-2" />
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
+              <tbody className="glass-table-body">
                 {disbursements.disbursements.map((row) => (
                   <tr key={row.id} className="text-gray-700 dark:text-gray-200">
                     <td className="px-3 py-2 whitespace-nowrap">{formatDate(row.date)}</td>
@@ -329,8 +329,8 @@ const LoanLedger = ({ loanId, onChanged }) => {
 
         {postings?.postings?.length ? (
           <div className="overflow-x-auto">
-            <table className="min-w-full text-sm">
-              <thead className="bg-gray-50 dark:bg-gray-700/50 text-gray-600 dark:text-gray-300">
+            <table className="min-w-full text-sm tabular-nums">
+              <thead className="glass-table-head text-gray-600 dark:text-gray-300 glass:text-glass-on-surface-variant">
                 <tr>
                   <th className="px-3 py-2 text-left font-medium">Date</th>
                   <th className="px-3 py-2 text-left font-medium">Kind</th>
@@ -339,7 +339,7 @@ const LoanLedger = ({ loanId, onChanged }) => {
                   <th className="px-3 py-2" />
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
+              <tbody className="glass-table-body">
                 {postings.postings.map((row) => (
                   <tr key={row.id} className="text-gray-700 dark:text-gray-200">
                     <td className="px-3 py-2 whitespace-nowrap">{formatDate(row.date)}</td>

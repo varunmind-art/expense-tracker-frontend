@@ -5,10 +5,10 @@ import { formatIndianCurrency } from '../../utils/helpers';
 import { BUTTON, CARD, INPUT, LABEL, formatDate } from '../../utils/loans';
 
 const STATUS_STYLE = {
-  SCHEDULED: 'text-gray-800 dark:text-gray-200',
-  CONFIRMED: 'bg-green-50 dark:bg-green-900/20 text-green-800 dark:text-green-200',
-  STOPPED: 'bg-gray-100 dark:bg-gray-700 text-gray-500 dark:text-gray-400 line-through',
-  SKIPPED: 'bg-gray-100 dark:bg-gray-700 text-gray-500 dark:text-gray-400',
+  SCHEDULED: 'text-gray-800 dark:text-gray-200 glass:text-glass-on-surface',
+  CONFIRMED: 'bg-green-50 dark:bg-green-900/20 text-green-800 dark:text-green-200 glass:bg-emerald-400/15 glass:text-emerald-200',
+  STOPPED: 'bg-gray-100 dark:bg-gray-700 text-gray-500 dark:text-gray-400 glass:bg-white/5 glass:text-white/40 line-through',
+  SKIPPED: 'bg-gray-100 dark:bg-gray-700 text-gray-500 dark:text-gray-400 glass:bg-white/5 glass:text-white/50',
 };
 
 /**
@@ -192,8 +192,8 @@ const LoanEmiSchedule = ({ loanId, loan, onChanged }) => {
           </p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="min-w-full text-sm">
-              <thead className="bg-gray-50 dark:bg-gray-700/50 text-gray-600 dark:text-gray-300">
+            <table className="min-w-full text-sm tabular-nums">
+              <thead className="glass-table-head text-gray-600 dark:text-gray-300 glass:text-glass-on-surface-variant">
                 <tr>
                   <th className="px-3 py-2 text-left font-medium">#</th>
                   <th className="px-3 py-2 text-left font-medium">Due</th>
@@ -203,7 +203,7 @@ const LoanEmiSchedule = ({ loanId, loan, onChanged }) => {
                   <th className="px-3 py-2 text-right font-medium">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
+              <tbody className="glass-table-body">
                 {rows.map((row) => (
                   <tr key={row.id} className={STATUS_STYLE[row.status] || ''}>
                     <td className="px-3 py-2">{row.sequence}</td>

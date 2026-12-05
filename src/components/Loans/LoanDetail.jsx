@@ -173,15 +173,17 @@ const LoanDetail = () => {
   return (
     <div>
       <div className="mb-4">
-        <Link to="/loans" className="text-sm text-blue-600 dark:text-blue-400 hover:underline">
+        <Link to="/loans" className="text-sm text-blue-600 dark:text-blue-400 glass:text-glass-secondary hover:underline">
           ← My Loans
         </Link>
       </div>
 
       <div className="flex flex-wrap justify-between items-start gap-4 mb-6">
         <div>
-          <h1 className="text-3xl font-bold text-gray-800 dark:text-white">{loan.name}</h1>
-          <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
+          <h1 className="text-3xl font-bold text-gray-800 dark:text-white glass:text-white glass:tracking-tight glass-text-shadow">
+            {loan.name}
+          </h1>
+          <p className="text-sm text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant mt-1">
             {loan.lender || 'No lender'} · {loanTypeLabel(loan.loanType)}
             {loan.isActive ? '' : ' · Paused'}
           </p>
@@ -256,11 +258,11 @@ const LoanDetail = () => {
 
       <div className={`${CARD} mb-6`}>
         {principalAllocationPending(activeSummary) ? (
-          <div className="rounded-lg bg-amber-50 dark:bg-amber-900/20 px-3 py-2">
-            <p className="text-sm font-semibold text-amber-800 dark:text-amber-200">
+          <div className="rounded-lg glass:rounded-xl bg-amber-50 dark:bg-amber-900/20 glass:bg-amber-400/15 glass:border glass:border-amber-300/25 px-3 py-2.5">
+            <p className="text-sm font-semibold text-amber-800 dark:text-amber-200 glass:text-amber-200">
               Principal allocation pending
             </p>
-            <p className="text-xs text-amber-800 dark:text-amber-200 mt-1">
+            <p className="text-xs text-amber-800 dark:text-amber-200 glass:text-amber-100/90 mt-1">
               {loan.lender || 'The lender'} did not disclose a principal/interest split on the imported repayments, so outstanding
               principal and repayment progress cannot be shown as verified. The reconciled bank balance
               above is the authoritative figure. Do not read it as principal outstanding.
@@ -268,16 +270,16 @@ const LoanDetail = () => {
           </div>
         ) : (
           <>
-            <div className="flex justify-between text-sm text-gray-600 dark:text-gray-300 mb-2">
+            <div className="flex justify-between text-sm text-gray-600 dark:text-gray-300 glass:text-glass-on-surface mb-2 tabular-nums">
               <span className="font-medium">{formatPercent(activeSummary.progressPercent)} repaid</span>
               <span>
                 {formatIndianCurrency(activeSummary.principalRepaid)} of{' '}
                 {formatIndianCurrency(loan.originalPrincipal)}
               </span>
             </div>
-            <div className="w-full h-3 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
+            <div className="w-full h-3 bg-gray-200 dark:bg-gray-700 glass:bg-white/10 rounded-full overflow-hidden">
               <div
-                className="h-full bg-blue-600 dark:bg-blue-500 rounded-full transition-all"
+                className="h-full bg-blue-600 dark:bg-blue-500 glass-aurora:bg-gradient-to-r glass-aurora:from-indigo-400 glass-aurora:to-pink-400 glass-fintech:bg-gradient-to-r glass-fintech:from-sky-400 glass-fintech:to-emerald-400 rounded-full transition-all"
                 style={{ width: progressWidth(activeSummary.progressPercent) }}
               />
             </div>
@@ -286,35 +288,35 @@ const LoanDetail = () => {
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4 text-sm">
           <div>
-            <p className="text-xs text-gray-500 dark:text-gray-400">Disbursed</p>
-            <p className="font-medium text-gray-800 dark:text-gray-200">
+            <p className="text-xs text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant">Disbursed</p>
+            <p className="font-medium text-gray-800 dark:text-gray-200 glass:text-white tabular-nums">
               {formatIndianCurrency(activeSummary.totalDisbursed)}
             </p>
           </div>
           <div>
-            <p className="text-xs text-gray-500 dark:text-gray-400">Sanctioned limit</p>
-            <p className="font-medium text-gray-800 dark:text-gray-200">
+            <p className="text-xs text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant">Sanctioned limit</p>
+            <p className="font-medium text-gray-800 dark:text-gray-200 glass:text-white tabular-nums">
               {activeSummary.sanctionedLimit === null ? '—' : formatIndianCurrency(activeSummary.sanctionedLimit)}
             </p>
           </div>
           <div>
-            <p className="text-xs text-gray-500 dark:text-gray-400">Interest posted</p>
-            <p className="font-medium text-gray-800 dark:text-gray-200">
+            <p className="text-xs text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant">Interest posted</p>
+            <p className="font-medium text-gray-800 dark:text-gray-200 glass:text-white tabular-nums">
               {formatIndianCurrency(activeSummary.totalInterestPosted)}
             </p>
           </div>
           <div>
-            <p className="text-xs text-gray-500 dark:text-gray-400">Interest paid</p>
-            <p className="font-medium text-gray-800 dark:text-gray-200">
+            <p className="text-xs text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant">Interest paid</p>
+            <p className="font-medium text-gray-800 dark:text-gray-200 glass:text-white tabular-nums">
               {formatIndianCurrency(activeSummary.totalInterestPaid)}
             </p>
           </div>
         </div>
 
         {activeSummary.projectionUnavailable && (
-          <div className="mt-4 rounded-lg bg-gray-50 dark:bg-gray-700/40 px-3 py-2">
-            <p className="text-xs text-gray-600 dark:text-gray-300">
-              <span className="font-semibold">Tenure and payoff unavailable.</span>{' '}
+          <div className="mt-4 rounded-lg glass:rounded-xl bg-gray-50 dark:bg-gray-700/40 glass:bg-white/[0.07] glass:border glass:border-white/15 px-3 py-2">
+            <p className="text-xs text-gray-600 dark:text-gray-300 glass:text-glass-on-surface-variant">
+              <span className="font-semibold glass:text-white">Tenure and payoff unavailable.</span>{' '}
               {activeSummary.projectionUnavailableReason}
             </p>
           </div>
@@ -322,8 +324,8 @@ const LoanDetail = () => {
       </div>
 
       {Number(activeSummary.scheduledAwaitingConfirmation || 0) > 0 && (
-        <div className="mb-4 rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 p-4">
-          <p className="text-sm text-amber-900 dark:text-amber-200">
+        <div className="mb-4 rounded-lg glass:rounded-xl bg-amber-50 dark:bg-amber-900/20 glass:bg-amber-400/15 border border-amber-200 dark:border-amber-800 glass:border-amber-300/25 p-4">
+          <p className="text-sm text-amber-900 dark:text-amber-200 glass:text-amber-100">
             <span className="font-semibold">
               {activeSummary.scheduledAwaitingConfirmation} scheduled instalment
               {activeSummary.scheduledAwaitingConfirmation === 1 ? '' : 's'} awaiting bank confirmation.
@@ -334,7 +336,7 @@ const LoanDetail = () => {
         </div>
       )}
 
-      <div className="flex flex-wrap gap-2 mb-4 border-b dark:border-gray-700">
+      <div className="flex flex-wrap gap-2 mb-4 border-b dark:border-gray-700 glass:border-white/15">
         {TABS.map((option) => (
           <button
             key={option.value}
@@ -342,8 +344,8 @@ const LoanDetail = () => {
             onClick={() => setTab(option.value)}
             className={`px-4 py-2 text-sm font-medium -mb-px border-b-2 transition ${
               tab === option.value
-                ? 'border-blue-600 text-blue-600 dark:text-blue-400'
-                : 'border-transparent text-gray-600 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400'
+                ? 'border-blue-600 text-blue-600 dark:text-blue-400 glass:border-white glass:text-white glass:bg-white/10 glass:rounded-t-xl'
+                : 'border-transparent text-gray-600 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 glass:text-glass-on-surface-variant glass:hover:text-white'
             }`}
           >
             {option.label}
@@ -353,34 +355,34 @@ const LoanDetail = () => {
 
       {tab === 'overview' && (
         <div className={CARD}>
-          <h2 className="text-lg font-semibold text-gray-800 dark:text-white mb-4">
+          <h2 className="text-lg font-semibold text-gray-800 dark:text-white glass:text-white mb-4">
             Recent payments
           </h2>
           {payments.length === 0 ? (
-            <p className="text-sm text-gray-500 dark:text-gray-400">
+            <p className="text-sm text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant">
               No payments recorded yet. Use “Record payment” to log your first EMI.
             </p>
           ) : (
-            <ul className="divide-y divide-gray-100 dark:divide-gray-700">
+            <ul className="divide-y divide-gray-100 dark:divide-gray-700 glass:divide-white/10">
               {[...payments]
                 .reverse()
                 .slice(0, 5)
                 .map((payment) => (
                   <li key={payment.id} className="py-3 flex justify-between gap-4 text-sm">
                     <div>
-                      <p className="font-medium text-gray-800 dark:text-gray-200">
+                      <p className="font-medium text-gray-800 dark:text-gray-200 glass:text-white">
                         {formatDate(payment.date)}
                         {payment.extraPrincipal > 0 ? ' · extra principal' : ''}
                       </p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">
+                      <p className="text-xs text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant">
                         {payment.note || 'No note'}
                       </p>
                     </div>
-                    <div className="text-right">
-                      <p className="font-medium text-gray-800 dark:text-gray-200">
+                    <div className="text-right tabular-nums">
+                      <p className="font-medium text-gray-800 dark:text-gray-200 glass:text-white">
                         {formatIndianCurrency(payment.totalAmount)}
                       </p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">
+                      <p className="text-xs text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant">
                         principal {formatIndianCurrency(payment.principalAmount)} · interest{' '}
                         {formatIndianCurrency(payment.interestAmount)}
                       </p>

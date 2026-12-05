@@ -162,6 +162,41 @@
     border-radius: 0.875rem;
   }
 
+  /* Dense table header & row styling (zero per-row backdrop-filter for 60fps scrolling) */
+  .glass-table-head {
+    @apply bg-gray-50 dark:bg-gray-700;
+  }
+
+  html.glass .glass-table-head {
+    background: rgba(255, 255, 255, 0.06);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+  }
+
+  .glass-table-body {
+    @apply divide-y divide-gray-200 dark:divide-gray-700;
+  }
+
+  html.glass .glass-table-body > tr {
+    border-color: rgba(255, 255, 255, 0.08);
+  }
+
+  html.glass .glass-table-body > tr:hover {
+    background: rgba(255, 255, 255, 0.06);
+  }
+
+  /* Frosted segmented tab container */
+  .glass-tabs {
+    @apply bg-gray-100 dark:bg-gray-800 rounded-lg p-1;
+  }
+
+  html.glass .glass-tabs {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 0.875rem;
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+  }
+
   /* Frosted top navigation bar */
   .glass-navbar {
     @apply bg-white dark:bg-gray-800 shadow-md sticky top-0 z-50 transition-colors duration-200;

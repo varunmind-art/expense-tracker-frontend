@@ -141,27 +141,28 @@ const Income = () => {
   };
 
   const total = incomes.reduce((s, i) => s + parseFloat(i.amount || 0), 0);
-  const inputClass =
-    'w-full px-3 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white';
+  const inputClass = 'w-full px-3 py-2 text-sm glass-input';
 
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
-        <h1 className="text-3xl font-bold text-gray-800 dark:text-white">Income</h1>
+        <h1 className="text-3xl font-bold text-gray-800 dark:text-white glass:text-white glass:tracking-tight glass-text-shadow">
+          Income
+        </h1>
         <input
           type="month"
           value={monthFilter}
           onChange={(e) => setMonthFilter(e.target.value)}
-          className="px-3 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+          className="px-3 py-2 text-sm glass-input"
         />
       </div>
 
       {/* Add form */}
-      <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow mb-6">
-        <h2 className="text-lg font-semibold text-gray-800 dark:text-white mb-4">Add Income</h2>
+      <div className="glass-surface p-6 mb-6">
+        <h2 className="text-lg font-semibold text-gray-800 dark:text-white glass:text-white mb-4">Add Income</h2>
         <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-4 gap-4">
           <div>
-            <label htmlFor="inc-amount" className="block text-sm text-gray-600 dark:text-gray-400 mb-1">
+            <label htmlFor="inc-amount" className="block text-sm text-gray-600 dark:text-gray-400 glass:text-glass-on-surface-variant mb-1">
               Amount (₹)
             </label>
             <input
@@ -171,12 +172,12 @@ const Income = () => {
               min="0"
               value={form.amount}
               onChange={(e) => setForm({ ...form, amount: e.target.value })}
-              className={inputClass}
+              className={`${inputClass} tabular-nums`}
               required
             />
           </div>
           <div>
-            <label htmlFor="inc-source" className="block text-sm text-gray-600 dark:text-gray-400 mb-1">
+            <label htmlFor="inc-source" className="block text-sm text-gray-600 dark:text-gray-400 glass:text-glass-on-surface-variant mb-1">
               Source
             </label>
             <select
@@ -193,7 +194,7 @@ const Income = () => {
             </select>
           </div>
           <div>
-            <label htmlFor="inc-date" className="block text-sm text-gray-600 dark:text-gray-400 mb-1">
+            <label htmlFor="inc-date" className="block text-sm text-gray-600 dark:text-gray-400 glass:text-glass-on-surface-variant mb-1">
               Date
             </label>
             <input
@@ -206,7 +207,7 @@ const Income = () => {
             />
           </div>
           <div>
-            <label htmlFor="inc-note" className="block text-sm text-gray-600 dark:text-gray-400 mb-1">
+            <label htmlFor="inc-note" className="block text-sm text-gray-600 dark:text-gray-400 glass:text-glass-on-surface-variant mb-1">
               Note (optional)
             </label>
             <div className="flex gap-2">
@@ -216,12 +217,12 @@ const Income = () => {
                 value={form.note}
                 onChange={(e) => setForm({ ...form, note: e.target.value })}
                 placeholder="Sept salary"
-                className="flex-1 px-3 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                className="flex-1 px-3 py-2 text-sm glass-input"
               />
               <button
                 type="submit"
                 disabled={submitting}
-                className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg transition disabled:opacity-50"
+                className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 text-sm font-semibold rounded-lg transition glass:bg-emerald-400 glass:hover:bg-emerald-300 glass:text-[#06281c] glass:rounded-[0.875rem] disabled:opacity-50"
               >
                 {submitting ? '...' : 'Add'}
               </button>
@@ -231,60 +232,60 @@ const Income = () => {
       </div>
 
       {/* Summary */}
-      <div className="bg-white dark:bg-gray-800 p-4 rounded-lg shadow mb-6 flex items-center justify-between">
-        <span className="text-gray-600 dark:text-gray-400">
+      <div className="glass-surface p-4 glass:p-5 mb-6 flex items-center justify-between">
+        <span className="text-gray-600 dark:text-gray-400 glass:text-glass-on-surface-variant">
           Total income for {monthFilter}
         </span>
-        <span className="text-xl font-bold text-indigo-600 dark:text-indigo-400">
+        <span className="text-xl glass:text-2xl font-bold text-indigo-600 dark:text-indigo-400 glass:text-emerald-300 tabular-nums glass-text-shadow">
           {formatIndianCurrency(total)}
         </span>
       </div>
 
       {/* List */}
       {loading ? (
-        <div className="text-center py-10 text-gray-600 dark:text-gray-300">Loading...</div>
+        <div className="text-center py-10 text-gray-600 dark:text-gray-300 glass:text-glass-on-surface-variant">Loading...</div>
       ) : incomes.length === 0 ? (
-        <p className="text-gray-500 dark:text-gray-400 text-center py-10">
+        <p className="text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant text-center py-10">
           No income logged for this month.
         </p>
       ) : (
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden">
+        <div className="glass-surface-dense overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full">
-              <thead className="bg-gray-50 dark:bg-gray-700">
+              <thead className="glass-table-head">
                 <tr>
-                  <th className="px-4 py-3 text-left text-sm font-semibold text-gray-700 dark:text-gray-300">Date</th>
-                  <th className="px-4 py-3 text-left text-sm font-semibold text-gray-700 dark:text-gray-300">Source</th>
-                  <th className="px-4 py-3 text-left text-sm font-semibold text-gray-700 dark:text-gray-300">Note</th>
-                  <th className="px-4 py-3 text-right text-sm font-semibold text-gray-700 dark:text-gray-300">Amount</th>
-                  <th className="px-4 py-3 text-center text-sm font-semibold text-gray-700 dark:text-gray-300">Actions</th>
+                  <th className="px-4 py-3 text-left text-sm font-semibold text-gray-700 dark:text-gray-300 glass:text-glass-on-surface-variant">Date</th>
+                  <th className="px-4 py-3 text-left text-sm font-semibold text-gray-700 dark:text-gray-300 glass:text-glass-on-surface-variant">Source</th>
+                  <th className="px-4 py-3 text-left text-sm font-semibold text-gray-700 dark:text-gray-300 glass:text-glass-on-surface-variant">Note</th>
+                  <th className="px-4 py-3 text-right text-sm font-semibold text-gray-700 dark:text-gray-300 glass:text-glass-on-surface-variant">Amount</th>
+                  <th className="px-4 py-3 text-center text-sm font-semibold text-gray-700 dark:text-gray-300 glass:text-glass-on-surface-variant">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
+              <tbody className="glass-table-body">
                 {incomes.map((i) => (
                   <tr key={i.id} className="hover:bg-gray-50 dark:hover:bg-gray-700 transition">
-                    <td className="px-4 py-3 text-sm text-gray-700 dark:text-gray-300">
+                    <td className="px-4 py-3 text-sm text-gray-700 dark:text-gray-300 glass:text-glass-on-surface tabular-nums">
                       {new Date(i.date).toLocaleDateString('en-IN')}
                     </td>
-                    <td className="px-4 py-3 text-sm text-gray-700 dark:text-gray-300">
+                    <td className="px-4 py-3 text-sm text-gray-700 dark:text-gray-300 glass:text-glass-on-surface">
                       {SOURCE_OPTIONS.find((o) => o.value === i.source)?.label || i.source}
                     </td>
-                    <td className="px-4 py-3 text-sm text-gray-700 dark:text-gray-300">{i.note || '-'}</td>
-                    <td className="px-4 py-3 text-sm font-semibold text-right text-indigo-600 dark:text-indigo-400">
+                    <td className="px-4 py-3 text-sm text-gray-700 dark:text-gray-300 glass:text-glass-on-surface-variant">{i.note || '-'}</td>
+                    <td className="px-4 py-3 text-sm font-semibold text-right text-indigo-600 dark:text-indigo-400 glass:text-emerald-300 tabular-nums">
                       {formatIndianCurrency(i.amount)}
                     </td>
                     <td className="px-4 py-3 text-center space-x-3">
                       <button
                         type="button"
                         onClick={() => openEdit(i)}
-                        className="text-blue-600 dark:text-blue-400 hover:underline text-sm"
+                        className="text-blue-600 dark:text-blue-400 glass:text-glass-secondary hover:underline text-sm"
                       >
                         Edit
                       </button>
                       <button
                         type="button"
                         onClick={() => setDeleteTarget(i)}
-                        className="text-red-600 dark:text-red-400 hover:underline text-sm"
+                        className="text-red-600 dark:text-red-400 glass:text-glass-error hover:underline text-sm"
                       >
                         Delete
                       </button>
@@ -303,15 +304,15 @@ const Income = () => {
         onClose={savingEdit ? () => {} : () => setEditingIncome(null)}
         className="relative z-50"
       >
-        <div className="fixed inset-0 bg-black/50" aria-hidden="true" />
+        <div className="fixed inset-0 glass-scrim" aria-hidden="true" />
         <div className="fixed inset-0 flex items-center justify-center p-4">
-          <DialogPanel className="max-w-md w-full bg-white dark:bg-gray-800 rounded-lg shadow-xl p-6">
-            <DialogTitle className="text-xl font-bold text-gray-800 dark:text-white mb-4">
+          <DialogPanel className="max-w-md w-full glass-surface-elevated p-6">
+            <DialogTitle className="text-xl font-bold text-gray-800 dark:text-white glass:text-white mb-4">
               Edit Income
             </DialogTitle>
             <form onSubmit={handleSaveEdit} className="space-y-4">
               <div>
-                <label htmlFor="edit-inc-amount" className="block text-sm text-gray-600 dark:text-gray-400 mb-1">
+                <label htmlFor="edit-inc-amount" className="block text-sm text-gray-600 dark:text-gray-400 glass:text-glass-on-surface-variant mb-1">
                   Amount (₹)
                 </label>
                 <input
@@ -321,12 +322,12 @@ const Income = () => {
                   min="0"
                   value={editForm.amount}
                   onChange={(e) => setEditForm({ ...editForm, amount: e.target.value })}
-                  className={inputClass}
+                  className={`${inputClass} tabular-nums`}
                   required
                 />
               </div>
               <div>
-                <label htmlFor="edit-inc-source" className="block text-sm text-gray-600 dark:text-gray-400 mb-1">
+                <label htmlFor="edit-inc-source" className="block text-sm text-gray-600 dark:text-gray-400 glass:text-glass-on-surface-variant mb-1">
                   Source
                 </label>
                 <select
@@ -343,7 +344,7 @@ const Income = () => {
                 </select>
               </div>
               <div>
-                <label htmlFor="edit-inc-date" className="block text-sm text-gray-600 dark:text-gray-400 mb-1">
+                <label htmlFor="edit-inc-date" className="block text-sm text-gray-600 dark:text-gray-400 glass:text-glass-on-surface-variant mb-1">
                   Date
                 </label>
                 <input
@@ -356,7 +357,7 @@ const Income = () => {
                 />
               </div>
               <div>
-                <label htmlFor="edit-inc-note" className="block text-sm text-gray-600 dark:text-gray-400 mb-1">
+                <label htmlFor="edit-inc-note" className="block text-sm text-gray-600 dark:text-gray-400 glass:text-glass-on-surface-variant mb-1">
                   Note
                 </label>
                 <input
@@ -372,14 +373,14 @@ const Income = () => {
                   type="button"
                   disabled={savingEdit}
                   onClick={() => setEditingIncome(null)}
-                  className="px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 text-sm"
+                  className="px-4 py-2 glass-btn-ghost text-sm font-medium"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={savingEdit}
-                  className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium disabled:opacity-50"
+                  className="px-4 py-2 glass-btn-primary text-sm disabled:opacity-50"
                 >
                   {savingEdit ? 'Saving...' : 'Save Changes'}
                 </button>
