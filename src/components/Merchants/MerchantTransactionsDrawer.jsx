@@ -232,44 +232,44 @@ const MerchantTransactionsDrawerBody = ({ merchantName, onClose }) => {
 
   return (
     <div
-      className="fixed inset-0 bg-black bg-opacity-50 z-50 flex justify-end"
+      className="fixed inset-0 bg-black bg-opacity-50 glass:bg-[#060e20]/65 glass:backdrop-blur-sm z-50 flex justify-end"
       onClick={onClose}
     >
       <div
-        className="bg-white dark:bg-gray-800 h-full w-full max-w-md shadow-xl overflow-y-auto"
+        className="bg-white dark:bg-gray-800 glass:bg-[#131b2e]/88 glass:backdrop-blur-2xl glass:border-l glass:border-white/20 h-full w-full max-w-md shadow-xl overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="sticky top-0 bg-white dark:bg-gray-800 border-b dark:border-gray-700 z-10">
+        <div className="sticky top-0 bg-white dark:bg-gray-800 glass:bg-[#131b2e]/90 glass:backdrop-blur-xl border-b dark:border-gray-700 glass:border-white/15 z-10">
           <div className="p-4 flex items-center justify-between">
             <div className="min-w-0">
-              <h2 className="text-lg font-semibold text-gray-800 dark:text-white truncate">
+              <h2 className="text-lg font-semibold text-gray-800 dark:text-white glass:text-white truncate">
                 🏪 {merchantName}
               </h2>
               {data?.aliases?.length > 0 && (
-                <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                <p className="text-xs text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant mt-0.5">
                   Also known as: {data.aliases.join(', ')}
                 </p>
               )}
             </div>
             <button
               onClick={onClose}
-              className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 text-2xl leading-none px-2"
+              className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 glass:text-white/70 glass:hover:text-white text-2xl leading-none px-2"
             >
               ×
             </button>
           </div>
 
           {/* Tab bar */}
-          <div className="flex border-t dark:border-gray-700">
+          <div className="flex border-t dark:border-gray-700 glass:border-white/15">
             {TABS.map((t) => (
               <button
                 key={t.key}
                 onClick={() => setActiveTab(t.key)}
                 className={`flex-1 py-2.5 text-xs font-medium transition border-b-2 ${
                   activeTab === t.key
-                    ? 'border-indigo-500 text-indigo-600 dark:text-indigo-400'
-                    : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200'
+                    ? 'border-indigo-500 text-indigo-600 dark:text-indigo-400 glass:border-white glass:text-white'
+                    : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 glass:text-glass-on-surface-variant glass:hover:text-white'
                 }`}
               >
                 {t.label}

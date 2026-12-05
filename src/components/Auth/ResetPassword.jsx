@@ -111,34 +111,33 @@ const ResetPassword = () => {
   };
 
   const inputClass = (field) => {
-    const base =
-      'w-full px-4 py-2 border rounded-lg dark:bg-gray-700 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500';
+    const base = 'w-full px-4 py-2.5 glass-input';
     const border = fieldErrors[field]
-      ? 'border-red-500 dark:border-red-400'
-      : 'border-gray-300 dark:border-gray-600';
-    return `${base} ${border}`;
+      ? '!border-red-500 dark:!border-red-400 glass:!border-glass-error'
+      : '';
+    return `${base} ${border}`.trim();
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900 px-4">
-      <div className="absolute top-4 right-4">
-        <ThemeToggle />
+    <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900 glass:bg-transparent px-4 py-10">
+      <div className="fixed top-4 right-4 z-20">
+        <ThemeToggle showLabels />
       </div>
-      <div className="max-w-md w-full bg-white dark:bg-gray-800 rounded-lg shadow-lg p-8">
-        <h2 className="text-2xl font-bold text-center text-gray-800 dark:text-white mb-6">
+      <div className="max-w-md w-full glass-surface-elevated p-8">
+        <h2 className="text-2xl font-bold text-center text-gray-800 dark:text-white glass:text-white glass-text-shadow mb-6">
           Set a New Password
         </h2>
 
         {!token ? (
           <div>
-            <p role="alert" className="text-center text-red-600 dark:text-red-400 mb-4">
+            <p role="alert" className="text-center text-red-600 dark:text-red-400 glass:text-glass-error mb-4">
               This password reset link is invalid or incomplete. The link may have been copied
               incorrectly, or it may be missing its token.
             </p>
-            <p className="text-center text-gray-600 dark:text-gray-400">
+            <p className="text-center text-gray-600 dark:text-gray-400 glass:text-glass-on-surface-variant">
               <Link
                 to="/forgot-password"
-                className="text-blue-600 dark:text-blue-400 hover:underline"
+                className="text-blue-600 dark:text-blue-400 glass:text-glass-secondary hover:underline"
               >
                 Request a new reset link
               </Link>
@@ -146,11 +145,11 @@ const ResetPassword = () => {
           </div>
         ) : succeeded ? (
           <div>
-            <p role="status" className="text-center text-green-600 dark:text-green-400 mb-4">
+            <p role="status" className="text-center text-green-600 dark:text-green-400 glass:text-emerald-300 mb-4">
               Your password has been updated. Redirecting you to the login page…
             </p>
-            <p className="text-center text-gray-600 dark:text-gray-400">
-              <Link to="/login" className="text-blue-600 dark:text-blue-400 hover:underline">
+            <p className="text-center text-gray-600 dark:text-gray-400 glass:text-glass-on-surface-variant">
+              <Link to="/login" className="text-blue-600 dark:text-blue-400 glass:text-glass-secondary hover:underline">
                 Go to Login
               </Link>
             </p>
@@ -160,7 +159,7 @@ const ResetPassword = () => {
             <div className="mb-4">
               <label
                 htmlFor={FIELD_IDS.password}
-                className="block text-gray-700 dark:text-gray-300 mb-2"
+                className="block text-sm font-medium text-gray-700 dark:text-gray-300 glass:text-glass-on-surface mb-2"
               >
                 New Password
               </label>
@@ -177,14 +176,14 @@ const ResetPassword = () => {
                 aria-describedby={fieldErrors.password ? errorIdFor('password') : undefined}
                 className={inputClass('password')}
               />
-              <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+              <p className="mt-1 text-xs text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant">
                 At least 8 characters.
               </p>
               {fieldErrors.password && (
                 <p
                   id={errorIdFor('password')}
                   role="alert"
-                  className="mt-1 text-sm text-red-600 dark:text-red-400"
+                  className="mt-1 text-sm text-red-600 dark:text-red-400 glass:text-glass-error"
                 >
                   {fieldErrors.password}
                 </p>
@@ -194,7 +193,7 @@ const ResetPassword = () => {
             <div className="mb-6">
               <label
                 htmlFor={FIELD_IDS.confirmPassword}
-                className="block text-gray-700 dark:text-gray-300 mb-2"
+                className="block text-sm font-medium text-gray-700 dark:text-gray-300 glass:text-glass-on-surface mb-2"
               >
                 Confirm Password
               </label>
@@ -217,7 +216,7 @@ const ResetPassword = () => {
                 <p
                   id={errorIdFor('confirmPassword')}
                   role="alert"
-                  className="mt-1 text-sm text-red-600 dark:text-red-400"
+                  className="mt-1 text-sm text-red-600 dark:text-red-400 glass:text-glass-error"
                 >
                   {fieldErrors.confirmPassword}
                 </p>
@@ -226,14 +225,14 @@ const ResetPassword = () => {
 
             {submitError && (
               <div className="mb-4">
-                <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+                <p role="alert" className="text-sm text-red-600 dark:text-red-400 glass:text-glass-error">
                   {submitError.message}
                 </p>
                 {submitError.needsNewLink && (
                   <p className="mt-1 text-sm">
                     <Link
                       to="/forgot-password"
-                      className="text-blue-600 dark:text-blue-400 hover:underline"
+                      className="text-blue-600 dark:text-blue-400 glass:text-glass-secondary hover:underline"
                     >
                       Request a new link
                     </Link>
@@ -245,15 +244,15 @@ const ResetPassword = () => {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 rounded-lg transition focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-60 disabled:cursor-not-allowed"
+              className="w-full py-2.5 glass-btn-primary focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-60 disabled:cursor-not-allowed"
             >
               {submitting ? 'Resetting…' : 'Reset Password'}
             </button>
           </form>
         )}
 
-        <p className="mt-4 text-center text-gray-600 dark:text-gray-400">
-          <Link to="/login" className="text-blue-600 dark:text-blue-400 hover:underline">
+        <p className="mt-4 text-center text-sm text-gray-600 dark:text-gray-400 glass:text-glass-on-surface-variant">
+          <Link to="/login" className="text-blue-600 dark:text-blue-400 glass:text-glass-secondary hover:underline">
             Back to Login
           </Link>
         </p>

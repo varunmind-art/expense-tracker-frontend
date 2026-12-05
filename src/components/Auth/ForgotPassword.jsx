@@ -20,29 +20,42 @@ const ForgotPassword = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900 px-4">
-      <div className="absolute top-4 right-4"><ThemeToggle /></div>
-      <div className="max-w-md w-full bg-white dark:bg-gray-800 rounded-lg shadow-lg p-8">
-        <h2 className="text-2xl font-bold text-center text-gray-800 dark:text-white mb-6">Reset Password</h2>
+    <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900 glass:bg-transparent px-4 py-10">
+      <div className="fixed top-4 right-4 z-20"><ThemeToggle showLabels /></div>
+      <div className="max-w-md w-full glass-surface-elevated p-8">
+        <h2 className="text-2xl font-bold text-center text-gray-800 dark:text-white glass:text-white glass-text-shadow mb-6">
+          Reset Password
+        </h2>
         {sent ? (
-          <p className="text-center text-green-600 dark:text-green-400">Check your email for the reset link.</p>
+          <p className="text-center text-green-600 dark:text-green-400 glass:text-emerald-300">
+            Check your email for the reset link.
+          </p>
         ) : (
           <form onSubmit={handleSubmit}>
             <div className="mb-4">
-              <label className="block text-gray-700 dark:text-gray-300 mb-2">Email</label>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 glass:text-glass-on-surface mb-2">
+                Email
+              </label>
               <input
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full px-4 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full px-4 py-2.5 glass-input"
                 required
               />
             </div>
-            <button type="submit" className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 rounded-lg transition">Send Reset Link</button>
+            <button type="submit" className="w-full py-2.5 glass-btn-primary">
+              Send Reset Link
+            </button>
           </form>
         )}
-        <p className="mt-4 text-center text-gray-600 dark:text-gray-400">
-          <Link to="/login" className="text-blue-600 dark:text-blue-400 hover:underline">Back to Login</Link>
+        <p className="mt-4 text-center text-sm text-gray-600 dark:text-gray-400 glass:text-glass-on-surface-variant">
+          <Link
+            to="/login"
+            className="text-blue-600 dark:text-blue-400 glass:text-glass-secondary hover:underline"
+          >
+            Back to Login
+          </Link>
         </p>
       </div>
     </div>
