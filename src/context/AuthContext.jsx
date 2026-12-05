@@ -61,6 +61,13 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+  const updateToken = (newToken) => {
+    if (!newToken) return;
+    localStorage.setItem('token', newToken);
+    setToken(newToken);
+    api.defaults.headers.common['Authorization'] = `Bearer ${newToken}`;
+  };
+
   const logout = () => {
     localStorage.removeItem('token');
     localStorage.removeItem('user'); // ✅ Remove user
@@ -71,7 +78,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   return (
-    <AuthContext.Provider value={{ user, token, login, register, logout, loading }}>
+    <AuthContext.Provider value={{ user, token, login, register, logout, updateToken, loading }}>
       {children}
     </AuthContext.Provider>
   );

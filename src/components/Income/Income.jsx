@@ -1,7 +1,10 @@
 import { useState, useEffect } from 'react';
+import { Dialog, DialogPanel, DialogTitle } from '@headlessui/react';
 import api from '../../api/client';
 import toast from 'react-hot-toast';
 import { formatIndianCurrency } from '../../utils/helpers';
+import { appLocalMonthLabel } from '../../utils/dateWindow';
+import ConfirmDialog from '../Common/ConfirmDialog';
 
 const SOURCE_OPTIONS = [
   { value: 'SALARY', label: '💼 Salary' },
@@ -25,6 +28,15 @@ const Income = () => {
   const [monthFilter, setMonthFilter] = useState(
     `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`
   );
+
+  // Edit modal
+  const [editingIncome, setEditingIncome] = useState(null);
+  const [editForm, setEditForm] = useState({ amount: '', source: 'SALARY', date: '', note: '' });
+  const [savingEdit, setSavingEdit] = useState(false);
+
+  // Delete confirmation
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -53,14 +65,19 @@ const Income = () => {
         ...form,
         amount: parseFloat(form.amount),
       });
-      setIncomes([res.data, ...incomes]);
+      const entryMonth = appLocalMonthLabel(res.data.date);
+      if (entryMonth === monthFilter) {
+        setIncomes((prev) => [res.data, ...prev]);
+        toast.success('Income added!');
+      } else {
+        toast.success(`Income added for ${entryMonth} (switch month filter to view).`);
+      }
       setForm({
         amount: '',
         date: new Date().toISOString().split('T')[0],
         source: 'SALARY',
         note: '',
       });
-      toast.success('Income added!');
     } catch (error) {
       toast.error(error.response?.data?.error || 'Failed');
     } finally {
@@ -68,18 +85,64 @@ const Income = () => {
     }
   };
 
-  const handleDelete = async (id) => {
-    if (!window.confirm('Delete this income entry?')) return;
+  const openEdit = (item) => {
+    setEditingIncome(item);
+    setEditForm({
+      amount: String(parseFloat(item.amount || 0)),
+      source: item.source || 'SALARY',
+      date: item.date ? new Date(item.date).toISOString().split('T')[0] : '',
+      note: item.note || '',
+    });
+  };
+
+  const handleSaveEdit = async (e) => {
+    e.preventDefault();
+    if (!editingIncome) return;
+    if (!editForm.amount || parseFloat(editForm.amount) <= 0) {
+      toast.error('Enter a valid amount');
+      return;
+    }
+    setSavingEdit(true);
     try {
-      await api.delete(`/incomes/${id}`);
-      setIncomes((prev) => prev.filter((i) => i.id !== id));
+      const res = await api.put(`/incomes/${editingIncome.id}`, {
+        amount: parseFloat(editForm.amount),
+        source: editForm.source,
+        date: editForm.date,
+        note: editForm.note,
+      });
+      const updatedMonth = appLocalMonthLabel(res.data.date);
+      if (updatedMonth === monthFilter) {
+        setIncomes((prev) => prev.map((i) => (i.id === res.data.id ? res.data : i)));
+      } else {
+        setIncomes((prev) => prev.filter((i) => i.id !== res.data.id));
+      }
+      setEditingIncome(null);
+      toast.success('Income updated');
+    } catch (error) {
+      toast.error(error.response?.data?.error || 'Update failed');
+    } finally {
+      setSavingEdit(false);
+    }
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    try {
+      await api.delete(`/incomes/${deleteTarget.id}`);
+      setIncomes((prev) => prev.filter((i) => i.id !== deleteTarget.id));
+      setDeleteTarget(null);
       toast.success('Deleted');
     } catch {
       toast.error('Delete failed');
+    } finally {
+      setDeleting(false);
     }
   };
 
   const total = incomes.reduce((s, i) => s + parseFloat(i.amount || 0), 0);
+  const inputClass =
+    'w-full px-3 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white';
 
   return (
     <div>
@@ -98,23 +161,29 @@ const Income = () => {
         <h2 className="text-lg font-semibold text-gray-800 dark:text-white mb-4">Add Income</h2>
         <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-4 gap-4">
           <div>
-            <label className="block text-sm text-gray-600 dark:text-gray-400 mb-1">Amount (₹)</label>
+            <label htmlFor="inc-amount" className="block text-sm text-gray-600 dark:text-gray-400 mb-1">
+              Amount (₹)
+            </label>
             <input
+              id="inc-amount"
               type="number"
               step="0.01"
               min="0"
               value={form.amount}
               onChange={(e) => setForm({ ...form, amount: e.target.value })}
-              className="w-full px-3 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+              className={inputClass}
               required
             />
           </div>
           <div>
-            <label className="block text-sm text-gray-600 dark:text-gray-400 mb-1">Source</label>
+            <label htmlFor="inc-source" className="block text-sm text-gray-600 dark:text-gray-400 mb-1">
+              Source
+            </label>
             <select
+              id="inc-source"
               value={form.source}
               onChange={(e) => setForm({ ...form, source: e.target.value })}
-              className="w-full px-3 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+              className={inputClass}
             >
               {SOURCE_OPTIONS.map((o) => (
                 <option key={o.value} value={o.value}>
@@ -124,19 +193,25 @@ const Income = () => {
             </select>
           </div>
           <div>
-            <label className="block text-sm text-gray-600 dark:text-gray-400 mb-1">Date</label>
+            <label htmlFor="inc-date" className="block text-sm text-gray-600 dark:text-gray-400 mb-1">
+              Date
+            </label>
             <input
+              id="inc-date"
               type="date"
               value={form.date}
               onChange={(e) => setForm({ ...form, date: e.target.value })}
-              className="w-full px-3 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+              className={inputClass}
               required
             />
           </div>
           <div>
-            <label className="block text-sm text-gray-600 dark:text-gray-400 mb-1">Note (optional)</label>
+            <label htmlFor="inc-note" className="block text-sm text-gray-600 dark:text-gray-400 mb-1">
+              Note (optional)
+            </label>
             <div className="flex gap-2">
               <input
+                id="inc-note"
                 type="text"
                 value={form.note}
                 onChange={(e) => setForm({ ...form, note: e.target.value })}
@@ -167,50 +242,166 @@ const Income = () => {
 
       {/* List */}
       {loading ? (
-        <div className="text-center py-10">Loading...</div>
+        <div className="text-center py-10 text-gray-600 dark:text-gray-300">Loading...</div>
       ) : incomes.length === 0 ? (
         <p className="text-gray-500 dark:text-gray-400 text-center py-10">
           No income logged for this month.
         </p>
       ) : (
         <div className="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden">
-          <table className="w-full">
-            <thead className="bg-gray-50 dark:bg-gray-700">
-              <tr>
-                <th className="px-4 py-3 text-left text-sm font-semibold text-gray-700 dark:text-gray-300">Date</th>
-                <th className="px-4 py-3 text-left text-sm font-semibold text-gray-700 dark:text-gray-300">Source</th>
-                <th className="px-4 py-3 text-left text-sm font-semibold text-gray-700 dark:text-gray-300">Note</th>
-                <th className="px-4 py-3 text-right text-sm font-semibold text-gray-700 dark:text-gray-300">Amount</th>
-                <th className="px-4 py-3 text-center text-sm font-semibold text-gray-700 dark:text-gray-300">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
-              {incomes.map((i) => (
-                <tr key={i.id} className="hover:bg-gray-50 dark:hover:bg-gray-700 transition">
-                  <td className="px-4 py-3 text-sm text-gray-700 dark:text-gray-300">
-                    {new Date(i.date).toLocaleDateString()}
-                  </td>
-                  <td className="px-4 py-3 text-sm text-gray-700 dark:text-gray-300">
-                    {SOURCE_OPTIONS.find((o) => o.value === i.source)?.label || i.source}
-                  </td>
-                  <td className="px-4 py-3 text-sm text-gray-700 dark:text-gray-300">{i.note || '-'}</td>
-                  <td className="px-4 py-3 text-sm font-semibold text-right text-indigo-600 dark:text-indigo-400">
-                    {formatIndianCurrency(i.amount)}
-                  </td>
-                  <td className="px-4 py-3 text-center">
-                    <button
-                      onClick={() => handleDelete(i.id)}
-                      className="text-red-600 dark:text-red-400 hover:underline text-sm"
-                    >
-                      Delete
-                    </button>
-                  </td>
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead className="bg-gray-50 dark:bg-gray-700">
+                <tr>
+                  <th className="px-4 py-3 text-left text-sm font-semibold text-gray-700 dark:text-gray-300">Date</th>
+                  <th className="px-4 py-3 text-left text-sm font-semibold text-gray-700 dark:text-gray-300">Source</th>
+                  <th className="px-4 py-3 text-left text-sm font-semibold text-gray-700 dark:text-gray-300">Note</th>
+                  <th className="px-4 py-3 text-right text-sm font-semibold text-gray-700 dark:text-gray-300">Amount</th>
+                  <th className="px-4 py-3 text-center text-sm font-semibold text-gray-700 dark:text-gray-300">Actions</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
+                {incomes.map((i) => (
+                  <tr key={i.id} className="hover:bg-gray-50 dark:hover:bg-gray-700 transition">
+                    <td className="px-4 py-3 text-sm text-gray-700 dark:text-gray-300">
+                      {new Date(i.date).toLocaleDateString('en-IN')}
+                    </td>
+                    <td className="px-4 py-3 text-sm text-gray-700 dark:text-gray-300">
+                      {SOURCE_OPTIONS.find((o) => o.value === i.source)?.label || i.source}
+                    </td>
+                    <td className="px-4 py-3 text-sm text-gray-700 dark:text-gray-300">{i.note || '-'}</td>
+                    <td className="px-4 py-3 text-sm font-semibold text-right text-indigo-600 dark:text-indigo-400">
+                      {formatIndianCurrency(i.amount)}
+                    </td>
+                    <td className="px-4 py-3 text-center space-x-3">
+                      <button
+                        type="button"
+                        onClick={() => openEdit(i)}
+                        className="text-blue-600 dark:text-blue-400 hover:underline text-sm"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDeleteTarget(i)}
+                        className="text-red-600 dark:text-red-400 hover:underline text-sm"
+                      >
+                        Delete
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
+
+      {/* Edit Income Dialog */}
+      <Dialog
+        open={Boolean(editingIncome)}
+        onClose={savingEdit ? () => {} : () => setEditingIncome(null)}
+        className="relative z-50"
+      >
+        <div className="fixed inset-0 bg-black/50" aria-hidden="true" />
+        <div className="fixed inset-0 flex items-center justify-center p-4">
+          <DialogPanel className="max-w-md w-full bg-white dark:bg-gray-800 rounded-lg shadow-xl p-6">
+            <DialogTitle className="text-xl font-bold text-gray-800 dark:text-white mb-4">
+              Edit Income
+            </DialogTitle>
+            <form onSubmit={handleSaveEdit} className="space-y-4">
+              <div>
+                <label htmlFor="edit-inc-amount" className="block text-sm text-gray-600 dark:text-gray-400 mb-1">
+                  Amount (₹)
+                </label>
+                <input
+                  id="edit-inc-amount"
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  value={editForm.amount}
+                  onChange={(e) => setEditForm({ ...editForm, amount: e.target.value })}
+                  className={inputClass}
+                  required
+                />
+              </div>
+              <div>
+                <label htmlFor="edit-inc-source" className="block text-sm text-gray-600 dark:text-gray-400 mb-1">
+                  Source
+                </label>
+                <select
+                  id="edit-inc-source"
+                  value={editForm.source}
+                  onChange={(e) => setEditForm({ ...editForm, source: e.target.value })}
+                  className={inputClass}
+                >
+                  {SOURCE_OPTIONS.map((o) => (
+                    <option key={o.value} value={o.value}>
+                      {o.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label htmlFor="edit-inc-date" className="block text-sm text-gray-600 dark:text-gray-400 mb-1">
+                  Date
+                </label>
+                <input
+                  id="edit-inc-date"
+                  type="date"
+                  value={editForm.date}
+                  onChange={(e) => setEditForm({ ...editForm, date: e.target.value })}
+                  className={inputClass}
+                  required
+                />
+              </div>
+              <div>
+                <label htmlFor="edit-inc-note" className="block text-sm text-gray-600 dark:text-gray-400 mb-1">
+                  Note
+                </label>
+                <input
+                  id="edit-inc-note"
+                  type="text"
+                  value={editForm.note}
+                  onChange={(e) => setEditForm({ ...editForm, note: e.target.value })}
+                  className={inputClass}
+                />
+              </div>
+              <div className="flex justify-end gap-3 pt-2">
+                <button
+                  type="button"
+                  disabled={savingEdit}
+                  onClick={() => setEditingIncome(null)}
+                  className="px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 text-sm"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingEdit}
+                  className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium disabled:opacity-50"
+                >
+                  {savingEdit ? 'Saving...' : 'Save Changes'}
+                </button>
+              </div>
+            </form>
+          </DialogPanel>
+        </div>
+      </Dialog>
+
+      <ConfirmDialog
+        isOpen={Boolean(deleteTarget)}
+        title="Delete income entry?"
+        message={
+          deleteTarget
+            ? `Remove ${formatIndianCurrency(deleteTarget.amount)} logged on ${new Date(deleteTarget.date).toLocaleDateString('en-IN')}?`
+            : ''
+        }
+        confirmLabel="Delete"
+        busy={deleting}
+        onConfirm={handleConfirmDelete}
+        onClose={() => setDeleteTarget(null)}
+      />
     </div>
   );
 };

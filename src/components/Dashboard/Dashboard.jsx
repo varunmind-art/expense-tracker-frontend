@@ -158,9 +158,8 @@ const Dashboard = () => {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <BudgetProgress expenses={expenses} budgets={budgets} window={dateWindow} />
+        <SavingsBreakdown summary={summary} />
       </div>
-
-      <SavingsBreakdown summary={summary} />
 
       <ExpenseForm
         isOpen={showForm}

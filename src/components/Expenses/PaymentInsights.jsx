@@ -242,30 +242,36 @@ const PaymentInsights = ({ expenses, accounts, onEdit }) => {
           <table className="w-full">
             <thead className="bg-gray-50 dark:bg-gray-700">
               <tr>
-                <th className="px-4 py-2 text-left text-sm">{view === 'mode' ? 'Payment mode' : 'Funding account'}</th>
-                <th className="px-4 py-2 text-right text-sm">Total</th>
-                <th className="px-4 py-2 text-right text-sm">Transactions</th>
-                <th className="px-4 py-2 text-right text-sm">Share</th>
-                <th className="px-4 py-2 text-right text-sm">Average</th>
+                <th className="px-4 py-2 text-left text-sm font-semibold text-gray-700 dark:text-gray-300">
+                  {view === 'mode' ? 'Payment mode' : 'Funding account'}
+                </th>
+                <th className="px-4 py-2 text-right text-sm font-semibold text-gray-700 dark:text-gray-300">Total</th>
+                <th className="px-4 py-2 text-right text-sm font-semibold text-gray-700 dark:text-gray-300">Transactions</th>
+                <th className="px-4 py-2 text-right text-sm font-semibold text-gray-700 dark:text-gray-300">Share</th>
+                <th className="px-4 py-2 text-right text-sm font-semibold text-gray-700 dark:text-gray-300">Average</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
               {groups.map((group) => (
                 <tr key={group.key || 'none'}>
                   <td className="px-4 py-2 text-sm text-gray-700 dark:text-gray-200">{group.label}</td>
-                  <td className="px-4 py-2 text-sm text-right font-medium">{formatIndianCurrency(group.paise / 100)}</td>
-                  <td className="px-4 py-2 text-sm text-right">{group.count}</td>
-                  <td className="px-4 py-2 text-sm text-right">
+                  <td className="px-4 py-2 text-sm text-right font-medium text-gray-800 dark:text-white">
+                    {formatIndianCurrency(group.paise / 100)}
+                  </td>
+                  <td className="px-4 py-2 text-sm text-right text-gray-700 dark:text-gray-300">{group.count}</td>
+                  <td className="px-4 py-2 text-sm text-right text-gray-700 dark:text-gray-300">
                     {totalPaise > 0 ? ((group.paise / totalPaise) * 100).toFixed(1) : '0.0'}%
                   </td>
-                  <td className="px-4 py-2 text-sm text-right">
+                  <td className="px-4 py-2 text-sm text-right text-gray-700 dark:text-gray-300">
                     {formatIndianCurrency(group.paise / 100 / group.count)}
                   </td>
                 </tr>
               ))}
               {groups.length === 0 && (
                 <tr>
-                  <td colSpan={5} className="px-4 py-6 text-center text-sm text-gray-500">Nothing to show.</td>
+                  <td colSpan={5} className="px-4 py-6 text-center text-sm text-gray-500 dark:text-gray-400">
+                    Nothing to show.
+                  </td>
                 </tr>
               )}
             </tbody>
@@ -304,26 +310,26 @@ const PaymentInsights = ({ expenses, accounts, onEdit }) => {
           <table className="w-full">
             <thead className="bg-gray-50 dark:bg-gray-700">
               <tr>
-                <th className="px-3 py-2 text-left text-sm">Date</th>
-                <th className="px-3 py-2 text-left text-sm">Merchant</th>
-                <th className="px-3 py-2 text-left text-sm">Category</th>
-                <th className="px-3 py-2 text-left text-sm">Mode</th>
-                <th className="px-3 py-2 text-left text-sm">Account</th>
-                <th className="px-3 py-2 text-left text-sm">Source</th>
-                <th className="px-3 py-2 text-right text-sm">Amount</th>
-                <th className="px-3 py-2 text-center text-sm">Action</th>
+                <th className="px-3 py-2 text-left text-sm font-semibold text-gray-700 dark:text-gray-300">Date</th>
+                <th className="px-3 py-2 text-left text-sm font-semibold text-gray-700 dark:text-gray-300">Merchant</th>
+                <th className="px-3 py-2 text-left text-sm font-semibold text-gray-700 dark:text-gray-300">Category</th>
+                <th className="px-3 py-2 text-left text-sm font-semibold text-gray-700 dark:text-gray-300">Mode</th>
+                <th className="px-3 py-2 text-left text-sm font-semibold text-gray-700 dark:text-gray-300">Account</th>
+                <th className="px-3 py-2 text-left text-sm font-semibold text-gray-700 dark:text-gray-300">Source</th>
+                <th className="px-3 py-2 text-right text-sm font-semibold text-gray-700 dark:text-gray-300">Amount</th>
+                <th className="px-3 py-2 text-center text-sm font-semibold text-gray-700 dark:text-gray-300">Action</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
               {expenses.map((row) => (
                 <tr key={row.id}>
-                  <td className="px-3 py-2 text-sm">{new Date(row.date).toLocaleDateString()}</td>
-                  <td className="px-3 py-2 text-sm">{row.merchant || '—'}</td>
-                  <td className="px-3 py-2 text-sm">{row.category?.name || '—'}</td>
-                  <td className="px-3 py-2 text-sm">{modeLabel(row.paymentChannel)}</td>
-                  <td className="px-3 py-2 text-sm">{accountName(row.accountId)}</td>
-                  <td className="px-3 py-2 text-sm">{row.source || 'Manual'}</td>
-                  <td className="px-3 py-2 text-sm text-right font-medium">{formatIndianCurrency(row.amount)}</td>
+                  <td className="px-3 py-2 text-sm text-gray-700 dark:text-gray-300">{new Date(row.date).toLocaleDateString('en-IN')}</td>
+                  <td className="px-3 py-2 text-sm text-gray-700 dark:text-gray-200">{row.merchant || '—'}</td>
+                  <td className="px-3 py-2 text-sm text-gray-700 dark:text-gray-300">{row.category?.name || '—'}</td>
+                  <td className="px-3 py-2 text-sm text-gray-700 dark:text-gray-300">{modeLabel(row.paymentChannel)}</td>
+                  <td className="px-3 py-2 text-sm text-gray-700 dark:text-gray-300">{accountName(row.accountId)}</td>
+                  <td className="px-3 py-2 text-sm text-gray-700 dark:text-gray-300">{row.source || 'Manual'}</td>
+                  <td className="px-3 py-2 text-sm text-right font-medium text-gray-800 dark:text-white">{formatIndianCurrency(row.amount)}</td>
                   <td className="px-3 py-2 text-center">
                     <button onClick={() => onEdit(row)} className="text-blue-600 dark:text-blue-400 text-sm hover:underline">
                       Edit
@@ -333,7 +339,7 @@ const PaymentInsights = ({ expenses, accounts, onEdit }) => {
               ))}
               {expenses.length === 0 && (
                 <tr>
-                  <td colSpan={8} className="px-4 py-6 text-center text-sm text-gray-500">
+                  <td colSpan={8} className="px-4 py-6 text-center text-sm text-gray-500 dark:text-gray-400">
                     No transactions match the current filters.
                   </td>
                 </tr>
