@@ -23,11 +23,14 @@ const MODES = [
  * so the number the user sees before saving is the same number the API reports
  * afterwards.
  */
-const AddPaymentModal = ({ loan, summary, onClose, onRecorded }) => {
-  const [mode, setMode] = useState('EMI');
-  const [amount, setAmount] = useState(
-    loan?.emiAmount ? String(loan.emiAmount) : ''
-  );
+const AddPaymentModal = ({ loan, summary, initialMode, initialAmount, onClose, onRecorded }) => {
+  const [mode, setMode] = useState(initialMode || 'EMI');
+  const [amount, setAmount] = useState(() => {
+    if (initialAmount !== undefined && initialAmount !== null && String(initialAmount).trim() !== '') {
+      return String(initialAmount);
+    }
+    return loan?.emiAmount ? String(loan.emiAmount) : '';
+  });
   const [date, setDate] = useState(todayInput());
   const [note, setNote] = useState('');
   const [saving, setSaving] = useState(false);

@@ -41,8 +41,19 @@ const LoanEmiSchedule = ({ loanId, loan, onChanged }) => {
   }, [loanId]);
 
   useEffect(() => {
-    load();
-  }, [load]);
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await api.get(`/loans/${loanId}/emi-schedule`);
+        if (!cancelled) setSchedule(res.data);
+      } catch (error) {
+        if (!cancelled) toast.error(error.response?.data?.error || 'Failed to load the schedule');
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [loanId]);
 
   const generate = async (event) => {
     event.preventDefault();

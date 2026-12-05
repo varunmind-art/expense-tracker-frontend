@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import api from '../../api/client';
 import toast from 'react-hot-toast';
 import { formatIndianCurrency } from '../../utils/helpers';
@@ -17,23 +17,25 @@ const BudgetManager = () => {
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    fetchData();
+    let cancelled = false;
+    (async () => {
+      try {
+        const [budRes, catRes] = await Promise.all([
+          api.get('/budgets'),
+          api.get('/categories'),
+        ]);
+        if (!cancelled) {
+          setBudgets(budRes.data);
+          setCategories(catRes.data);
+        }
+      } catch {
+        if (!cancelled) toast.error('Failed to load budgets');
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => { cancelled = true; };
   }, []);
-
-  const fetchData = async () => {
-    try {
-      const [budRes, catRes] = await Promise.all([
-        api.get('/budgets'),
-        api.get('/categories'),
-      ]);
-      setBudgets(budRes.data);
-      setCategories(catRes.data);
-    } catch (error) {
-      toast.error('Failed to load budgets');
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const handleCreate = async (e) => {
     e.preventDefault();
@@ -58,9 +60,9 @@ const BudgetManager = () => {
     if (!window.confirm('Delete this budget?')) return;
     try {
       await api.delete(`/budgets/${id}`);
-      setBudgets(budgets.filter((b) => b.id !== id));
+      setBudgets((prev) => prev.filter((b) => b.id !== id));
       toast.success('Deleted');
-    } catch (error) {
+    } catch {
       toast.error('Delete failed');
     }
   };

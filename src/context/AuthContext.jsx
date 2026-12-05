@@ -1,4 +1,4 @@
-import React, { createContext, useState, useContext, useEffect } from 'react';
+import { createContext, useState, useContext, useEffect } from 'react';
 import api from '../api/client';
 import toast from 'react-hot-toast';
 
@@ -6,26 +6,24 @@ const AuthContext = createContext();
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(() => {
-    // ✅ Load user from localStorage on initial load
+    // ✅ Load user from localStorage safely on initial load
     const storedUser = localStorage.getItem('user');
-    return storedUser ? JSON.parse(storedUser) : null;
+    if (!storedUser) return null;
+    try {
+      return JSON.parse(storedUser);
+    } catch {
+      localStorage.removeItem('user');
+      return null;
+    }
   });
   const [token, setToken] = useState(localStorage.getItem('token') || null);
-  const [loading, setLoading] = useState(true);
+  const loading = false;
 
   useEffect(() => {
     if (token) {
       api.defaults.headers.common['Authorization'] = `Bearer ${token}`;
-      // ✅ If token exists but user is null (shouldn't happen with the above init, but just in case)
-      if (!user) {
-        // We could fetch user profile here if we had an endpoint, but we already store user on login/register
-        // so this is just a safety net.
-        setLoading(false);
-      } else {
-        setLoading(false);
-      }
     } else {
-      setLoading(false);
+      delete api.defaults.headers.common['Authorization'];
     }
   }, [token]);
 
@@ -63,6 +61,13 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+  const updateToken = (newToken) => {
+    if (!newToken) return;
+    localStorage.setItem('token', newToken);
+    setToken(newToken);
+    api.defaults.headers.common['Authorization'] = `Bearer ${newToken}`;
+  };
+
   const logout = () => {
     localStorage.removeItem('token');
     localStorage.removeItem('user'); // ✅ Remove user
@@ -73,10 +78,11 @@ export const AuthProvider = ({ children }) => {
   };
 
   return (
-    <AuthContext.Provider value={{ user, token, login, register, logout, loading }}>
+    <AuthContext.Provider value={{ user, token, login, register, logout, updateToken, loading }}>
       {children}
     </AuthContext.Provider>
   );
 };
 
+// eslint-disable-next-line react-refresh/only-export-components
 export const useAuth = () => useContext(AuthContext);

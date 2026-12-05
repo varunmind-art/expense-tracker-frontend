@@ -241,7 +241,11 @@ const PayoffSimulator = ({ loan, summary, onRecord }) => {
           </div>
 
           {onRecord && parseFloat(extraAmount) > 0 && (
-            <button type="button" onClick={onRecord} className={`${BUTTON.primary} mt-4`}>
+            <button
+              type="button"
+              onClick={() => onRecord({ mode: 'PREPAYMENT', amount: String(extraAmount) })}
+              className={`${BUTTON.primary} mt-4`}
+            >
               Record this prepayment
             </button>
           )}

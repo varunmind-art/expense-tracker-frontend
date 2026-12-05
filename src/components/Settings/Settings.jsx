@@ -1,17 +1,231 @@
-import React from 'react';
+import { useState } from 'react';
+import toast from 'react-hot-toast';
+import api from '../../api/client';
+import { useAuth } from '../../context/AuthContext';
+import { validateNewPassword } from '../../utils/resetPassword';
 import GmailIntegration from './GmailIntegration';
+import ConfirmDialog from '../Common/ConfirmDialog';
 
 const Settings = () => {
-  return (
-    <div className="space-y-6">
-      <h1 className="text-3xl font-bold text-gray-800 dark:text-white">Settings</h1>
-      <p className="text-gray-600 dark:text-gray-400">
-        Manage your integrations and preferences.
-      </p>
+  const { user, updateToken, logout } = useAuth();
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [changingPassword, setChangingPassword] = useState(false);
 
-      <div className="grid grid-cols-1 gap-6">
-        <GmailIntegration />
+  const [confirmLogoutAll, setConfirmLogoutAll] = useState(false);
+  const [loggingOutAll, setLoggingOutAll] = useState(false);
+
+  const [exportingJson, setExportingJson] = useState(false);
+  const [exportingCsv, setExportingCsv] = useState(false);
+
+  const handleChangePassword = async (e) => {
+    e.preventDefault();
+    const err = validateNewPassword(newPassword);
+    if (err) {
+      toast.error(err);
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      toast.error('New passwords do not match.');
+      return;
+    }
+    setChangingPassword(true);
+    try {
+      const res = await api.post('/auth/change-password', {
+        currentPassword,
+        newPassword,
+      });
+      if (res.data?.token) {
+        updateToken(res.data.token);
+      }
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+      toast.success(res.data?.message || 'Password updated.');
+    } catch (error) {
+      toast.error(error.response?.data?.error || 'Failed to change password.');
+    } finally {
+      setChangingPassword(false);
+    }
+  };
+
+  const handleLogoutAll = async () => {
+    setLoggingOutAll(true);
+    try {
+      await api.post('/auth/logout-all');
+      setConfirmLogoutAll(false);
+      toast.success('Signed out of all devices.');
+      logout();
+    } catch (error) {
+      toast.error(error.response?.data?.error || 'Failed to sign out of all devices.');
+    } finally {
+      setLoggingOutAll(false);
+    }
+  };
+
+  const downloadFile = async (endpoint, fallbackName, setBusy) => {
+    setBusy(true);
+    try {
+      const res = await api.get(endpoint, { responseType: 'blob' });
+      const url = window.URL.createObjectURL(new Blob([res.data]));
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', fallbackName);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+      toast.success(`Downloaded ${fallbackName}`);
+    } catch {
+      toast.error('Export failed.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const inputClass =
+    'w-full px-3 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500';
+
+  return (
+    <div className="space-y-6 max-w-3xl">
+      <div>
+        <h1 className="text-3xl font-bold text-gray-800 dark:text-white">Settings</h1>
+        {user?.email && (
+          <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
+            Signed in as <span className="font-medium text-gray-700 dark:text-gray-200">{user.email}</span>
+          </p>
+        )}
       </div>
+
+      {/* Gmail Integration */}
+      <GmailIntegration />
+
+      {/* Security & Sessions */}
+      <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow space-y-6">
+        <div>
+          <h3 className="text-lg font-semibold text-gray-800 dark:text-white">
+            Security &amp; Sessions
+          </h3>
+          <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+            Changing your password automatically signs out every other device while keeping this session active.
+          </p>
+        </div>
+
+        <form onSubmit={handleChangePassword} className="space-y-4 max-w-md">
+          <div>
+            <label htmlFor="current-password" className="block text-sm text-gray-700 dark:text-gray-300 mb-1">
+              Current Password
+            </label>
+            <input
+              id="current-password"
+              type="password"
+              value={currentPassword}
+              onChange={(e) => setCurrentPassword(e.target.value)}
+              className={inputClass}
+              required
+            />
+          </div>
+          <div>
+            <label htmlFor="new-password" className="block text-sm text-gray-700 dark:text-gray-300 mb-1">
+              New Password
+            </label>
+            <input
+              id="new-password"
+              type="password"
+              minLength={8}
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              className={inputClass}
+              required
+            />
+            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">At least 8 characters.</p>
+          </div>
+          <div>
+            <label htmlFor="confirm-password" className="block text-sm text-gray-700 dark:text-gray-300 mb-1">
+              Confirm New Password
+            </label>
+            <input
+              id="confirm-password"
+              type="password"
+              minLength={8}
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              className={inputClass}
+              required
+            />
+          </div>
+          <button
+            type="submit"
+            disabled={changingPassword}
+            className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2 rounded-lg text-sm font-medium transition disabled:opacity-50"
+          >
+            {changingPassword ? 'Updating...' : 'Change Password'}
+          </button>
+        </form>
+
+        <div className="pt-4 border-t border-gray-200 dark:border-gray-700 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <p className="text-sm font-medium text-gray-800 dark:text-white">Sign out everywhere</p>
+            <p className="text-xs text-gray-500 dark:text-gray-400">
+              Revokes all active web and Android companion tokens immediately.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setConfirmLogoutAll(true)}
+            className="px-4 py-2 rounded-lg border border-red-300 dark:border-red-700 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 text-sm font-medium transition"
+          >
+            Sign Out All Devices
+          </button>
+        </div>
+      </div>
+
+      {/* Data Backup & Export */}
+      <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow space-y-4">
+        <div>
+          <h3 className="text-lg font-semibold text-gray-800 dark:text-white">
+            Data Backup &amp; Export
+          </h3>
+          <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+            Download a complete snapshot of your financial records for personal archiving.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-3">
+          <button
+            type="button"
+            disabled={exportingJson}
+            onClick={() =>
+              downloadFile(
+                '/export/json',
+                `expense-tracker-backup-${new Date().toISOString().slice(0, 10)}.json`,
+                setExportingJson
+              )
+            }
+            className="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition disabled:opacity-50"
+          >
+            {exportingJson ? 'Preparing Backup...' : 'Export Full JSON Backup'}
+          </button>
+          <button
+            type="button"
+            disabled={exportingCsv}
+            onClick={() => downloadFile('/export/csv', 'expenses_export.csv', setExportingCsv)}
+            className="px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 text-sm font-medium transition disabled:opacity-50"
+          >
+            {exportingCsv ? 'Exporting...' : 'Export Expenses CSV'}
+          </button>
+        </div>
+      </div>
+
+      <ConfirmDialog
+        isOpen={confirmLogoutAll}
+        title="Sign out of all devices?"
+        message="This will immediately invalidate your session on this browser, any other browsers, and the Android companion app. You will need to sign in again."
+        confirmLabel="Sign Out All"
+        busy={loggingOutAll}
+        onConfirm={handleLogoutAll}
+        onClose={() => setConfirmLogoutAll(false)}
+      />
     </div>
   );
 };

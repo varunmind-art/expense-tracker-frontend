@@ -17,7 +17,6 @@ import {
   sumInWindow,
   budgetPeriodWindow,
   appLocalDateString,
-  appLocalMonthLabel,
   monthWindow,
 } from '../src/utils/dateWindow.js';
 

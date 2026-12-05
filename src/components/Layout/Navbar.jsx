@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import ThemeToggle from '../Common/ThemeToggle';
@@ -19,6 +19,7 @@ const Navbar = () => {
   const navLinks = [
     { name: 'Dashboard', path: '/' },
     { name: 'Expenses', path: '/expenses' },
+    { name: 'Accounts', path: '/accounts' },
     { name: 'Income', path: '/income' },
     { name: 'Recurring', path: '/recurring' },
     { name: 'Loans', path: '/loans' },

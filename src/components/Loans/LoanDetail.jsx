@@ -43,6 +43,7 @@ const LoanDetail = () => {
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState('overview');
   const [showPaymentModal, setShowPaymentModal] = useState(false);
+  const [paymentDefaults, setPaymentDefaults] = useState(null);
 
   const [schedule, setSchedule] = useState(null);
   const [scheduleError, setScheduleError] = useState(null);
@@ -71,8 +72,32 @@ const LoanDetail = () => {
   }, [id, navigate]);
 
   useEffect(() => {
-    load();
-  }, [load]);
+    let cancelled = false;
+    (async () => {
+      try {
+        const [detailRes, paymentsRes] = await Promise.all([
+          api.get(`/loans/${id}`),
+          api.get(`/loans/${id}/payments`),
+        ]);
+        if (cancelled) return;
+        setLoan(detailRes.data);
+        setSummary(detailRes.data.summary);
+        setPayments(detailRes.data.payments || []);
+        setTotals(paymentsRes.data.totals);
+      } catch (error) {
+        if (cancelled) return;
+        if (error.response?.status === 404) {
+          toast.error('Loan not found');
+          navigate('/loans');
+          return;
+        }
+        toast.error(error.response?.data?.error || 'Failed to load loan');
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [id, navigate]);
 
   // The schedule is only fetched when its tab is opened: it is a full
   // amortization table and there is no reason to compute it up front.
@@ -236,7 +261,7 @@ const LoanDetail = () => {
               Principal allocation pending
             </p>
             <p className="text-xs text-amber-800 dark:text-amber-200 mt-1">
-              SBI did not disclose a principal/interest split on the imported repayments, so outstanding
+              {loan.lender || 'The lender'} did not disclose a principal/interest split on the imported repayments, so outstanding
               principal and repayment progress cannot be shown as verified. The reconciled bank balance
               above is the authoritative figure. Do not read it as principal outstanding.
             </p>
@@ -377,7 +402,7 @@ const LoanDetail = () => {
         />
       )}
 
-      {tab === 'ledger' && <LoanLedger loanId={loan.id} />}
+      {tab === 'ledger' && <LoanLedger loanId={loan.id} onChanged={handleChanged} />}
 
       {tab === 'deductions' && (
         <LoanEmiSchedule loanId={loan.id} loan={loan} onChanged={handleChanged} />
@@ -459,7 +484,10 @@ const LoanDetail = () => {
         <PayoffSimulator
           loan={loan}
           summary={activeSummary}
-          onRecord={() => setShowPaymentModal(true)}
+          onRecord={(prefill) => {
+            setPaymentDefaults(prefill || null);
+            setShowPaymentModal(true);
+          }}
         />
       )}
 
@@ -467,7 +495,12 @@ const LoanDetail = () => {
         <AddPaymentModal
           loan={loan}
           summary={activeSummary}
-          onClose={() => setShowPaymentModal(false)}
+          initialMode={paymentDefaults?.mode}
+          initialAmount={paymentDefaults?.amount}
+          onClose={() => {
+            setShowPaymentModal(false);
+            setPaymentDefaults(null);
+          }}
           onRecorded={handleChanged}
         />
       )}

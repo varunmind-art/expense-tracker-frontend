@@ -1,6 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import api from '../../api/client';
 import toast from 'react-hot-toast';
+import { formatIndianCurrency } from '../../utils/helpers';
+import { PAYMENT_MODE_LABELS } from '../Expenses/PaymentInsights';
+import ConfirmDialog from '../Common/ConfirmDialog';
+
+const PAYMENT_MODES = Object.entries(PAYMENT_MODE_LABELS);
 
 const PendingList = () => {
   const [pending, setPending] = useState([]);
@@ -8,12 +13,12 @@ const PendingList = () => {
   const [loading, setLoading] = useState(true);
   const [editingId, setEditingId] = useState(null);
   const [editData, setEditData] = useState({});
-  // ✅ State to store selected category for each pending item (display mode)
   const [selectedCategoryIds, setSelectedCategoryIds] = useState({});
+  const [selectedPaymentModes, setSelectedPaymentModes] = useState({});
+  const [bulkBusy, setBulkBusy] = useState(false);
 
-  useEffect(() => {
-    fetchData();
-  }, []);
+  const [rejectTarget, setRejectTarget] = useState(null);
+  const [confirmRejectAll, setConfirmRejectAll] = useState(false);
 
   const fetchData = async () => {
     try {
@@ -23,39 +28,122 @@ const PendingList = () => {
       ]);
       setPending(pendingRes.data);
       setCategories(catRes.data);
-      // Reset selections when data loads
       setSelectedCategoryIds({});
-    } catch (error) {
+      setSelectedPaymentModes({});
+    } catch {
       toast.error('Failed to load pending imports');
     } finally {
       setLoading(false);
     }
   };
 
-  const handleConfirm = async (id, categoryId) => {
-    // Use the selected category from dropdown if available, otherwise fallback
-    const finalCategoryId = selectedCategoryIds[id] || categoryId || null;
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const [pendingRes, catRes] = await Promise.all([
+          api.get('/pending'),
+          api.get('/categories'),
+        ]);
+        if (!cancelled) {
+          setPending(pendingRes.data);
+          setCategories(catRes.data);
+          setSelectedCategoryIds({});
+          setSelectedPaymentModes({});
+        }
+      } catch {
+        if (!cancelled) toast.error('Failed to load pending imports');
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, []);
+
+  const resolvedCategoryId = (item) => selectedCategoryIds[item.id] || item.categoryId || '';
+
+  const handleConfirm = async (item) => {
+    const finalCategoryId = resolvedCategoryId(item);
     if (!finalCategoryId) {
       toast.error('Please select a category before confirming.');
       return;
     }
     try {
-      await api.post(`/pending/${id}/confirm`, { categoryId: finalCategoryId });
+      await api.post(`/pending/${item.id}/confirm`, {
+        categoryId: finalCategoryId,
+        paymentChannel: selectedPaymentModes[item.id] || undefined,
+      });
       toast.success('Expense created!');
-      fetchData();
+      await fetchData();
     } catch (error) {
-      toast.error('Confirmation failed');
+      toast.error(error.response?.data?.error || 'Confirmation failed');
     }
   };
 
-  const handleDelete = async (id) => {
-    if (!window.confirm('Reject this pending transaction?')) return;
+  const handleBulkConfirmReady = async () => {
+    const ready = pending.filter((item) => Boolean(resolvedCategoryId(item)));
+    if (ready.length === 0) {
+      toast.error('Assign a category to at least one item first.');
+      return;
+    }
+    setBulkBusy(true);
+    let confirmed = 0;
+    let failed = 0;
     try {
-      await api.delete(`/pending/${id}`);
+      for (const item of ready) {
+        try {
+          await api.post(`/pending/${item.id}/confirm`, {
+            categoryId: resolvedCategoryId(item),
+            paymentChannel: selectedPaymentModes[item.id] || undefined,
+          });
+          confirmed += 1;
+        } catch {
+          failed += 1;
+        }
+      }
+      if (confirmed > 0) {
+        toast.success(`Confirmed ${confirmed} transaction${confirmed === 1 ? '' : 's'}${failed ? ` (${failed} failed)` : ''}.`);
+      } else {
+        toast.error('Failed to confirm pending items.');
+      }
+      await fetchData();
+    } finally {
+      setBulkBusy(false);
+    }
+  };
+
+  const handleConfirmRejectSingle = async () => {
+    if (!rejectTarget) return;
+    setBulkBusy(true);
+    try {
+      await api.delete(`/pending/${rejectTarget.id}`);
+      setRejectTarget(null);
       toast.success('Rejected');
-      fetchData();
+      await fetchData();
     } catch (error) {
-      toast.error('Failed to delete');
+      toast.error(error.response?.data?.error || 'Failed to delete');
+    } finally {
+      setBulkBusy(false);
+    }
+  };
+
+  const handleConfirmRejectAll = async () => {
+    setBulkBusy(true);
+    let deleted = 0;
+    try {
+      for (const item of pending) {
+        try {
+          await api.delete(`/pending/${item.id}`);
+          deleted += 1;
+        } catch {
+          // continue rejecting remaining items
+        }
+      }
+      setConfirmRejectAll(false);
+      toast.success(`Rejected ${deleted} pending transaction${deleted === 1 ? '' : 's'}.`);
+      await fetchData();
+    } finally {
+      setBulkBusy(false);
     }
   };
 
@@ -75,36 +163,54 @@ const PendingList = () => {
       await api.put(`/pending/${id}`, editData);
       toast.success('Updated');
       setEditingId(null);
-      fetchData();
+      await fetchData();
     } catch (error) {
-      toast.error('Update failed');
+      toast.error(error.response?.data?.error || 'Update failed');
     }
   };
 
-  const handleCategoryChange = (itemId, categoryId) => {
-    setSelectedCategoryIds(prev => ({ ...prev, [itemId]: categoryId }));
-  };
+  if (loading) return <div className="text-center py-10 text-gray-600 dark:text-gray-300">Loading...</div>;
 
-  if (loading) return <div className="text-center py-10">Loading...</div>;
+  const readyCount = pending.filter((item) => Boolean(resolvedCategoryId(item))).length;
 
   return (
     <div>
-      <h1 className="text-3xl font-bold text-gray-800 dark:text-white mb-6">Pending Transactions</h1>
+      <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
+        <h1 className="text-3xl font-bold text-gray-800 dark:text-white">Pending Transactions</h1>
+        {pending.length > 0 && (
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              disabled={bulkBusy || readyCount === 0}
+              onClick={handleBulkConfirmReady}
+              className="px-4 py-2 rounded-lg bg-green-600 hover:bg-green-700 text-white text-sm font-medium transition disabled:opacity-50"
+            >
+              {bulkBusy ? 'Working...' : `Confirm Ready (${readyCount})`}
+            </button>
+            <button
+              type="button"
+              disabled={bulkBusy}
+              onClick={() => setConfirmRejectAll(true)}
+              className="px-4 py-2 rounded-lg border border-red-300 dark:border-red-700 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 text-sm font-medium transition disabled:opacity-50"
+            >
+              Reject All ({pending.length})
+            </button>
+          </div>
+        )}
+      </div>
+
       {pending.length === 0 ? (
         <p className="text-gray-500 dark:text-gray-400">No pending imports.</p>
       ) : (
         <div className="space-y-4">
-          {pending.map(item => {
+          {pending.map((item) => {
             const amount = parseFloat(item.amount || 0);
-            // Determine which categoryId to show in dropdown
-            const selectedId = editingId === item.id
-              ? editData.categoryId
-              : (selectedCategoryIds[item.id] || item.categoryId || '');
+            const selectedId =
+              editingId === item.id ? editData.categoryId : resolvedCategoryId(item);
 
             return (
               <div key={item.id} className="bg-white dark:bg-gray-800 p-4 rounded-lg shadow">
                 {editingId === item.id ? (
-                  // --- Edit Mode ---
                   <div className="space-y-3">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                       <input
@@ -138,17 +244,23 @@ const PendingList = () => {
                         className="px-3 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white"
                       >
                         <option value="">Select Category</option>
-                        {categories.map(c => <option key={c.id} value={c.id}>{c.icon} {c.name}</option>)}
+                        {categories.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.icon} {c.name}
+                          </option>
+                        ))}
                       </select>
                     </div>
                     <div className="flex space-x-2">
                       <button
+                        type="button"
                         onClick={() => handleSaveEdit(item.id)}
                         className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-1 rounded"
                       >
                         Save
                       </button>
                       <button
+                        type="button"
                         onClick={() => setEditingId(null)}
                         className="bg-gray-300 hover:bg-gray-400 text-gray-800 px-4 py-1 rounded"
                       >
@@ -157,47 +269,69 @@ const PendingList = () => {
                     </div>
                   </div>
                 ) : (
-                  // --- Display Mode with Category Dropdown ---
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <p className="font-semibold text-gray-800 dark:text-white">{item.merchant}</p>
                       <p className="text-sm text-gray-600 dark:text-gray-400">
-                        {amount.toFixed(2)} · {new Date(item.date).toLocaleDateString()}
+                        {formatIndianCurrency(amount)} · {new Date(item.date).toLocaleDateString('en-IN')}
                       </p>
-                      {item.note && <p className="text-sm text-gray-500">{item.note}</p>}
+                      {item.note && <p className="text-sm text-gray-500 dark:text-gray-400">{item.note}</p>}
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
-                      {/* ✅ Category dropdown */}
                       <select
+                        aria-label={`Category for ${item.merchant}`}
                         value={selectedId}
-                        onChange={(e) => handleCategoryChange(item.id, e.target.value)}
+                        onChange={(e) =>
+                          setSelectedCategoryIds((prev) => ({ ...prev, [item.id]: e.target.value }))
+                        }
                         className="px-2 py-1 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white text-sm"
                       >
                         <option value="">Category</option>
-                        {categories.map(c => (
-                          <option key={c.id} value={c.id}>{c.icon} {c.name}</option>
+                        {categories.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.icon} {c.name}
+                          </option>
+                        ))}
+                      </select>
+
+                      <select
+                        aria-label={`Payment mode for ${item.merchant}`}
+                        value={selectedPaymentModes[item.id] || ''}
+                        onChange={(e) =>
+                          setSelectedPaymentModes((prev) => ({ ...prev, [item.id]: e.target.value }))
+                        }
+                        className="px-2 py-1 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white text-sm"
+                      >
+                        <option value="">Mode (optional)</option>
+                        {PAYMENT_MODES.map(([code, label]) => (
+                          <option key={code} value={code}>
+                            {label}
+                          </option>
                         ))}
                       </select>
 
                       <button
+                        type="button"
                         onClick={() => handleEdit(item)}
                         className="text-blue-600 dark:text-blue-400 hover:underline text-sm"
                       >
                         Edit
                       </button>
                       <button
-                        onClick={() => handleDelete(item.id)}
+                        type="button"
+                        onClick={() => setRejectTarget(item)}
                         className="text-red-600 dark:text-red-400 hover:underline text-sm"
                       >
                         Reject
                       </button>
                       <button
-                        onClick={() => handleConfirm(item.id, item.categoryId)}
+                        type="button"
+                        onClick={() => handleConfirm(item)}
                         className={`bg-green-600 hover:bg-green-700 text-white px-3 py-1 rounded text-sm ${
                           !selectedId ? 'opacity-50 cursor-not-allowed' : ''
                         }`}
-                        disabled={!selectedId}
+                        disabled={!selectedId || bulkBusy}
                       >
                         Confirm
                       </button>
@@ -209,6 +343,30 @@ const PendingList = () => {
           })}
         </div>
       )}
+
+      <ConfirmDialog
+        isOpen={Boolean(rejectTarget)}
+        title="Reject pending transaction?"
+        message={
+          rejectTarget
+            ? `Discard "${rejectTarget.merchant}" (${formatIndianCurrency(rejectTarget.amount)}) from pending imports?`
+            : ''
+        }
+        confirmLabel="Reject"
+        busy={bulkBusy}
+        onConfirm={handleConfirmRejectSingle}
+        onClose={() => setRejectTarget(null)}
+      />
+
+      <ConfirmDialog
+        isOpen={confirmRejectAll}
+        title="Reject all pending transactions?"
+        message={`This will discard all ${pending.length} pending Gmail import${pending.length === 1 ? '' : 's'}.`}
+        confirmLabel="Reject All"
+        busy={bulkBusy}
+        onConfirm={handleConfirmRejectAll}
+        onClose={() => setConfirmRejectAll(false)}
+      />
     </div>
   );
 };

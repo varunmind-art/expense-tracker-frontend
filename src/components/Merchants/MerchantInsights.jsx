@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../../api/client';
 import toast from 'react-hot-toast';
@@ -29,14 +29,27 @@ const ManageMerchantsPanel = () => {
     try {
       const res = await api.get('/merchant-list');
       setMerchants(res.data || []);
-    } catch (err) {
+    } catch {
       toast.error('Failed to load merchants');
     } finally {
       setLoading(false);
     }
   };
 
-  useEffect(() => { fetchMerchants(); }, []);
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await api.get('/merchant-list');
+        if (!cancelled) setMerchants(res.data || []);
+      } catch {
+        if (!cancelled) toast.error('Failed to load merchants');
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, []);
 
   const handleCreate = async (e) => {
     e.preventDefault();
@@ -44,7 +57,7 @@ const ManageMerchantsPanel = () => {
     setSubmitting(true);
     try {
       const res = await api.post('/merchant-list', { name: newName.trim() });
-      setMerchants([res.data, ...merchants]);
+      setMerchants((prev) => [res.data, ...prev]);
       setNewName('');
       toast.success('Merchant added');
     } catch (err) {
@@ -57,8 +70,8 @@ const ManageMerchantsPanel = () => {
   const handleToggleActive = async (m) => {
     try {
       const res = await api.put(`/merchant-list/${m.id}`, { isActive: !m.isActive });
-      setMerchants(merchants.map((x) => (x.id === m.id ? res.data : x)));
-    } catch (err) {
+      setMerchants((prev) => prev.map((x) => (x.id === m.id ? res.data : x)));
+    } catch {
       toast.error('Failed to update');
     }
   };
@@ -67,7 +80,7 @@ const ManageMerchantsPanel = () => {
     if (!editName.trim()) return;
     try {
       const res = await api.put(`/merchant-list/${id}`, { name: editName.trim() });
-      setMerchants(merchants.map((x) => (x.id === id ? res.data : x)));
+      setMerchants((prev) => prev.map((x) => (x.id === id ? res.data : x)));
       setEditingId(null);
       toast.success('Renamed');
     } catch (err) {
@@ -79,9 +92,9 @@ const ManageMerchantsPanel = () => {
     if (!window.confirm(`Remove "${m.name}" from the list? Existing expenses keep the merchant name.`)) return;
     try {
       await api.delete(`/merchant-list/${m.id}`);
-      setMerchants(merchants.filter((x) => x.id !== m.id));
+      setMerchants((prev) => prev.filter((x) => x.id !== m.id));
       toast.success('Removed');
-    } catch (err) {
+    } catch {
       toast.error('Delete failed');
     }
   };
@@ -93,7 +106,7 @@ const ManageMerchantsPanel = () => {
       const res = await api.post('/merchant-list/import-existing');
       toast.success(`Imported ${res.data.added} new merchant${res.data.added === 1 ? '' : 's'}`);
       await fetchMerchants();
-    } catch (err) {
+    } catch {
       toast.error('Import failed');
     } finally {
       setImporting(false);
@@ -106,7 +119,7 @@ const ManageMerchantsPanel = () => {
     if (!alias) return;
     try {
       const res = await api.post(`/merchant-list/${merchantId}/aliases`, { alias });
-      setMerchants(merchants.map((x) => (x.id === merchantId ? res.data : x)));
+      setMerchants((prev) => prev.map((x) => (x.id === merchantId ? res.data : x)));
       setAliasInput('');
       setAliasInputId(null);
       toast.success(`Alias "${alias}" added`);
@@ -122,9 +135,9 @@ const ManageMerchantsPanel = () => {
       const res = await api.delete(
         `/merchant-list/${merchantId}/aliases/${encodeURIComponent(alias)}`
       );
-      setMerchants(merchants.map((x) => (x.id === merchantId ? res.data : x)));
+      setMerchants((prev) => prev.map((x) => (x.id === merchantId ? res.data : x)));
       toast.success('Alias removed');
-    } catch (err) {
+    } catch {
       toast.error('Failed to remove alias');
     }
   };
@@ -285,20 +298,19 @@ const MerchantInsights = () => {
   const [selectedMerchant, setSelectedMerchant] = useState(null); // ⭐
 
   useEffect(() => {
-    fetchStats();
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await api.get('/merchants/stats', { params: { month: monthFilter } });
+        if (!cancelled) setMerchants(res.data?.merchants || []);
+      } catch {
+        if (!cancelled) toast.error('Failed to load merchant insights');
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => { cancelled = true; };
   }, [monthFilter]);
-
-  const fetchStats = async () => {
-    try {
-      setLoading(true);
-      const res = await api.get('/merchants/stats', { params: { month: monthFilter } });
-      setMerchants(res.data?.merchants || []);
-    } catch (error) {
-      toast.error('Failed to load merchant insights');
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const filtered = merchants
     .filter((m) => m.name.toLowerCase().includes(search.toLowerCase()))

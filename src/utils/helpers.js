@@ -14,20 +14,21 @@ export const formatIndianCurrency = (amount) => {
   // past the guard above and render as "₹NaN.undefined". A cleared number input
   // in the Loan forms produces exactly that empty string.
   if (!Number.isFinite(num) || num === 0) return '₹0.00';
+  const isNegative = num < 0;
   // Round to 2 decimals
-  const rounded = Math.round(num * 100) / 100;
+  const rounded = Math.round(Math.abs(num) * 100) / 100;
   const parts = rounded.toFixed(2).split('.');
-  let intPart = parts[0];
+  const intPart = parts[0];
   const decPart = parts[1];
   // Indian numbering: last 3 digits grouped, then groups of 2
   const lastThree = intPart.slice(-3);
   const other = intPart.slice(0, -3);
-  let formatted = '';
+  let formatted;
   if (other.length > 0) {
     const otherGroups = other.replace(/\B(?=(\d{2})+(?!\d))/g, ',');
     formatted = otherGroups + ',' + lastThree;
   } else {
     formatted = lastThree;
   }
-  return `₹${formatted}.${decPart}`;
+  return `${isNegative ? '-' : ''}₹${formatted}.${decPart}`;
 };

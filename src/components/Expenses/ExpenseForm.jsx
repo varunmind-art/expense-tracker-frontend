@@ -1,17 +1,40 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import api from '../../api/client';
 import toast from 'react-hot-toast';
 
-const ExpenseForm = ({ isOpen, onClose, onSubmit, initialData, categories, isLoading }) => {
-  const [formData, setFormData] = useState({
+const buildInitialFormData = (initialData, categories) => {
+  if (initialData) {
+    return {
+      amount: initialData.amount || '',
+      date: initialData.date
+        ? new Date(initialData.date).toISOString().split('T')[0]
+        : new Date().toISOString().split('T')[0],
+      note: initialData.note || '',
+      merchant: initialData.merchant || '',
+      categoryId: initialData.categoryId || '',
+      receiptUrl: initialData.receiptUrl || '',
+      type: initialData.type || 'EXPENSE',
+      accountId: initialData.accountId || '',
+      paymentChannel: initialData.paymentChannel || '',
+    };
+  }
+  const firstCat = categories[0];
+  return {
     amount: '',
     date: new Date().toISOString().split('T')[0],
     note: '',
     merchant: '',
-    categoryId: '',
+    categoryId: firstCat ? firstCat.id : '',
     receiptUrl: '',
-    type: 'EXPENSE',
-  });
+    type: firstCat?.type || 'EXPENSE',
+    accountId: '',
+    paymentChannel: '',
+  };
+};
+
+const ExpenseFormBody = ({ onClose, onSubmit, initialData, categories, accounts = [], isLoading }) => {
+  const [formData, setFormData] = useState(() => buildInitialFormData(initialData, categories));
 
   // ⭐ Managed merchant list
   const [managedMerchants, setManagedMerchants] = useState([]);
@@ -22,7 +45,6 @@ const ExpenseForm = ({ isOpen, onClose, onSubmit, initialData, categories, isLoa
 
   // Load managed merchants when form opens
   useEffect(() => {
-    if (!isOpen) return;
     let cancelled = false;
     api.get('/merchant-list')
       .then((res) => {
@@ -30,36 +52,7 @@ const ExpenseForm = ({ isOpen, onClose, onSubmit, initialData, categories, isLoa
       })
       .catch(() => {});
     return () => { cancelled = true; };
-  }, [isOpen]);
-
-  useEffect(() => {
-    if (initialData) {
-      setFormData({
-        amount: initialData.amount || '',
-        date: initialData.date
-          ? new Date(initialData.date).toISOString().split('T')[0]
-          : new Date().toISOString().split('T')[0],
-        note: initialData.note || '',
-        merchant: initialData.merchant || '',
-        categoryId: initialData.categoryId || '',
-        receiptUrl: initialData.receiptUrl || '',
-        type: initialData.type || 'EXPENSE',
-      });
-    } else {
-      const firstCat = categories[0];
-      setFormData({
-        amount: '',
-        date: new Date().toISOString().split('T')[0],
-        note: '',
-        merchant: '',
-        categoryId: firstCat ? firstCat.id : '',
-        receiptUrl: '',
-        type: firstCat?.type || 'EXPENSE',
-      });
-    }
-    setIsAddingNew(false);
-    setNewMerchantName('');
-  }, [initialData, categories, isOpen]);
+  }, []);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -112,14 +105,19 @@ const ExpenseForm = ({ isOpen, onClose, onSubmit, initialData, categories, isLoa
       toast.error('Please enter a valid amount.');
       return;
     }
+    // New expenses must state how they were paid. Editing a historical record may
+    // keep it Unspecified rather than forcing a backfill.
+    if (!initialData && !formData.paymentChannel) {
+      toast.error('Choose a payment mode');
+      return;
+    }
+
     if (!formData.categoryId) {
       toast.error('Please select a category.');
       return;
     }
     onSubmit({ ...formData, merchant: finalMerchant, amount: parseFloat(formData.amount) });
   };
-
-  if (!isOpen) return null;
 
   const isSavings = formData.type === 'SAVINGS';
   const categoryType = selectedCategory?.type || 'EXPENSE';
@@ -283,9 +281,13 @@ const ExpenseForm = ({ isOpen, onClose, onSubmit, initialData, categories, isLoa
             {managedMerchants.length > 0 && !isAddingNew && (
               <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
                 {managedMerchants.filter((m) => m.isActive).length} saved merchant{managedMerchants.length === 1 ? '' : 's'} ·{' '}
-                <a href="/merchants" className="text-blue-600 dark:text-blue-400 hover:underline">
+                <Link
+                  to="/merchants"
+                  onClick={onClose}
+                  className="text-blue-600 dark:text-blue-400 hover:underline"
+                >
                   Manage
-                </a>
+                </Link>
               </p>
             )}
           </div>
@@ -301,6 +303,47 @@ const ExpenseForm = ({ isOpen, onClose, onSubmit, initialData, categories, isLoa
               className="w-full px-4 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
           </div>
+
+          <div className="mb-4">
+            <label className="block text-gray-700 dark:text-gray-300 mb-2">
+              Payment Mode {initialData ? '' : <span className="text-red-500">*</span>}
+            </label>
+            <select
+              name="paymentChannel"
+              value={formData.paymentChannel}
+              onChange={handleChange}
+              required={!initialData}
+              className="w-full px-4 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+            >
+              <option value="">{initialData ? 'Unspecified' : 'Choose a payment mode'}</option>
+              <option value="UPI">UPI</option>
+              <option value="CARD">Credit Card (direct)</option>
+              <option value="DEBIT_CARD">Debit Card</option>
+              <option value="BANK_TRANSFER">Bank Transfer</option>
+              <option value="CASH">Cash</option>
+              <option value="WALLET">Wallet</option>
+              <option value="OTHER">Other</option>
+            </select>
+          </div>
+
+          {accounts.length > 0 && (
+            <div className="mb-4">
+              <label className="block text-gray-700 dark:text-gray-300 mb-2">Paid from (optional)</label>
+              <select
+                name="accountId"
+                value={formData.accountId}
+                onChange={handleChange}
+                className="w-full px-4 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+              >
+                <option value="">Not specified</option>
+                {accounts.map((account) => (
+                  <option key={account.id} value={account.id}>
+                    {account.type === 'CREDIT_CARD' ? 'Card' : 'Bank'} — {account.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
 
           <div className="flex justify-end space-x-3">
             <button
@@ -324,6 +367,12 @@ const ExpenseForm = ({ isOpen, onClose, onSubmit, initialData, categories, isLoa
       </div>
     </div>
   );
+};
+
+const ExpenseForm = (props) => {
+  if (!props.isOpen) return null;
+  const formKey = `${props.initialData?.id || 'new'}-${props.categories?.length || 0}`;
+  return <ExpenseFormBody key={formKey} {...props} />;
 };
 
 export default ExpenseForm;

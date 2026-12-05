@@ -19,7 +19,7 @@ const Stat = ({ label, value, hint = null, tone = '' }) => (
  * a construction loan's bank balance includes interest the borrower has not yet
  * paid, so the two numbers legitimately differ.
  */
-const LoanLedger = ({ loanId }) => {
+const LoanLedger = ({ loanId, onChanged }) => {
   const [ledger, setLedger] = useState(null);
   const [reconciliation, setReconciliation] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -45,8 +45,26 @@ const LoanLedger = ({ loanId }) => {
   }, [loanId]);
 
   useEffect(() => {
-    load();
-  }, [load]);
+    let cancelled = false;
+    (async () => {
+      try {
+        const [disb, post, recon] = await Promise.all([
+          api.get(`/loans/${loanId}/disbursements`),
+          api.get(`/loans/${loanId}/interest-postings`),
+          api.get(`/loans/${loanId}/reconciliation`),
+        ]);
+        if (!cancelled) {
+          setLedger({ disbursements: disb.data, postings: post.data });
+          setReconciliation(recon.data);
+        }
+      } catch (error) {
+        if (!cancelled) toast.error(error.response?.data?.error || 'Failed to load the loan ledger');
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [loanId]);
 
   const compareStated = async () => {
     const params = new URLSearchParams();
@@ -72,6 +90,7 @@ const LoanLedger = ({ loanId }) => {
       toast.success('Disbursement recorded');
       setDisbursement({ amount: '', date: '', reference: '', note: '' });
       await load();
+      onChanged?.();
     } catch (error) {
       toast.error(error.response?.data?.error || 'Failed to record the disbursement');
     }
@@ -90,6 +109,7 @@ const LoanLedger = ({ loanId }) => {
       toast.success('Posting recorded');
       setPosting({ amount: '', date: '', kind: 'INTEREST', reference: '', note: '' });
       await load();
+      onChanged?.();
     } catch (error) {
       toast.error(error.response?.data?.error || 'Failed to record the posting');
     }
@@ -101,6 +121,7 @@ const LoanLedger = ({ loanId }) => {
       await api.delete(`/loans/${loanId}/${kind}/${id}`);
       toast.success('Removed');
       await load();
+      onChanged?.();
     } catch (error) {
       toast.error(error.response?.data?.error || 'Failed to remove');
     }

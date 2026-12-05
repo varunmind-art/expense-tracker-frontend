@@ -208,3 +208,62 @@ test('clearing the filters restores every transaction', () => {
   assert.deepEqual(ids(filterExpenses(DATA, narrowed)), ['a']);
   assert.deepEqual(ids(filterExpenses(DATA, { ...DEFAULT_TRANSACTION_FILTERS })), ids(DATA));
 });
+
+// ---------------------------------------------------------------------------
+// Funding account and payment channel filters
+// ---------------------------------------------------------------------------
+
+const yesCard = { id: 'acc-yes', name: 'YES BANK RuPay Credit Card', type: 'CREDIT_CARD' };
+const icici = { id: 'acc-icici', name: 'ICICI Bank Account', type: 'BANK' };
+
+const FUNDED = [
+  tx('card1', '2026-10-22T00:00:00.000Z', { amount: '190.00', accountId: yesCard.id, paymentChannel: 'UPI', merchant: 'Govind' }),
+  tx('bank1', '2026-10-23T00:00:00.000Z', { amount: '185.00', accountId: icici.id, paymentChannel: 'UPI', merchant: 'Shop' }),
+  tx('card2', '2026-10-10T00:00:00.000Z', { amount: '300.00', accountId: yesCard.id, paymentChannel: 'UPI', categoryId: transport.id, category: transport }),
+  tx('legacy', '2026-09-15T00:00:00.000Z', { amount: '50.00' }), // no account, backward compatible
+];
+
+test('filters by funding account', () => {
+  const card = filterExpenses(FUNDED, { ...DEFAULT_TRANSACTION_FILTERS, accountId: yesCard.id });
+  assert.deepEqual(ids(card), ['card1', 'card2']);
+  assert.equal(summarizeTransactions(card).total, 490);
+
+  const bank = filterExpenses(FUNDED, { ...DEFAULT_TRANSACTION_FILTERS, accountId: icici.id });
+  assert.deepEqual(ids(bank), ['bank1']);
+  assert.equal(summarizeTransactions(bank).total, 185);
+});
+
+test('filters by payment channel', () => {
+  const upi = filterExpenses(FUNDED, { ...DEFAULT_TRANSACTION_FILTERS, channel: 'UPI' });
+  assert.deepEqual(ids(upi), ['card1', 'bank1', 'card2']);
+  // A transaction with no channel is excluded rather than assumed.
+  assert.ok(!ids(upi).includes('legacy'));
+});
+
+test('account combines with month, year and category', () => {
+  const octoberCard = filterExpenses(FUNDED, {
+    ...DEFAULT_TRANSACTION_FILTERS, accountId: yesCard.id, month: '10', year: '2026',
+  });
+  assert.deepEqual(ids(octoberCard), ['card1', 'card2']);
+
+  const groceriesCard = filterExpenses(FUNDED, {
+    ...DEFAULT_TRANSACTION_FILTERS, accountId: yesCard.id, categoryId: groceries.id,
+  });
+  assert.deepEqual(ids(groceriesCard), ['card1']);
+
+  // Card and bank on the same day stay separate.
+  const oct22Card = filterExpenses(FUNDED, { ...DEFAULT_TRANSACTION_FILTERS, accountId: yesCard.id, month: '10' });
+  assert.ok(!ids(oct22Card).includes('bank1'));
+});
+
+test('legacy transactions without an account remain visible by default', () => {
+  assert.ok(ids(filterExpenses(FUNDED, DEFAULT_TRANSACTION_FILTERS)).includes('legacy'));
+  const legacyOnly = filterExpenses(FUNDED, { ...DEFAULT_TRANSACTION_FILTERS, accountId: yesCard.id });
+  assert.ok(!ids(legacyOnly).includes('legacy'));
+});
+
+test('account and channel count as active filters', () => {
+  assert.equal(hasActiveFilters(DEFAULT_TRANSACTION_FILTERS), false);
+  assert.equal(hasActiveFilters({ ...DEFAULT_TRANSACTION_FILTERS, accountId: yesCard.id }), true);
+  assert.equal(hasActiveFilters({ ...DEFAULT_TRANSACTION_FILTERS, channel: 'UPI' }), true);
+});

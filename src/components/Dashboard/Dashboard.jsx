@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import api from '../../api/client';
 import toast from 'react-hot-toast';
 import ExpenseChart from './ExpenseChart';
@@ -17,6 +17,7 @@ const Dashboard = () => {
   const [expenses, setExpenses] = useState([]);
   const [budgets, setBudgets] = useState([]);
   const [categories, setCategories] = useState([]);
+  const [accounts, setAccounts] = useState([]);
   const [summary, setSummary] = useState(null);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('this-month');
@@ -30,49 +31,52 @@ const Dashboard = () => {
   // straddled a month boundary the cards, the merchant card and the charts could
   // each show a different period. `dateWindow` is named to avoid shadowing the
   // global `window` object.
-  const dateWindow = resolveWindow(filter);
+  const dateWindow = useMemo(() => resolveWindow(filter), [filter]);
 
   useEffect(() => {
-    fetchData();
-  }, [filter, refreshKey]);
+    let cancelled = false;
+    (async () => {
+      try {
+        if (!dateWindow) {
+          // An unresolvable period is reported rather than silently fetching a
+          // different range than the user selected.
+          toast.error('Invalid date range');
+          setLoading(false);
+          return;
+        }
 
-  const fetchData = async () => {
-    try {
-      if (!dateWindow) {
-        // An unresolvable period is reported rather than silently fetching a
-        // different range than the user selected.
-        toast.error('Invalid date range');
-        setLoading(false);
-        return;
+        const startDate = dateWindow.start;
+        const endDate = dateWindow.end;
+        const monthStr = dateWindow.monthLabel;
+
+        const [expRes, budRes, catRes, sumRes, accRes] = await Promise.all([
+          api.get('/expenses', {
+            params: {
+              startDate: startDate.toISOString(),
+              endDate: endDate.toISOString(),
+              type: 'EXPENSE',
+            },
+          }),
+          api.get('/budgets'),
+          api.get('/categories'),
+          api.get('/dashboard/summary', { params: { month: monthStr } }),
+          api.get('/accounts').catch(() => ({ data: [] })),
+        ]);
+        if (cancelled) return;
+        setExpenses(expRes.data);
+        setBudgets(budRes.data);
+        setCategories(catRes.data);
+        setSummary(sumRes.data);
+        setAccounts(accRes.data || []);
+      } catch (error) {
+        console.error(error);
+        if (!cancelled) toast.error('Failed to load dashboard data');
+      } finally {
+        if (!cancelled) setLoading(false);
       }
-
-      const startDate = dateWindow.start;
-      const endDate = dateWindow.end;
-      const monthStr = dateWindow.monthLabel;
-
-      const [expRes, budRes, catRes, sumRes] = await Promise.all([
-        api.get('/expenses', {
-          params: {
-            startDate: startDate.toISOString(),
-            endDate: endDate.toISOString(),
-            type: 'EXPENSE',
-          },
-        }),
-        api.get('/budgets'),
-        api.get('/categories'),
-        api.get('/dashboard/summary', { params: { month: monthStr } }),
-      ]);
-      setExpenses(expRes.data);
-      setBudgets(budRes.data);
-      setCategories(catRes.data);
-      setSummary(sumRes.data);
-    } catch (error) {
-      console.error(error);
-      toast.error('Failed to load dashboard data');
-    } finally {
-      setLoading(false);
-    }
-  };
+    })();
+    return () => { cancelled = true; };
+  }, [dateWindow, refreshKey]);
 
   const handleAddExpense = async (data) => {
     setSubmitting(true);
@@ -154,9 +158,8 @@ const Dashboard = () => {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <BudgetProgress expenses={expenses} budgets={budgets} window={dateWindow} />
+        <SavingsBreakdown summary={summary} />
       </div>
-
-      <SavingsBreakdown summary={summary} />
 
       <ExpenseForm
         isOpen={showForm}
@@ -164,6 +167,7 @@ const Dashboard = () => {
         onSubmit={handleAddExpense}
         initialData={null}
         categories={categories}
+        accounts={accounts}
         isLoading={submitting}
       />
     </div>

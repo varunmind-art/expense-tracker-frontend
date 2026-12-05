@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import api from '../../api/client';
 import toast from 'react-hot-toast';
 import { formatIndianCurrency } from '../../utils/helpers';
+import ConfirmDialog from '../Common/ConfirmDialog';
 
 const FREQUENCIES = [
   { value: 'DAILY', label: 'Daily' },
@@ -40,26 +41,31 @@ const RecurringRules = () => {
   const [editingRule, setEditingRule] = useState(null);
   const [editData, setEditData] = useState({});
   const [saving, setSaving] = useState(false);
+  const [deleteTargetId, setDeleteTargetId] = useState(null);
+  const [deleting, setDeleting] = useState(false);
 
-  useEffect(() => { fetchData(); }, []);
-
-  const fetchData = async () => {
-    try {
-      const [rulesRes, catRes] = await Promise.all([
-        api.get('/recurring-rules'),
-        api.get('/categories'),
-      ]);
-      setRules(rulesRes.data);
-      setCategories(catRes.data);
-      if (catRes.data.length > 0 && !form.categoryId) {
-        setForm((f) => ({ ...f, categoryId: catRes.data[0].id }));
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const [rulesRes, catRes] = await Promise.all([
+          api.get('/recurring-rules'),
+          api.get('/categories'),
+        ]);
+        if (cancelled) return;
+        setRules(rulesRes.data);
+        setCategories(catRes.data);
+        if (catRes.data.length > 0) {
+          setForm((f) => (f.categoryId ? f : { ...f, categoryId: catRes.data[0].id }));
+        }
+      } catch {
+        if (!cancelled) toast.error('Failed to load data');
+      } finally {
+        if (!cancelled) setLoading(false);
       }
-    } catch (error) {
-      toast.error('Failed to load data');
-    } finally {
-      setLoading(false);
-    }
-  };
+    })();
+    return () => { cancelled = true; };
+  }, []);
 
   const handleCreate = async (e) => {
     e.preventDefault();
@@ -98,21 +104,29 @@ const RecurringRules = () => {
   const handleToggle = async (id) => {
     try {
       const res = await api.patch(`/recurring-rules/${id}/toggle`);
-      setRules(rules.map((r) => (r.id === id ? res.data : r)));
+      setRules((prev) => prev.map((r) => (r.id === id ? res.data : r)));
       toast.success(res.data.isActive ? 'Activated' : 'Paused');
-    } catch (error) {
+    } catch {
       toast.error('Failed to toggle');
     }
   };
 
-  const handleDelete = async (id) => {
-    if (!window.confirm('Delete this recurring rule?')) return;
+  const handleDelete = (id) => {
+    setDeleteTargetId(id);
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deleteTargetId) return;
+    setDeleting(true);
     try {
-      await api.delete(`/recurring-rules/${id}`);
-      setRules(rules.filter((r) => r.id !== id));
+      await api.delete(`/recurring-rules/${deleteTargetId}`);
+      setRules((prev) => prev.filter((r) => r.id !== deleteTargetId));
+      setDeleteTargetId(null);
       toast.success('Deleted');
-    } catch (error) {
+    } catch {
       toast.error('Delete failed');
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -122,13 +136,14 @@ const RecurringRules = () => {
       description: rule.description,
       amount: parseFloat(rule.amount || 0).toString(),
       frequency: rule.frequency,
+      categoryId: rule.categoryId || rule.category?.id || '',
       dayOfMonth: rule.dayOfMonth || new Date().getDate(),
       dayOfWeek: rule.dayOfWeek !== null && rule.dayOfWeek !== undefined ? rule.dayOfWeek : 1,
     });
   };
 
   const handleSaveEdit = async () => {
-    if (!editData.description?.trim() || !editData.amount) {
+    if (!editData.description?.trim() || !editData.amount || !editData.categoryId) {
       toast.error('Please fill all fields');
       return;
     }
@@ -138,11 +153,12 @@ const RecurringRules = () => {
         description: editData.description,
         amount: parseFloat(editData.amount),
         frequency: editData.frequency,
+        categoryId: editData.categoryId,
         dayOfMonth: editData.frequency === 'MONTHLY' ? parseInt(editData.dayOfMonth) : null,
         dayOfWeek: editData.frequency === 'WEEKLY' ? parseInt(editData.dayOfWeek) : null,
       };
       const res = await api.put(`/recurring-rules/${editingRule.id}`, payload);
-      setRules(rules.map((r) => (r.id === editingRule.id ? res.data : r)));
+      setRules((prev) => prev.map((r) => (r.id === editingRule.id ? res.data : r)));
       toast.success('Updated');
       setEditingRule(null);
     } catch (error) {
@@ -401,6 +417,21 @@ const RecurringRules = () => {
                 />
               </div>
               <div className="mb-4">
+                <label className="block text-sm text-gray-600 dark:text-gray-400 mb-1">Category</label>
+                <select
+                  value={editData.categoryId || ''}
+                  onChange={(e) => setEditData({ ...editData, categoryId: e.target.value })}
+                  className="w-full px-3 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                  required
+                >
+                  {categories.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.icon} {c.name} ({c.type === 'SAVINGS' ? 'Savings' : 'Expense'})
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="mb-4">
                 <label className="block text-sm text-gray-600 dark:text-gray-400 mb-1">Frequency</label>
                 <select
                   value={editData.frequency}
@@ -466,6 +497,16 @@ const RecurringRules = () => {
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        isOpen={Boolean(deleteTargetId)}
+        title="Delete recurring rule?"
+        message="This stops future automatic entries. Previously created expenses remain intact."
+        confirmLabel="Delete"
+        busy={deleting}
+        onConfirm={handleConfirmDelete}
+        onClose={() => setDeleteTargetId(null)}
+      />
     </div>
   );
 };
