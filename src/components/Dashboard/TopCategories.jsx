@@ -1,4 +1,3 @@
-import React from 'react';
 import { formatIndianCurrency } from '../../utils/helpers';
 
 const TopCategories = ({ expenses }) => {

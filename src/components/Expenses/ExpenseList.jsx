@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import api from '../../api/client';
 import toast from 'react-hot-toast';
@@ -17,14 +17,15 @@ import {
 
 const ExpenseList = () => {
   const [searchParams] = useSearchParams();
-  const initialMerchant = searchParams.get('merchant') || '';
+  const paramMerchant = searchParams.get('merchant') || '';
+  const [prevParamMerchant, setPrevParamMerchant] = useState(paramMerchant);
   const [expenses, setExpenses] = useState([]);
   const [categories, setCategories] = useState([]);
   const [merchantList, setMerchantList] = useState([]); // ⭐
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [filterCategory, setFilterCategory] = useState('');
-  const [filterMerchant, setFilterMerchant] = useState(initialMerchant); // ⭐
+  const [filterMerchant, setFilterMerchant] = useState(paramMerchant); // ⭐
   const [sortBy, setSortBy] = useState('date');
   const [sortOrder, setSortOrder] = useState('desc');
   const [showForm, setShowForm] = useState(false);
@@ -38,35 +39,34 @@ const ExpenseList = () => {
   const [view, setView] = useState('transactions');
   const [filterYear, setFilterYear] = useState('');
 
-  useEffect(() => {
-    const paramMerchant = searchParams.get('merchant');
-    if (paramMerchant !== null) {
-      setFilterMerchant(paramMerchant);
-    }
-  }, [searchParams]);
+  if (paramMerchant !== prevParamMerchant) {
+    setPrevParamMerchant(paramMerchant);
+    if (paramMerchant) setFilterMerchant(paramMerchant);
+  }
 
   useEffect(() => {
-    fetchData();
+    let cancelled = false;
+    (async () => {
+      try {
+        const [expRes, catRes, merRes, accRes] = await Promise.all([
+          api.get('/expenses'),
+          api.get('/categories'),
+          api.get('/merchants'),
+          api.get('/accounts').catch(() => ({ data: [] })),
+        ]);
+        if (cancelled) return;
+        setExpenses(expRes.data);
+        setCategories(catRes.data);
+        setMerchantList(merRes.data || []);
+        setAccounts(accRes.data || []);
+      } catch {
+        if (!cancelled) toast.error('Failed to load data');
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => { cancelled = true; };
   }, []);
-
-  const fetchData = async () => {
-    try {
-      const [expRes, catRes, merRes, accRes] = await Promise.all([
-        api.get('/expenses'),
-        api.get('/categories'),
-        api.get('/merchants'),
-        api.get('/accounts').catch(() => ({ data: [] })),
-      ]);
-      setExpenses(expRes.data);
-      setCategories(catRes.data);
-      setMerchantList(merRes.data || []);
-      setAccounts(accRes.data || []);
-    } catch (error) {
-      toast.error('Failed to load data');
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const handleDelete = async (id) => {
     if (!window.confirm('Delete this entry?')) return;
@@ -113,7 +113,8 @@ const ExpenseList = () => {
       link.click();
       link.remove();
       toast.success('CSV downloaded');
-    } catch (error) {
+      window.URL.revokeObjectURL(url);
+    } catch {
       toast.error('Export failed');
     }
   };

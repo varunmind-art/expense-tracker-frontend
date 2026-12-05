@@ -72,8 +72,32 @@ const LoanDetail = () => {
   }, [id, navigate]);
 
   useEffect(() => {
-    load();
-  }, [load]);
+    let cancelled = false;
+    (async () => {
+      try {
+        const [detailRes, paymentsRes] = await Promise.all([
+          api.get(`/loans/${id}`),
+          api.get(`/loans/${id}/payments`),
+        ]);
+        if (cancelled) return;
+        setLoan(detailRes.data);
+        setSummary(detailRes.data.summary);
+        setPayments(detailRes.data.payments || []);
+        setTotals(paymentsRes.data.totals);
+      } catch (error) {
+        if (cancelled) return;
+        if (error.response?.status === 404) {
+          toast.error('Loan not found');
+          navigate('/loans');
+          return;
+        }
+        toast.error(error.response?.data?.error || 'Failed to load loan');
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [id, navigate]);
 
   // The schedule is only fetched when its tab is opened: it is a full
   // amortization table and there is no reason to compute it up front.

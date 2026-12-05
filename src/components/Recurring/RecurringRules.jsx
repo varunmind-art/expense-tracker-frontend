@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import api from '../../api/client';
 import toast from 'react-hot-toast';
 import { formatIndianCurrency } from '../../utils/helpers';
@@ -41,25 +41,28 @@ const RecurringRules = () => {
   const [editData, setEditData] = useState({});
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => { fetchData(); }, []);
-
-  const fetchData = async () => {
-    try {
-      const [rulesRes, catRes] = await Promise.all([
-        api.get('/recurring-rules'),
-        api.get('/categories'),
-      ]);
-      setRules(rulesRes.data);
-      setCategories(catRes.data);
-      if (catRes.data.length > 0 && !form.categoryId) {
-        setForm((f) => ({ ...f, categoryId: catRes.data[0].id }));
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const [rulesRes, catRes] = await Promise.all([
+          api.get('/recurring-rules'),
+          api.get('/categories'),
+        ]);
+        if (cancelled) return;
+        setRules(rulesRes.data);
+        setCategories(catRes.data);
+        if (catRes.data.length > 0) {
+          setForm((f) => (f.categoryId ? f : { ...f, categoryId: catRes.data[0].id }));
+        }
+      } catch {
+        if (!cancelled) toast.error('Failed to load data');
+      } finally {
+        if (!cancelled) setLoading(false);
       }
-    } catch (error) {
-      toast.error('Failed to load data');
-    } finally {
-      setLoading(false);
-    }
-  };
+    })();
+    return () => { cancelled = true; };
+  }, []);
 
   const handleCreate = async (e) => {
     e.preventDefault();
@@ -98,9 +101,9 @@ const RecurringRules = () => {
   const handleToggle = async (id) => {
     try {
       const res = await api.patch(`/recurring-rules/${id}/toggle`);
-      setRules(rules.map((r) => (r.id === id ? res.data : r)));
+      setRules((prev) => prev.map((r) => (r.id === id ? res.data : r)));
       toast.success(res.data.isActive ? 'Activated' : 'Paused');
-    } catch (error) {
+    } catch {
       toast.error('Failed to toggle');
     }
   };
@@ -109,9 +112,9 @@ const RecurringRules = () => {
     if (!window.confirm('Delete this recurring rule?')) return;
     try {
       await api.delete(`/recurring-rules/${id}`);
-      setRules(rules.filter((r) => r.id !== id));
+      setRules((prev) => prev.filter((r) => r.id !== id));
       toast.success('Deleted');
-    } catch (error) {
+    } catch {
       toast.error('Delete failed');
     }
   };

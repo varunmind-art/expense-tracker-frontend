@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import api from '../../api/client';
 import { formatIndianCurrency } from '../../utils/helpers';
 import MerchantTransactionsDrawer from '../Merchants/MerchantTransactionsDrawer';
@@ -16,12 +16,19 @@ const TopMerchants = ({ month = null }) => {
   const [selectedMerchant, setSelectedMerchant] = useState(null); // ⭐
 
   useEffect(() => {
-    setLoading(true);
+    let cancelled = false;
     const params = month ? { month } : {};
     api.get('/merchants/stats', { params })
-      .then((res) => setMerchants((res.data?.merchants || []).slice(0, 5)))
-      .catch(() => setMerchants([]))
-      .finally(() => setLoading(false));
+      .then((res) => {
+        if (!cancelled) setMerchants((res.data?.merchants || []).slice(0, 5));
+      })
+      .catch(() => {
+        if (!cancelled) setMerchants([]);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => { cancelled = true; };
   }, [month]);
 
   const monthLabel = month

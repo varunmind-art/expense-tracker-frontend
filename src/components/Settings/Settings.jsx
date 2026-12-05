@@ -1,4 +1,3 @@
-import React from 'react';
 import GmailIntegration from './GmailIntegration';
 
 const Settings = () => {

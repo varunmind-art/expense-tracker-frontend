@@ -14,7 +14,6 @@ import {
   formatPrincipal,
   formatProgress,
   loanHeadline,
-  loanStatusLabel,
   loanTypeLabel,
   nextScheduledLabel,
   paymentKindLabel,

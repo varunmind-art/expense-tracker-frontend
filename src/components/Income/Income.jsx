@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import api from '../../api/client';
 import toast from 'react-hot-toast';
 import { formatIndianCurrency } from '../../utils/helpers';
@@ -27,19 +27,19 @@ const Income = () => {
   );
 
   useEffect(() => {
-    fetchIncomes();
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await api.get('/incomes', { params: { month: monthFilter } });
+        if (!cancelled) setIncomes(res.data);
+      } catch {
+        if (!cancelled) toast.error('Failed to load incomes');
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => { cancelled = true; };
   }, [monthFilter]);
-
-  const fetchIncomes = async () => {
-    try {
-      const res = await api.get('/incomes', { params: { month: monthFilter } });
-      setIncomes(res.data);
-    } catch (error) {
-      toast.error('Failed to load incomes');
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -72,9 +72,9 @@ const Income = () => {
     if (!window.confirm('Delete this income entry?')) return;
     try {
       await api.delete(`/incomes/${id}`);
-      setIncomes(incomes.filter((i) => i.id !== id));
+      setIncomes((prev) => prev.filter((i) => i.id !== id));
       toast.success('Deleted');
-    } catch (error) {
+    } catch {
       toast.error('Delete failed');
     }
   };

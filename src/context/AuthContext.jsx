@@ -1,4 +1,4 @@
-import React, { createContext, useState, useContext, useEffect } from 'react';
+import { createContext, useState, useContext, useEffect } from 'react';
 import api from '../api/client';
 import toast from 'react-hot-toast';
 
@@ -17,21 +17,13 @@ export const AuthProvider = ({ children }) => {
     }
   });
   const [token, setToken] = useState(localStorage.getItem('token') || null);
-  const [loading, setLoading] = useState(true);
+  const loading = false;
 
   useEffect(() => {
     if (token) {
       api.defaults.headers.common['Authorization'] = `Bearer ${token}`;
-      // ✅ If token exists but user is null (shouldn't happen with the above init, but just in case)
-      if (!user) {
-        // We could fetch user profile here if we had an endpoint, but we already store user on login/register
-        // so this is just a safety net.
-        setLoading(false);
-      } else {
-        setLoading(false);
-      }
     } else {
-      setLoading(false);
+      delete api.defaults.headers.common['Authorization'];
     }
   }, [token]);
 
@@ -85,4 +77,5 @@ export const AuthProvider = ({ children }) => {
   );
 };
 
+// eslint-disable-next-line react-refresh/only-export-components
 export const useAuth = () => useContext(AuthContext);

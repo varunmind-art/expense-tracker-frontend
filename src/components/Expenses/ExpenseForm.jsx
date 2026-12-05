@@ -3,18 +3,38 @@ import { Link } from 'react-router-dom';
 import api from '../../api/client';
 import toast from 'react-hot-toast';
 
-const ExpenseForm = ({ isOpen, onClose, onSubmit, initialData, categories, accounts = [], isLoading }) => {
-  const [formData, setFormData] = useState({
+const buildInitialFormData = (initialData, categories) => {
+  if (initialData) {
+    return {
+      amount: initialData.amount || '',
+      date: initialData.date
+        ? new Date(initialData.date).toISOString().split('T')[0]
+        : new Date().toISOString().split('T')[0],
+      note: initialData.note || '',
+      merchant: initialData.merchant || '',
+      categoryId: initialData.categoryId || '',
+      receiptUrl: initialData.receiptUrl || '',
+      type: initialData.type || 'EXPENSE',
+      accountId: initialData.accountId || '',
+      paymentChannel: initialData.paymentChannel || '',
+    };
+  }
+  const firstCat = categories[0];
+  return {
     amount: '',
     date: new Date().toISOString().split('T')[0],
     note: '',
     merchant: '',
-    categoryId: '',
+    categoryId: firstCat ? firstCat.id : '',
     receiptUrl: '',
-    type: 'EXPENSE',
+    type: firstCat?.type || 'EXPENSE',
     accountId: '',
     paymentChannel: '',
-  });
+  };
+};
+
+const ExpenseFormBody = ({ onClose, onSubmit, initialData, categories, accounts = [], isLoading }) => {
+  const [formData, setFormData] = useState(() => buildInitialFormData(initialData, categories));
 
   // ⭐ Managed merchant list
   const [managedMerchants, setManagedMerchants] = useState([]);
@@ -25,7 +45,6 @@ const ExpenseForm = ({ isOpen, onClose, onSubmit, initialData, categories, accou
 
   // Load managed merchants when form opens
   useEffect(() => {
-    if (!isOpen) return;
     let cancelled = false;
     api.get('/merchant-list')
       .then((res) => {
@@ -33,40 +52,7 @@ const ExpenseForm = ({ isOpen, onClose, onSubmit, initialData, categories, accou
       })
       .catch(() => {});
     return () => { cancelled = true; };
-  }, [isOpen]);
-
-  useEffect(() => {
-    if (initialData) {
-      setFormData({
-        amount: initialData.amount || '',
-        date: initialData.date
-          ? new Date(initialData.date).toISOString().split('T')[0]
-          : new Date().toISOString().split('T')[0],
-        note: initialData.note || '',
-        merchant: initialData.merchant || '',
-        categoryId: initialData.categoryId || '',
-        receiptUrl: initialData.receiptUrl || '',
-        type: initialData.type || 'EXPENSE',
-        accountId: initialData.accountId || '',
-        paymentChannel: initialData.paymentChannel || '',
-      });
-    } else {
-      const firstCat = categories[0];
-      setFormData({
-        amount: '',
-        date: new Date().toISOString().split('T')[0],
-        note: '',
-        merchant: '',
-        categoryId: firstCat ? firstCat.id : '',
-        receiptUrl: '',
-        type: firstCat?.type || 'EXPENSE',
-        accountId: '',
-        paymentChannel: '',
-      });
-    }
-    setIsAddingNew(false);
-    setNewMerchantName('');
-  }, [initialData, categories, isOpen]);
+  }, []);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -132,8 +118,6 @@ const ExpenseForm = ({ isOpen, onClose, onSubmit, initialData, categories, accou
     }
     onSubmit({ ...formData, merchant: finalMerchant, amount: parseFloat(formData.amount) });
   };
-
-  if (!isOpen) return null;
 
   const isSavings = formData.type === 'SAVINGS';
   const categoryType = selectedCategory?.type || 'EXPENSE';
@@ -383,6 +367,12 @@ const ExpenseForm = ({ isOpen, onClose, onSubmit, initialData, categories, accou
       </div>
     </div>
   );
+};
+
+const ExpenseForm = (props) => {
+  if (!props.isOpen) return null;
+  const formKey = `${props.initialData?.id || 'new'}-${props.categories?.length || 0}`;
+  return <ExpenseFormBody key={formKey} {...props} />;
 };
 
 export default ExpenseForm;

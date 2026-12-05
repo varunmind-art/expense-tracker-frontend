@@ -23,19 +23,19 @@ const LoansList = () => {
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
 
-  const fetchLoans = async () => {
-    try {
-      const res = await api.get('/loans');
-      setLoans(res.data);
-    } catch {
-      toast.error('Failed to load loans');
-    } finally {
-      setLoading(false);
-    }
-  };
-
   useEffect(() => {
-    fetchLoans();
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await api.get('/loans');
+        if (!cancelled) setLoans(res.data);
+      } catch {
+        if (!cancelled) toast.error('Failed to load loans');
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => { cancelled = true; };
   }, []);
 
   const handleToggle = async (loan) => {

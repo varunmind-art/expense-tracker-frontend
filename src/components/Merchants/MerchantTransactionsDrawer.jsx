@@ -1,10 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import api from '../../api/client';
 import { formatIndianCurrency } from '../../utils/helpers';
 
 const DAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-const WEEK_LABELS = ['Week 1', 'Week 2', 'Week 3', 'Week 4', 'Week 5'];
-const FULL_DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
 // ─── Heatmap cell ────────────────────────────────────────────────
 const HeatCell = ({ count, max }) => {
@@ -34,11 +32,12 @@ const FrequencyTab = ({ merchantName }) => {
 
   useEffect(() => {
     if (!merchantName) return;
-    setLoading(true);
+    let cancelled = false;
     api.get('/merchants/frequency', { params: { name: merchantName } })
-      .then((res) => setData(res.data))
-      .catch(() => setData(null))
-      .finally(() => setLoading(false));
+      .then((res) => { if (!cancelled) setData(res.data); })
+      .catch(() => { if (!cancelled) setData(null); })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
   }, [merchantName]);
 
   if (loading) return <div className="text-center py-10 text-gray-500 text-sm">Loading…</div>;
@@ -90,14 +89,14 @@ const FrequencyTab = ({ merchantName }) => {
             </div>
           ))}
           {data.matrix.map((row, wkIdx) => (
-            <React.Fragment key={wkIdx}>
+            <Fragment key={wkIdx}>
               <div className="text-[10px] flex items-center text-gray-500 dark:text-gray-400">
                 W{wkIdx + 1}
               </div>
               {row.map((count, dowIdx) => (
                 <HeatCell key={dowIdx} count={count} max={maxCell} />
               ))}
-            </React.Fragment>
+            </Fragment>
           ))}
         </div>
       </div>
@@ -155,14 +154,16 @@ const CategoriesTab = ({ merchantName }) => {
 
   useEffect(() => {
     if (!merchantName) return;
-    setLoading(true);
+    let cancelled = false;
     api.get('/merchants/stats')
       .then((res) => {
+        if (cancelled) return;
         const match = (res.data?.merchants || []).find((m) => m.name === merchantName);
         setData(match || null);
       })
-      .catch(() => setData(null))
-      .finally(() => setLoading(false));
+      .catch(() => { if (!cancelled) setData(null); })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
   }, [merchantName]);
 
   if (loading) return <div className="text-center py-10 text-gray-500 text-sm">Loading…</div>;
@@ -209,24 +210,19 @@ const CategoriesTab = ({ merchantName }) => {
 };
 
 // ─── Main Drawer with tabs ──────────────────────────────────────
-const MerchantTransactionsDrawer = ({ merchantName, onClose }) => {
+const MerchantTransactionsDrawerBody = ({ merchantName, onClose }) => {
   const [activeTab, setActiveTab] = useState('transactions');
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (!merchantName) return;
-    setLoading(true);
+    let cancelled = false;
     api.get('/merchants/transactions', { params: { name: merchantName, limit: 20 } })
-      .then((res) => setData(res.data))
-      .catch(() => setData({ merchant: merchantName, aliases: [], transactions: [] }))
-      .finally(() => setLoading(false));
+      .then((res) => { if (!cancelled) setData(res.data); })
+      .catch(() => { if (!cancelled) setData({ merchant: merchantName, aliases: [], transactions: [] }); })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
   }, [merchantName]);
-
-  // Reset tab when merchant changes
-  useEffect(() => { setActiveTab('transactions'); }, [merchantName]);
-
-  if (!merchantName) return null;
 
   const TABS = [
     { key: 'transactions', label: 'Transactions' },
@@ -348,6 +344,11 @@ const MerchantTransactionsDrawer = ({ merchantName, onClose }) => {
       </div>
     </div>
   );
+};
+
+const MerchantTransactionsDrawer = ({ merchantName, onClose }) => {
+  if (!merchantName) return null;
+  return <MerchantTransactionsDrawerBody key={merchantName} merchantName={merchantName} onClose={onClose} />;
 };
 
 export default MerchantTransactionsDrawer;

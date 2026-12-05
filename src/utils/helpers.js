@@ -23,7 +23,7 @@ export const formatIndianCurrency = (amount) => {
   // Indian numbering: last 3 digits grouped, then groups of 2
   const lastThree = intPart.slice(-3);
   const other = intPart.slice(0, -3);
-  let formatted = '';
+  let formatted;
   if (other.length > 0) {
     const otherGroups = other.replace(/\B(?=(\d{2})+(?!\d))/g, ',');
     formatted = otherGroups + ',' + lastThree;

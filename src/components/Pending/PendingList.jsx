@@ -12,10 +12,6 @@ const PendingList = () => {
   // ✅ State to store selected category for each pending item (display mode)
   const [selectedCategoryIds, setSelectedCategoryIds] = useState({});
 
-  useEffect(() => {
-    fetchData();
-  }, []);
-
   const fetchData = async () => {
     try {
       const [pendingRes, catRes] = await Promise.all([
@@ -26,12 +22,34 @@ const PendingList = () => {
       setCategories(catRes.data);
       // Reset selections when data loads
       setSelectedCategoryIds({});
-    } catch (error) {
+    } catch {
       toast.error('Failed to load pending imports');
     } finally {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const [pendingRes, catRes] = await Promise.all([
+          api.get('/pending'),
+          api.get('/categories'),
+        ]);
+        if (!cancelled) {
+          setPending(pendingRes.data);
+          setCategories(catRes.data);
+          setSelectedCategoryIds({});
+        }
+      } catch {
+        if (!cancelled) toast.error('Failed to load pending imports');
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, []);
 
   const handleConfirm = async (id, categoryId) => {
     // Use the selected category from dropdown if available, otherwise fallback

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import api from '../../api/client';
 import toast from 'react-hot-toast';
 
@@ -275,18 +275,20 @@ const CategoryManager = () => {
   const [editData, setEditData] = useState({ name: '', icon: '🍎', color: '#FF6B6B', type: 'EXPENSE' });
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => { fetchCategories(); }, []);
-
-  const fetchCategories = async () => {
-    try {
-      const res = await api.get('/categories');
-      setCategories(res.data);
-    } catch (error) {
-      toast.error('Failed to load categories');
-    } finally {
-      setLoading(false);
-    }
-  };
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await api.get('/categories');
+        if (!cancelled) setCategories(res.data);
+      } catch {
+        if (!cancelled) toast.error('Failed to load categories');
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, []);
 
   const handleCreate = async (e) => {
     e.preventDefault();

@@ -45,8 +45,26 @@ const LoanLedger = ({ loanId, onChanged }) => {
   }, [loanId]);
 
   useEffect(() => {
-    load();
-  }, [load]);
+    let cancelled = false;
+    (async () => {
+      try {
+        const [disb, post, recon] = await Promise.all([
+          api.get(`/loans/${loanId}/disbursements`),
+          api.get(`/loans/${loanId}/interest-postings`),
+          api.get(`/loans/${loanId}/reconciliation`),
+        ]);
+        if (!cancelled) {
+          setLedger({ disbursements: disb.data, postings: post.data });
+          setReconciliation(recon.data);
+        }
+      } catch (error) {
+        if (!cancelled) toast.error(error.response?.data?.error || 'Failed to load the loan ledger');
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [loanId]);
 
   const compareStated = async () => {
     const params = new URLSearchParams();

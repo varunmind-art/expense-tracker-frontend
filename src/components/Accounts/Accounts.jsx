@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import api from '../../api/client';
 import toast from 'react-hot-toast';
 import { formatIndianCurrency } from '../../utils/helpers';
@@ -21,19 +21,20 @@ const Accounts = () => {
   const [statement, setStatement] = useState({ periodStart: '', periodEnd: '', statementDate: '', dueDate: '', amount: '' });
   const [payment, setPayment] = useState({ fromAccountId: '', amount: '', date: new Date().toISOString().split('T')[0] });
 
-  const loadAccounts = async () => {
+  const loadAccounts = useCallback(async () => {
     try {
       const res = await api.get('/accounts');
-      setAccounts(res.data || []);
-      if (!selectedId && res.data?.length) setSelectedId(res.data[0].id);
+      const list = res.data || [];
+      setAccounts(list);
+      setSelectedId((prev) => prev || (list.length ? list[0].id : ''));
     } catch {
       toast.error('Failed to load accounts');
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
-  const loadOverview = async (id) => {
+  const loadOverview = useCallback(async (id) => {
     if (!id) return;
     try {
       const res = await api.get(`/accounts/${id}/overview`);
@@ -41,10 +42,39 @@ const Accounts = () => {
     } catch {
       toast.error('Failed to load the account overview');
     }
-  };
+  }, []);
 
-  useEffect(() => { loadAccounts(); }, []);
-  useEffect(() => { loadOverview(selectedId); }, [selectedId]);
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await api.get('/accounts');
+        if (cancelled) return;
+        const list = res.data || [];
+        setAccounts(list);
+        setSelectedId((prev) => prev || (list.length ? list[0].id : ''));
+      } catch {
+        if (!cancelled) toast.error('Failed to load accounts');
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, []);
+
+  useEffect(() => {
+    if (!selectedId) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await api.get(`/accounts/${selectedId}/overview`);
+        if (!cancelled) setOverview(res.data);
+      } catch {
+        if (!cancelled) toast.error('Failed to load the account overview');
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [selectedId]);
 
   const createAccount = async (event) => {
     event.preventDefault();

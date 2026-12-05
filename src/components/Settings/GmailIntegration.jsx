@@ -22,14 +22,22 @@ const GmailIntegration = () => {
   }, []);
 
   useEffect(() => {
-    checkGmailStatus();
+    let cancelled = false;
+    api.get('/auth/gmail/status')
+      .then((res) => {
+        if (!cancelled) setIsConnected(Boolean(res.data?.connected));
+      })
+      .catch(() => {
+        if (!cancelled) setIsConnected(false);
+      });
     return () => {
+      cancelled = true;
       if (pollTimerRef.current) {
         clearInterval(pollTimerRef.current);
         pollTimerRef.current = null;
       }
     };
-  }, [checkGmailStatus]);
+  }, []);
 
   const handleConnect = async () => {
     setIsLoading(true);

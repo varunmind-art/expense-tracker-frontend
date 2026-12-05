@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Bar,
   BarChart,
@@ -15,6 +15,7 @@ import {
 import api from '../../api/client';
 import { formatIndianCurrency } from '../../utils/helpers';
 
+// eslint-disable-next-line react-refresh/only-export-components
 export const PAYMENT_MODE_LABELS = {
   UPI: 'UPI',
   CARD: 'Credit Card (direct)',
@@ -83,12 +84,16 @@ const PaymentInsights = ({ expenses, accounts, onEdit }) => {
     return (id) => (id ? map.get(id) || 'Unknown account' : 'Unspecified');
   }, [accounts]);
 
-  const keyOf = view === 'mode'
-    ? (row) => row.paymentChannel || ''
-    : (row) => row.accountId || '';
-  const labelOf = view === 'mode' ? modeLabel : accountName;
+  const keyOf = useCallback(
+    (row) => (view === 'mode' ? row.paymentChannel || '' : row.accountId || ''),
+    [view]
+  );
+  const labelOf = useCallback(
+    (key) => (view === 'mode' ? modeLabel(key) : accountName(key)),
+    [view, accountName]
+  );
 
-  const groups = useMemo(() => groupBy(expenses, keyOf, labelOf), [expenses, view, accounts]);
+  const groups = useMemo(() => groupBy(expenses, keyOf, labelOf), [expenses, keyOf, labelOf]);
   const totalPaise = useMemo(
     () => expenses.reduce((sum, row) => sum + Math.round(Number(row.amount || 0) * 100), 0),
     [expenses]
@@ -119,7 +124,7 @@ const PaymentInsights = ({ expenses, accounts, onEdit }) => {
       }
       return point;
     });
-  }, [expenses, groups, view]);
+  }, [expenses, groups, keyOf]);
 
   const cardAccounts = paymentAccounts.filter((a) => a.type === 'CREDIT_CARD');
   const bankTotalPaise = groups
