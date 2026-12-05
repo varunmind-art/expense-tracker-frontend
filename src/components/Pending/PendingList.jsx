@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import api from '../../api/client';
 import toast from 'react-hot-toast';
+import { formatIndianCurrency } from '../../utils/helpers';
 
 const PendingList = () => {
   const [pending, setPending] = useState([]);
@@ -44,7 +45,7 @@ const PendingList = () => {
       toast.success('Expense created!');
       fetchData();
     } catch (error) {
-      toast.error('Confirmation failed');
+      toast.error(error.response?.data?.error || 'Confirmation failed');
     }
   };
 
@@ -55,7 +56,7 @@ const PendingList = () => {
       toast.success('Rejected');
       fetchData();
     } catch (error) {
-      toast.error('Failed to delete');
+      toast.error(error.response?.data?.error || 'Failed to delete');
     }
   };
 
@@ -77,7 +78,7 @@ const PendingList = () => {
       setEditingId(null);
       fetchData();
     } catch (error) {
-      toast.error('Update failed');
+      toast.error(error.response?.data?.error || 'Update failed');
     }
   };
 
@@ -162,7 +163,7 @@ const PendingList = () => {
                     <div>
                       <p className="font-semibold text-gray-800 dark:text-white">{item.merchant}</p>
                       <p className="text-sm text-gray-600 dark:text-gray-400">
-                        {amount.toFixed(2)} · {new Date(item.date).toLocaleDateString()}
+                        {formatIndianCurrency(amount)} · {new Date(item.date).toLocaleDateString('en-IN')}
                       </p>
                       {item.note && <p className="text-sm text-gray-500">{item.note}</p>}
                     </div>

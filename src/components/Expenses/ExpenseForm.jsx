@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import api from '../../api/client';
 import toast from 'react-hot-toast';
 
@@ -296,9 +297,13 @@ const ExpenseForm = ({ isOpen, onClose, onSubmit, initialData, categories, accou
             {managedMerchants.length > 0 && !isAddingNew && (
               <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
                 {managedMerchants.filter((m) => m.isActive).length} saved merchant{managedMerchants.length === 1 ? '' : 's'} ·{' '}
-                <a href="/merchants" className="text-blue-600 dark:text-blue-400 hover:underline">
+                <Link
+                  to="/merchants"
+                  onClick={onClose}
+                  className="text-blue-600 dark:text-blue-400 hover:underline"
+                >
                   Manage
-                </a>
+                </Link>
               </p>
             )}
           </div>

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import api from '../../api/client';
 import toast from 'react-hot-toast';
 
@@ -6,19 +6,30 @@ const GmailIntegration = () => {
   const [isConnected, setIsConnected] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
+  const [isDisconnecting, setIsDisconnecting] = useState(false);
+  const pollTimerRef = useRef(null);
+
+  const checkGmailStatus = useCallback(async () => {
+    try {
+      const res = await api.get('/auth/gmail/status');
+      const connected = Boolean(res.data?.connected);
+      setIsConnected(connected);
+      return connected;
+    } catch {
+      setIsConnected(false);
+      return false;
+    }
+  }, []);
 
   useEffect(() => {
     checkGmailStatus();
-  }, []);
-
-  const checkGmailStatus = async () => {
-    try {
-      const res = await api.get('/auth/gmail/status');
-      setIsConnected(res.data.connected);
-    } catch (error) {
-      setIsConnected(false);
-    }
-  };
+    return () => {
+      if (pollTimerRef.current) {
+        clearInterval(pollTimerRef.current);
+        pollTimerRef.current = null;
+      }
+    };
+  }, [checkGmailStatus]);
 
   const handleConnect = async () => {
     setIsLoading(true);
@@ -36,27 +47,57 @@ const GmailIntegration = () => {
         `width=${width},height=${height},left=${left},top=${top}`
       );
 
-      const pollTimer = setInterval(() => {
+      if (!popup) {
+        toast.error('Popup was blocked. Please allow popups for this site and try again.');
+        setIsLoading(false);
+        return;
+      }
+
+      if (pollTimerRef.current) {
+        clearInterval(pollTimerRef.current);
+      }
+
+      pollTimerRef.current = setInterval(async () => {
         if (popup.closed) {
-          clearInterval(pollTimer);
-          checkGmailStatus();
+          clearInterval(pollTimerRef.current);
+          pollTimerRef.current = null;
+          const connected = await checkGmailStatus();
           setIsLoading(false);
-          toast.success('Gmail connected successfully!');
+          if (connected) {
+            toast.success('Gmail connected successfully!');
+          } else {
+            toast.error('Gmail connection was not completed.');
+          }
         }
       }, 1000);
-    } catch (error) {
+    } catch {
       toast.error('Failed to initiate Gmail connection.');
       setIsLoading(false);
     }
   };
 
-  // ✅ New function to manually trigger sync
+  const handleDisconnect = async () => {
+    if (!window.confirm('Disconnect Gmail? Automatic receipt imports will stop until you reconnect.')) {
+      return;
+    }
+    setIsDisconnecting(true);
+    try {
+      await api.post('/auth/gmail/disconnect');
+      setIsConnected(false);
+      toast.success('Gmail disconnected.');
+    } catch (error) {
+      toast.error(error.response?.data?.error || 'Failed to disconnect Gmail.');
+    } finally {
+      setIsDisconnecting(false);
+    }
+  };
+
+  // ✅ Manually trigger sync
   const handleSync = async () => {
     setIsSyncing(true);
     try {
       const res = await api.post('/gmail/sync');
       toast.success(res.data.message || 'Sync completed!');
-      // Optional: refresh the page or check expenses
     } catch (error) {
       toast.error(error.response?.data?.error || 'Sync failed.');
     } finally {
@@ -79,11 +120,20 @@ const GmailIntegration = () => {
             <span>Gmail is connected</span>
           </div>
           <button
+            type="button"
             onClick={handleSync}
-            disabled={isSyncing}
+            disabled={isSyncing || isDisconnecting}
             className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition disabled:opacity-50"
           >
             {isSyncing ? 'Syncing...' : 'Sync Now'}
+          </button>
+          <button
+            type="button"
+            onClick={handleDisconnect}
+            disabled={isDisconnecting || isSyncing}
+            className="border border-red-300 dark:border-red-700 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 px-4 py-2 rounded-lg transition disabled:opacity-50"
+          >
+            {isDisconnecting ? 'Disconnecting...' : 'Disconnect'}
           </button>
           <p className="text-xs text-gray-500 dark:text-gray-400">
             Auto-sync runs every 6 hours.
@@ -91,6 +141,7 @@ const GmailIntegration = () => {
         </div>
       ) : (
         <button
+          type="button"
           onClick={handleConnect}
           disabled={isLoading}
           className="bg-red-600 hover:bg-red-700 text-white px-6 py-2 rounded-lg transition disabled:opacity-50"
