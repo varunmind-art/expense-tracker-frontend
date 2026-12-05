@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import api from '../../api/client';
 import toast from 'react-hot-toast';
@@ -127,8 +128,8 @@ const ExpenseFormBody = ({ onClose, onSubmit, initialData, categories, accounts 
   const merchantNotInList =
     formData.merchant && !managedMerchants.some((m) => m.name === formData.merchant);
 
-  return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 glass:bg-[#060e20]/65 glass:backdrop-blur-sm flex items-center justify-center z-50 p-4 overflow-y-auto">
+  const modal = (
+    <div className="fixed inset-0 glass-scrim flex items-center justify-center z-50 p-4 overflow-y-auto">
       <div className="glass-surface-elevated max-w-md w-full p-6 my-8">
         <h2 className="text-2xl font-bold text-gray-800 dark:text-white glass:text-white mb-4">
           {initialData ? 'Edit Entry' : isSavings ? 'Add Savings' : 'Add Expense'}
@@ -369,6 +370,8 @@ const ExpenseFormBody = ({ onClose, onSubmit, initialData, categories, accounts 
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modal, document.body) : modal;
 };
 
 const ExpenseForm = (props) => {

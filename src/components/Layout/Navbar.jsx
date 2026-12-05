@@ -97,7 +97,7 @@ const Navbar = () => {
       {/* Mobile navigation: without this the links are simply unreachable on a
           small screen, because the desktop row is hidden below the lg breakpoint. */}
       {mobileOpen && (
-        <div className="lg:hidden border-t dark:border-gray-700 bg-white dark:bg-gray-800 glass:bg-[#131b2e]/90 glass:backdrop-blur-2xl glass:border-white/15">
+        <div className="lg:hidden glass-mobile-menu">
           <div className="container mx-auto px-4 py-2 space-y-1">
             {navLinks.map((link) => (
               <Link

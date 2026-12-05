@@ -18,7 +18,7 @@ const ConfirmDialog = ({
 
   return (
     <Dialog open={isOpen} onClose={busy ? () => {} : onClose} className="relative z-50">
-      <div className="fixed inset-0 bg-black/50 glass:bg-[#060e20]/65 glass:backdrop-blur-sm" aria-hidden="true" />
+      <div className="fixed inset-0 glass-scrim" aria-hidden="true" />
       <div className="fixed inset-0 flex items-center justify-center p-4">
         <DialogPanel className="max-w-md w-full glass-surface-elevated p-6 space-y-4">
           <DialogTitle className="text-lg font-bold text-gray-800 dark:text-white glass:text-white">
