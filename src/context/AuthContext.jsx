@@ -69,6 +69,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   const logout = () => {
+    api.clearCache?.();
     localStorage.removeItem('token');
     localStorage.removeItem('user'); // ✅ Remove user
     setToken(null);
