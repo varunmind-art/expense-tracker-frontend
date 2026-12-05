@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import api from '../../api/client';
 import toast from 'react-hot-toast';
 
@@ -127,34 +128,34 @@ const IconPicker = ({ value, onChange }) => {
 
   return (
     <div className="relative" ref={ref}>
-      <label className="block text-sm text-gray-600 dark:text-gray-400 mb-1">Icon</label>
+      <label className="block text-sm text-gray-600 dark:text-gray-400 glass:text-glass-on-surface-variant mb-1">Icon</label>
       <button
         type="button"
         onClick={() => setOpen(!open)}
-        className="w-16 h-12 flex items-center justify-center text-2xl border rounded-lg dark:bg-gray-700 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-600 transition"
+        className="w-16 h-12 flex items-center justify-center text-2xl glass-btn-ghost"
       >
         {value}
       </button>
       {open && (
-        <div className="absolute left-0 mt-2 w-80 sm:w-96 max-h-72 overflow-y-auto bg-white dark:bg-gray-800 border dark:border-gray-700 rounded-lg shadow-lg z-30 p-2">
-          <div className="sticky top-0 bg-white dark:bg-gray-800 pb-2 z-10">
+        <div className="absolute left-0 mt-2 w-80 sm:w-96 max-h-72 overflow-y-auto glass-surface-elevated border dark:border-gray-700 z-30 p-2">
+          <div className="sticky top-0 bg-white dark:bg-gray-800 glass:bg-[#131b2e]/90 glass:backdrop-blur-md pb-2 z-10">
             <input
               type="text"
               placeholder="Search icons... (try 'car', 'sip', 'savings')"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full px-3 py-1 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full px-3 py-1.5 glass-input text-sm"
               autoFocus
             />
           </div>
           {filtered.length === 0 ? (
-            <div className="text-center text-gray-500 dark:text-gray-400 py-4">
+            <div className="text-center text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant py-4">
               No icons found
             </div>
           ) : (
             filtered.map((g) => (
               <div key={g.label} className="mb-2">
-                <div className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider sticky top-12 bg-white dark:bg-gray-800 py-1">
+                <div className="text-xs font-semibold text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant uppercase tracking-wider sticky top-12 bg-white dark:bg-gray-800 glass:bg-[#131b2e]/90 py-1">
                   {g.label}
                 </div>
                 <div className="grid grid-cols-5 gap-1">
@@ -167,8 +168,8 @@ const IconPicker = ({ value, onChange }) => {
                         setOpen(false);
                         setSearch('');
                       }}
-                      className={`text-2xl p-1 rounded hover:bg-blue-100 dark:hover:bg-blue-900 transition ${
-                        value === ic ? 'bg-blue-200 dark:bg-blue-800 ring-2 ring-blue-500' : ''
+                      className={`text-2xl p-1 rounded hover:bg-blue-100 dark:hover:bg-blue-900 glass:hover:bg-white/15 transition ${
+                        value === ic ? 'bg-blue-200 dark:bg-blue-800 glass:bg-white/20 ring-2 ring-blue-500 glass:ring-white' : ''
                       }`}
                     >
                       {ic}
@@ -202,25 +203,25 @@ const ColorPicker = ({ value, onChange }) => {
 
   return (
     <div className="relative" ref={ref}>
-      <label className="block text-sm text-gray-600 dark:text-gray-400 mb-1">Color</label>
+      <label className="block text-sm text-gray-600 dark:text-gray-400 glass:text-glass-on-surface-variant mb-1">Color</label>
       <button
         type="button"
         onClick={() => setOpen(!open)}
-        className="w-40 h-12 flex items-center justify-between px-3 border rounded-lg dark:border-gray-600 hover:opacity-90 transition"
+        className="w-40 h-12 flex items-center justify-between px-3 border rounded-lg glass:rounded-[0.875rem] dark:border-gray-600 glass:border-white/25 hover:opacity-90 transition"
         style={{ backgroundColor: value }}
       >
         <span className="text-sm font-medium" style={{ color: labelColor }}>{currentName}</span>
         <span className="text-xs" style={{ color: labelColor }}>▼</span>
       </button>
       {open && (
-        <div className="absolute left-0 mt-2 w-64 max-h-60 overflow-y-auto bg-white dark:bg-gray-800 border dark:border-gray-700 rounded-lg shadow-lg z-30 p-2">
+        <div className="absolute left-0 mt-2 w-64 max-h-60 overflow-y-auto glass-surface-elevated border dark:border-gray-700 z-30 p-2">
           <div className="grid grid-cols-2 gap-1">
             {COLOR_OPTIONS.map((c) => (
               <button
                 key={c.value}
                 type="button"
                 onClick={() => { onChange(c.value); setOpen(false); }}
-                className={`flex items-center p-2 rounded hover:opacity-90 transition ${value === c.value ? 'ring-2 ring-blue-500' : ''}`}
+                className={`flex items-center p-2 rounded glass:rounded-lg hover:opacity-90 transition ${value === c.value ? 'ring-2 ring-blue-500 glass:ring-white' : ''}`}
                 style={{ backgroundColor: c.value }}
               >
                 <span className="text-sm font-medium" style={{ color: LIGHT_COLORS.includes(c.value) ? '#1a1a1a' : '#ffffff' }}>
@@ -238,15 +239,15 @@ const ColorPicker = ({ value, onChange }) => {
 // ─── Type Toggle ────────────────────────────────────────────────
 const TypeToggle = ({ value, onChange }) => (
   <div>
-    <label className="block text-sm text-gray-600 dark:text-gray-400 mb-1">Type</label>
-    <div className="flex rounded-lg overflow-hidden border dark:border-gray-600 h-12">
+    <label className="block text-sm text-gray-600 dark:text-gray-400 glass:text-glass-on-surface-variant mb-1">Type</label>
+    <div className="flex rounded-lg glass:rounded-[0.875rem] overflow-hidden border dark:border-gray-600 glass:border-white/20 glass:bg-white/5 h-12">
       <button
         type="button"
         onClick={() => onChange('EXPENSE')}
         className={`px-4 text-sm font-medium transition ${
           value === 'EXPENSE'
-            ? 'bg-blue-600 text-white'
-            : 'bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-600'
+            ? 'bg-blue-600 text-white glass:bg-white glass:text-[#2f3131]'
+            : 'bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-600 glass:bg-transparent glass:text-white/80 glass:hover:bg-white/10'
         }`}
       >
         💰 Expense
@@ -256,8 +257,8 @@ const TypeToggle = ({ value, onChange }) => (
         onClick={() => onChange('SAVINGS')}
         className={`px-4 text-sm font-medium transition ${
           value === 'SAVINGS'
-            ? 'bg-green-600 text-white'
-            : 'bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-600'
+            ? 'bg-green-600 text-white glass:bg-emerald-400 glass:text-[#06281c]'
+            : 'bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-600 glass:bg-transparent glass:text-white/80 glass:hover:bg-white/10'
         }`}
       >
         🏦 Savings
@@ -339,31 +340,39 @@ const CategoryManager = () => {
     }
   };
 
-  if (loading) return <div className="text-center py-10">Loading...</div>;
+  if (loading) {
+    return (
+      <div className="text-center py-10 text-gray-600 dark:text-gray-300 glass:text-glass-on-surface-variant">
+        Loading...
+      </div>
+    );
+  }
 
   return (
     <div>
-      <h1 className="text-3xl font-bold text-gray-800 dark:text-white mb-6">Categories</h1>
+      <h1 className="text-3xl font-bold text-gray-800 dark:text-white glass:text-white glass:tracking-tight glass-text-shadow mb-6">
+        Categories
+      </h1>
 
       {/* Add form */}
-      <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow mb-6">
-        <h2 className="text-lg font-semibold text-gray-800 dark:text-white mb-4">Add New Category</h2>
+      <div className="glass-surface p-6 mb-6">
+        <h2 className="text-lg font-semibold text-gray-800 dark:text-white glass:text-white mb-4">Add New Category</h2>
         <form onSubmit={handleCreate} className="flex flex-wrap gap-4 items-end">
           <div className="flex-1 min-w-[150px]">
-            <label className="block text-sm text-gray-600 dark:text-gray-400 mb-1">Name</label>
+            <label className="block text-sm text-gray-600 dark:text-gray-400 glass:text-glass-on-surface-variant mb-1">Name</label>
             <input
               type="text"
               placeholder="e.g., Groceries"
               value={newCategory.name}
               onChange={(e) => setNewCategory({ ...newCategory, name: e.target.value })}
-              className="w-full px-3 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+              className="w-full px-3 py-2.5 text-sm glass-input"
               required
             />
           </div>
           <TypeToggle value={newCategory.type} onChange={(type) => setNewCategory({ ...newCategory, type })} />
           <IconPicker value={newCategory.icon} onChange={(icon) => setNewCategory({ ...newCategory, icon })} />
           <ColorPicker value={newCategory.color} onChange={(color) => setNewCategory({ ...newCategory, color })} />
-          <button type="submit" className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg transition">
+          <button type="submit" className="px-6 py-2.5 text-sm glass-btn-primary">
             Add Category
           </button>
         </form>
@@ -374,41 +383,41 @@ const CategoryManager = () => {
         {categories.map((c) => {
           const isSavings = c.type === 'SAVINGS';
           return (
-            <div key={c.id} className="bg-white dark:bg-gray-800 p-4 rounded-lg shadow flex items-start justify-between">
+            <div key={c.id} className="glass-surface p-4 flex items-start justify-between">
               <div className="flex items-start space-x-3">
                 <span
-                  className="w-10 h-10 flex items-center justify-center rounded-full shrink-0"
+                  className="w-10 h-10 flex items-center justify-center rounded-full shrink-0 glass:ring-1 glass:ring-white/30"
                   style={{ backgroundColor: c.color || '#E5E7EB', fontSize: '20px' }}
                 >
                   {c.icon}
                 </span>
                 <div>
-                  <p className="font-semibold text-gray-800 dark:text-white">{c.name}</p>
+                  <p className="font-semibold text-gray-800 dark:text-white glass:text-white">{c.name}</p>
                   <div className="flex items-center gap-2 mt-1">
                     <span
                       className={`text-xs px-2 py-0.5 rounded font-medium ${
                         isSavings
-                          ? 'bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300'
-                          : 'bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-300'
+                          ? 'bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300 glass:bg-emerald-400/20 glass:text-emerald-200 glass:border glass:border-emerald-300/30 glass:rounded-full'
+                          : 'bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-300 glass:bg-sky-400/20 glass:text-sky-200 glass:border glass:border-sky-300/30 glass:rounded-full'
                       }`}
                     >
                       {isSavings ? '🏦 Savings' : '💰 Expense'}
                     </span>
-                    {c.isDefault && <span className="text-xs text-gray-500 dark:text-gray-400">Default</span>}
+                    {c.isDefault && <span className="text-xs text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant">Default</span>}
                   </div>
                 </div>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5">
                 <button
                   onClick={() => handleOpenEdit(c)}
-                  className="px-2 py-1 text-xs font-medium rounded bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-200 hover:bg-blue-200 dark:hover:bg-blue-800 transition"
+                  className="px-2 py-1 text-xs font-medium rounded bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-200 hover:bg-blue-200 dark:hover:bg-blue-800 glass:bg-white/10 glass:text-glass-secondary glass:border glass:border-white/20 glass:hover:bg-white/20 glass:rounded-lg transition"
                 >
                   Edit
                 </button>
                 {!c.isDefault && (
                   <button
                     onClick={() => handleDelete(c.id)}
-                    className="px-2 py-1 text-xs font-medium rounded bg-red-100 dark:bg-red-900 text-red-700 dark:text-red-200 hover:bg-red-200 dark:hover:bg-red-800 transition"
+                    className="px-2 py-1 text-xs font-medium rounded bg-red-100 dark:bg-red-900 text-red-700 dark:text-red-200 hover:bg-red-200 dark:hover:bg-red-800 glass:bg-rose-500/20 glass:text-rose-200 glass:border glass:border-rose-400/30 glass:hover:bg-rose-500/30 glass:rounded-lg transition"
                   >
                     Delete
                   </button>
@@ -420,52 +429,54 @@ const CategoryManager = () => {
       </div>
 
       {/* Edit Modal */}
-      {editingId && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-md w-full p-6">
-            <h2 className="text-2xl font-bold text-gray-800 dark:text-white mb-4">Edit Category</h2>
-            <form onSubmit={(e) => { e.preventDefault(); handleSaveEdit(); }}>
-              <div className="mb-4">
-                <label className="block text-sm text-gray-600 dark:text-gray-400 mb-1">Name</label>
-                <input
-                  type="text"
-                  value={editData.name}
-                  onChange={(e) => setEditData({ ...editData, name: e.target.value })}
-                  className="w-full px-3 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white"
-                  autoFocus
-                  required
-                />
-              </div>
-              <div className="mb-4">
-                <TypeToggle value={editData.type} onChange={(type) => setEditData({ ...editData, type })} />
-              </div>
-              <div className="flex flex-wrap gap-4 mb-4">
-                <IconPicker value={editData.icon} onChange={(icon) => setEditData({ ...editData, icon })} />
-                <ColorPicker value={editData.color} onChange={(color) => setEditData({ ...editData, color })} />
-              </div>
-              <p className="text-xs text-gray-500 dark:text-gray-400 mb-4">
-                Renaming or changing the type will automatically update all linked entries.
-              </p>
-              <div className="flex justify-end space-x-3">
-                <button
-                  type="button"
-                  onClick={() => setEditingId(null)}
-                  className="px-4 py-2 border rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={saving}
-                  className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition disabled:opacity-50"
-                >
-                  {saving ? 'Saving...' : 'Save Changes'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      {editingId &&
+        createPortal(
+          <div className="fixed inset-0 glass-scrim flex items-center justify-center z-50 p-4">
+            <div className="glass-surface-elevated max-w-md w-full p-6">
+              <h2 className="text-2xl font-bold text-gray-800 dark:text-white glass:text-white mb-4">Edit Category</h2>
+              <form onSubmit={(e) => { e.preventDefault(); handleSaveEdit(); }}>
+                <div className="mb-4">
+                  <label className="block text-sm text-gray-600 dark:text-gray-400 glass:text-glass-on-surface-variant mb-1">Name</label>
+                  <input
+                    type="text"
+                    value={editData.name}
+                    onChange={(e) => setEditData({ ...editData, name: e.target.value })}
+                    className="w-full px-3 py-2 text-sm glass-input"
+                    autoFocus
+                    required
+                  />
+                </div>
+                <div className="mb-4">
+                  <TypeToggle value={editData.type} onChange={(type) => setEditData({ ...editData, type })} />
+                </div>
+                <div className="flex flex-wrap gap-4 mb-4">
+                  <IconPicker value={editData.icon} onChange={(icon) => setEditData({ ...editData, icon })} />
+                  <ColorPicker value={editData.color} onChange={(color) => setEditData({ ...editData, color })} />
+                </div>
+                <p className="text-xs text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant mb-4">
+                  Renaming or changing the type will automatically update all linked entries.
+                </p>
+                <div className="flex justify-end space-x-3">
+                  <button
+                    type="button"
+                    onClick={() => setEditingId(null)}
+                    className="px-4 py-2 glass-btn-ghost text-sm font-medium"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={saving}
+                    className="px-4 py-2 glass-btn-primary text-sm disabled:opacity-50"
+                  >
+                    {saving ? 'Saving...' : 'Save Changes'}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 };

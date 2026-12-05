@@ -161,7 +161,7 @@ const LoanForm = () => {
 
   return (
     <div className="max-w-3xl mx-auto">
-      <h1 className="text-3xl font-bold text-gray-800 dark:text-white mb-6">
+      <h1 className="text-3xl font-bold text-gray-800 dark:text-white glass:text-white glass:tracking-tight glass-text-shadow mb-6">
         {isEdit ? 'Edit Loan' : 'Add Loan'}
       </h1>
 

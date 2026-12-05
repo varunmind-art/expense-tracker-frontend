@@ -163,7 +163,13 @@ const ExpenseList = () => {
     setFilterChannel('');
   };
 
-  if (loading) return <div className="text-center py-10">Loading...</div>;
+  if (loading) {
+    return (
+      <div className="text-center py-10 text-gray-600 dark:text-gray-300 glass:text-glass-on-surface-variant">
+        Loading...
+      </div>
+    );
+  }
 
   // The summary cards follow the combined filters automatically.
   const { total: totalShown, savings: savingsShown } = summarizeTransactions(sorted);
@@ -172,20 +178,22 @@ const ExpenseList = () => {
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
-        <h1 className="text-3xl font-bold text-gray-800 dark:text-white">Expenses & Savings</h1>
+        <h1 className="text-3xl font-bold text-gray-800 dark:text-white glass:text-white glass:tracking-tight glass-text-shadow">
+          Expenses & Savings
+        </h1>
         <button
           onClick={() => { setEditingExpense(null); setShowForm(true); }}
-          className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition"
+          className="px-4 py-2 text-sm glass-btn-primary"
         >
           + Add
         </button>
       </div>
 
-      <div className="flex rounded-lg overflow-hidden border dark:border-gray-600 mb-4 w-fit">
+      <div className="inline-flex rounded-lg overflow-hidden border dark:border-gray-600 glass:border-white/20 glass:bg-white/5 glass:rounded-xl mb-4 w-fit">
         {[
-          { key: 'ALL', label: 'All', color: 'bg-gray-700' },
-          { key: 'EXPENSE', label: '💰 Expenses', color: 'bg-blue-600' },
-          { key: 'SAVINGS', label: '🏦 Savings', color: 'bg-green-600' },
+          { key: 'ALL', label: 'All', color: 'bg-gray-700 glass:bg-white glass:text-[#2f3131]' },
+          { key: 'EXPENSE', label: '💰 Expenses', color: 'bg-blue-600 glass:bg-white glass:text-[#2f3131]' },
+          { key: 'SAVINGS', label: '🏦 Savings', color: 'bg-green-600 glass:bg-emerald-400 glass:text-[#06281c]' },
         ].map((tab) => (
           <button
             key={tab.key}
@@ -193,7 +201,7 @@ const ExpenseList = () => {
             className={`px-4 py-2 text-sm font-medium transition ${
               typeTab === tab.key
                 ? `${tab.color} text-white`
-                : 'bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-600'
+                : 'bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-600 glass:bg-transparent glass:text-white/80 glass:hover:bg-white/10 glass:hover:text-white'
             }`}
           >
             {tab.label}
@@ -202,44 +210,44 @@ const ExpenseList = () => {
       </div>
 
       {/* Filters */}
-      <div className="flex flex-wrap gap-4 mb-6 bg-white dark:bg-gray-800 p-4 rounded-lg shadow">
+      <div className="flex flex-wrap gap-3 mb-6 glass-surface p-4 glass:p-5">
         <input
           type="text"
           placeholder="Search notes, merchant, or category..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="px-3 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white flex-1 min-w-[200px]"
+          className="px-3.5 py-2 text-sm glass-input flex-1 min-w-[200px]"
         />
         <select
           value={filterCategory}
           onChange={(e) => setFilterCategory(e.target.value)}
-          className="px-3 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+          className="px-3 py-2 text-sm glass-input"
         >
           <option value="">All Categories</option>
           {categories.map((c) => (
             <option key={c.id} value={c.id}>{c.icon} {c.name}</option>
           ))}
         </select>
-        <label className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
+        <label className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400 glass:text-glass-on-surface-variant">
           <span className="whitespace-nowrap">Month</span>
           <select
             value={filterMonth}
             onChange={(e) => setFilterMonth(e.target.value)}
             aria-label="Filter by month"
-            className="px-3 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+            className="px-3 py-2 text-sm glass-input"
           >
             {MONTH_OPTIONS.map((m) => (
               <option key={m.value || 'all'} value={m.value}>{m.label}</option>
             ))}
           </select>
         </label>
-        <label className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
+        <label className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400 glass:text-glass-on-surface-variant">
           <span className="whitespace-nowrap">Year</span>
           <select
             value={filterYear}
             onChange={(e) => setFilterYear(e.target.value)}
             aria-label="Filter by year"
-            className="px-3 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+            className="px-3 py-2 text-sm glass-input"
           >
             <option value="">All Years</option>
             {yearOptions.map((y) => (
@@ -251,17 +259,17 @@ const ExpenseList = () => {
           type="button"
           onClick={clearFilters}
           disabled={!filtersActive}
-          className="px-3 py-2 border rounded-lg dark:border-gray-600 dark:text-white transition disabled:opacity-40 disabled:cursor-not-allowed hover:bg-gray-100 dark:hover:bg-gray-700"
+          className="px-3 py-2 text-sm glass-btn-ghost disabled:opacity-40 disabled:cursor-not-allowed"
         >
           Clear Filters
         </button>
-        <label className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
+        <label className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400 glass:text-glass-on-surface-variant">
           <span className="whitespace-nowrap">Account</span>
           <select
             value={filterAccount}
             onChange={(e) => setFilterAccount(e.target.value)}
             aria-label="Filter by funding account"
-            className="px-3 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+            className="px-3 py-2 text-sm glass-input"
           >
             <option value="">All Accounts</option>
             {accounts.map((a) => (
@@ -269,13 +277,13 @@ const ExpenseList = () => {
             ))}
           </select>
         </label>
-        <label className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
+        <label className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400 glass:text-glass-on-surface-variant">
           <span className="whitespace-nowrap">Payment mode</span>
           <select
             value={filterChannel}
             onChange={(e) => setFilterChannel(e.target.value)}
             aria-label="Filter by payment mode"
-            className="px-3 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+            className="px-3 py-2 text-sm glass-input"
           >
             <option value="">All Modes</option>
             <option value="UPI">UPI</option>
@@ -291,7 +299,7 @@ const ExpenseList = () => {
         <select
           value={filterMerchant}
           onChange={(e) => setFilterMerchant(e.target.value)}
-          className="px-3 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+          className="px-3 py-2 text-sm glass-input"
         >
           <option value="">All Merchants</option>
           {merchantList.map((m) => (
@@ -301,7 +309,7 @@ const ExpenseList = () => {
         <select
           value={sortBy}
           onChange={(e) => setSortBy(e.target.value)}
-          className="px-3 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+          className="px-3 py-2 text-sm glass-input"
         >
           <option value="date">Sort by Date</option>
           <option value="amount">Sort by Amount</option>
@@ -310,34 +318,34 @@ const ExpenseList = () => {
         </select>
         <button
           onClick={() => setSortOrder((prev) => (prev === 'asc' ? 'desc' : 'asc'))}
-          className="px-3 py-2 border rounded-lg dark:border-gray-600 dark:text-white"
+          className="px-3 py-2 text-sm glass-btn-ghost"
         >
           {sortOrder === 'asc' ? '↑' : '↓'}
         </button>
         <button
           onClick={handleExportCSV}
-          className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg transition"
+          className="px-4 py-2 text-sm font-medium bg-green-600 hover:bg-green-700 text-white rounded-lg transition glass:bg-emerald-400/20 glass:hover:bg-emerald-400/30 glass:text-emerald-200 glass:border glass:border-emerald-300/30 glass:rounded-[0.875rem]"
         >
           Export CSV
         </button>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
-        <div className="bg-white dark:bg-gray-800 px-4 py-2 rounded-lg shadow text-sm">
-          <span className="text-gray-500 dark:text-gray-400">Entries: </span>
-          <span className="font-semibold text-gray-800 dark:text-white">{sorted.length}</span>
+        <div className="glass-surface px-4 py-2.5 text-sm flex items-center justify-between">
+          <span className="text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant">Entries</span>
+          <span className="font-semibold text-gray-800 dark:text-white glass:text-white tabular-nums">{sorted.length}</span>
         </div>
-        <div className="bg-white dark:bg-gray-800 px-4 py-2 rounded-lg shadow text-sm">
-          <span className="text-gray-500 dark:text-gray-400">Total: </span>
-          <span className="font-semibold text-gray-800 dark:text-white">{formatIndianCurrency(totalShown)}</span>
+        <div className="glass-surface px-4 py-2.5 text-sm flex items-center justify-between">
+          <span className="text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant">Total</span>
+          <span className="font-semibold text-gray-800 dark:text-white glass:text-white tabular-nums">{formatIndianCurrency(totalShown)}</span>
         </div>
-        <div className="bg-white dark:bg-gray-800 px-4 py-2 rounded-lg shadow text-sm">
-          <span className="text-gray-500 dark:text-gray-400">Savings: </span>
-          <span className="font-semibold text-green-600 dark:text-green-400">{formatIndianCurrency(savingsShown)}</span>
+        <div className="glass-surface px-4 py-2.5 text-sm flex items-center justify-between">
+          <span className="text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant">Savings</span>
+          <span className="font-semibold text-green-600 dark:text-green-400 glass:text-emerald-300 tabular-nums">{formatIndianCurrency(savingsShown)}</span>
         </div>
       </div>
 
-      <div className="inline-flex rounded-lg border dark:border-gray-700 overflow-hidden mb-6">
+      <div className="inline-flex rounded-lg border dark:border-gray-700 glass:border-white/20 glass:bg-white/5 glass:rounded-xl overflow-hidden mb-6">
         {[
           ['transactions', 'Transactions'],
           ['insights', 'Payment Insights'],
@@ -345,10 +353,10 @@ const ExpenseList = () => {
           <button
             key={key}
             onClick={() => setView(key)}
-            className={`px-4 py-2 text-sm ${
+            className={`px-4 py-2 text-sm font-medium transition ${
               view === key
-                ? 'bg-blue-600 text-white'
-                : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300'
+                ? 'bg-blue-600 text-white glass:bg-white glass:text-[#2f3131]'
+                : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 glass:bg-transparent glass:text-white/80 glass:hover:bg-white/10 glass:hover:text-white'
             }`}
           >
             {label}
@@ -372,25 +380,25 @@ const ExpenseList = () => {
         typeTab={typeTab}
       />
 
-      <div className="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden">
+      <div className="glass-surface-dense overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full">
-            <thead className="bg-gray-50 dark:bg-gray-700">
+            <thead className="glass-table-head">
               <tr>
-                <th className="px-4 py-3 text-left text-sm font-semibold text-gray-700 dark:text-gray-300">Date</th>
-                <th className="px-4 py-3 text-left text-sm font-semibold text-gray-700 dark:text-gray-300">Type</th>
-                <th className="px-4 py-3 text-left text-sm font-semibold text-gray-700 dark:text-gray-300">Category</th>
-                <th className="px-4 py-3 text-left text-sm font-semibold text-gray-700 dark:text-gray-300">Merchant</th>
-                <th className="px-4 py-3 text-left text-sm font-semibold text-gray-700 dark:text-gray-300">Paid with</th>
-                <th className="px-4 py-3 text-left text-sm font-semibold text-gray-700 dark:text-gray-300">Note</th>
-                <th className="px-4 py-3 text-right text-sm font-semibold text-gray-700 dark:text-gray-300">Amount</th>
-                <th className="px-4 py-3 text-center text-sm font-semibold text-gray-700 dark:text-gray-300">Actions</th>
+                <th className="px-4 py-3 text-left text-sm font-semibold text-gray-700 dark:text-gray-300 glass:text-glass-on-surface-variant">Date</th>
+                <th className="px-4 py-3 text-left text-sm font-semibold text-gray-700 dark:text-gray-300 glass:text-glass-on-surface-variant">Type</th>
+                <th className="px-4 py-3 text-left text-sm font-semibold text-gray-700 dark:text-gray-300 glass:text-glass-on-surface-variant">Category</th>
+                <th className="px-4 py-3 text-left text-sm font-semibold text-gray-700 dark:text-gray-300 glass:text-glass-on-surface-variant">Merchant</th>
+                <th className="px-4 py-3 text-left text-sm font-semibold text-gray-700 dark:text-gray-300 glass:text-glass-on-surface-variant">Paid with</th>
+                <th className="px-4 py-3 text-left text-sm font-semibold text-gray-700 dark:text-gray-300 glass:text-glass-on-surface-variant">Note</th>
+                <th className="px-4 py-3 text-right text-sm font-semibold text-gray-700 dark:text-gray-300 glass:text-glass-on-surface-variant">Amount</th>
+                <th className="px-4 py-3 text-center text-sm font-semibold text-gray-700 dark:text-gray-300 glass:text-glass-on-surface-variant">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
+            <tbody className="glass-table-body">
               {sorted.length === 0 ? (
                 <tr>
-                  <td colSpan="8" className="px-4 py-8 text-center text-gray-500 dark:text-gray-400">
+                  <td colSpan="8" className="px-4 py-8 text-center text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant">
                     No entries found
                   </td>
                 </tr>
@@ -400,68 +408,68 @@ const ExpenseList = () => {
                   const isSav = (e.type || 'EXPENSE') === 'SAVINGS';
                   return (
                     <tr key={e.id} className="hover:bg-gray-50 dark:hover:bg-gray-700 transition">
-                      <td className="px-4 py-3 text-sm text-gray-700 dark:text-gray-300">
+                      <td className="px-4 py-3 text-sm text-gray-700 dark:text-gray-300 glass:text-glass-on-surface tabular-nums">
                         {new Date(e.date).toLocaleDateString()}
                       </td>
                       <td className="px-4 py-3 text-sm">
                         {isSav ? (
-                          <span className="px-2 py-1 rounded text-xs font-medium bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300">
+                          <span className="px-2 py-1 rounded text-xs font-medium bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300 glass:bg-emerald-400/20 glass:text-emerald-200 glass:border glass:border-emerald-300/30 glass:rounded-full">
                             🏦 Savings
                           </span>
                         ) : (
-                          <span className="px-2 py-1 rounded text-xs font-medium bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-300">
+                          <span className="px-2 py-1 rounded text-xs font-medium bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-300 glass:bg-sky-400/20 glass:text-sky-200 glass:border glass:border-sky-300/30 glass:rounded-full">
                             💰 Expense
                           </span>
                         )}
                       </td>
-                      <td className="px-4 py-3 text-sm text-gray-700 dark:text-gray-300">
+                      <td className="px-4 py-3 text-sm text-gray-700 dark:text-gray-300 glass:text-glass-on-surface">
                         {e.category?.icon} {e.category?.name}
                       </td>
-                      <td className="px-4 py-3 text-sm text-gray-700 dark:text-gray-300">
+                      <td className="px-4 py-3 text-sm text-gray-700 dark:text-gray-300 glass:text-glass-on-surface">
                         {e.merchant ? (
                           <span className="inline-flex items-center gap-1">
                             <span className="text-gray-400">🏪</span>
                             <span>{e.merchant}</span>
                           </span>
                         ) : (
-                          <span className="text-gray-400">—</span>
+                          <span className="text-gray-400 glass:text-white/40">—</span>
                         )}
                       </td>
-                      <td className="px-4 py-3 text-sm text-gray-700 dark:text-gray-300">
+                      <td className="px-4 py-3 text-sm text-gray-700 dark:text-gray-300 glass:text-glass-on-surface">
                         {(() => {
                           const account = accounts.find((a) => a.id === e.accountId);
-                          if (!account) return <span className="text-gray-400">—</span>;
+                          if (!account) return <span className="text-gray-400 glass:text-white/40">—</span>;
                           return (
                             <span className="inline-flex flex-col">
                               <span className="inline-flex items-center gap-1">
-                                <span className="text-xs px-1.5 py-0.5 rounded bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200">
+                                <span className="text-xs px-1.5 py-0.5 rounded bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 glass:bg-white/10 glass:text-glass-on-surface glass:border glass:border-white/15">
                                   {account.type === 'CREDIT_CARD' ? 'Card' : 'Bank'}
                                 </span>
                                 <span>{account.name}</span>
                               </span>
                               {e.paymentChannel && (
-                                <span className="text-xs text-gray-500 dark:text-gray-400">{e.paymentChannel}</span>
+                                <span className="text-xs text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant">{e.paymentChannel}</span>
                               )}
                             </span>
                           );
                         })()}
                       </td>
-                      <td className="px-4 py-3 text-sm text-gray-700 dark:text-gray-300">{e.note || '-'}</td>
-                      <td className={`px-4 py-3 text-sm font-semibold text-right ${
-                        isSav ? 'text-green-600 dark:text-green-400' : 'text-gray-800 dark:text-white'
+                      <td className="px-4 py-3 text-sm text-gray-700 dark:text-gray-300 glass:text-glass-on-surface-variant">{e.note || '-'}</td>
+                      <td className={`px-4 py-3 text-sm font-semibold text-right tabular-nums ${
+                        isSav ? 'text-green-600 dark:text-green-400 glass:text-emerald-300' : 'text-gray-800 dark:text-white glass:text-white'
                       }`}>
                         {formatIndianCurrency(amount)}
                       </td>
                       <td className="px-4 py-3 text-center space-x-2">
                         <button
                           onClick={() => { setEditingExpense(e); setShowForm(true); }}
-                          className="text-blue-600 dark:text-blue-400 hover:underline text-sm"
+                          className="text-blue-600 dark:text-blue-400 glass:text-glass-secondary hover:underline text-sm"
                         >
                           Edit
                         </button>
                         <button
                           onClick={() => handleDelete(e.id)}
-                          className="text-red-600 dark:text-red-400 hover:underline text-sm"
+                          className="text-red-600 dark:text-red-400 glass:text-glass-error hover:underline text-sm"
                         >
                           Delete
                         </button>

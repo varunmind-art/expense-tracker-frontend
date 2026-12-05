@@ -1,3 +1,297 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer base {
+  html {
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+
+  html.glass {
+    background-color: #0b1326;
+    color: #dae2fd;
+    color-scheme: dark;
+  }
+
+  /* Native <option> popups do not inherit translucent rgba backgrounds cleanly */
+  html.glass select option,
+  html.glass select optgroup {
+    background-color: #131b2e;
+    color: #dae2fd;
+  }
+}
+
+@layer components {
+  /* Level 1: Ambient Canvas (fixed GPU layer; avoids background-attachment: fixed jank) */
+  .atmospheric-canvas {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    overflow: hidden;
+    background-color: #0b1326;
+    transition: background-image 300ms ease;
+  }
+
+  /* Reference Atmospheric Glass palette: Deep Blue (#1E3A8A), Vivid Purple (#7E22CE), Soft Pink (#DB2777) */
+  html.glass[data-glass-palette="aurora"] .atmospheric-canvas,
+  html.glass .atmospheric-canvas {
+    background-image:
+      radial-gradient(ellipse 68% 58% at 10% 14%, rgba(30, 58, 138, 0.85) 0%, transparent 62%),
+      radial-gradient(ellipse 60% 56% at 86% 18%, rgba(126, 34, 206, 0.58) 0%, transparent 60%),
+      radial-gradient(ellipse 56% 52% at 78% 86%, rgba(219, 39, 119, 0.36) 0%, transparent 58%),
+      radial-gradient(ellipse 50% 48% at 18% 88%, rgba(79, 70, 229, 0.34) 0%, transparent 58%),
+      linear-gradient(155deg, #0b1326 0%, #111834 52%, #0b1326 100%);
+  }
+
+  /* Calmer Fintech palette: Deep Navy (#0b1326), Royal Indigo (#1E3A8A), Slate Indigo (#312E81), Emerald/Teal (#0D9488) */
+  html.glass[data-glass-palette="fintech"] .atmospheric-canvas {
+    background-image:
+      radial-gradient(ellipse 66% 58% at 12% 16%, rgba(30, 58, 138, 0.82) 0%, transparent 62%),
+      radial-gradient(ellipse 58% 54% at 84% 16%, rgba(13, 148, 136, 0.42) 0%, transparent 58%),
+      radial-gradient(ellipse 58% 52% at 76% 86%, rgba(5, 150, 105, 0.30) 0%, transparent 58%),
+      radial-gradient(ellipse 54% 50% at 18% 86%, rgba(49, 46, 129, 0.48) 0%, transparent 60%),
+      linear-gradient(155deg, #060e20 0%, #0b1326 48%, #0c1b2a 100%);
+  }
+
+  /* Subtle tactile grain overlay per Atmospheric Glass Elevation spec */
+  .atmospheric-canvas::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    opacity: 0.035;
+    mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  /* Level 2: Standard Frosted Glass Card */
+  .glass-surface {
+    @apply bg-white dark:bg-gray-800 rounded-lg shadow transition-colors duration-200;
+  }
+
+  html.glass .glass-surface {
+    background: linear-gradient(145deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.06) 100%);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 1rem;
+    box-shadow:
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.24),
+      inset 1px 0 0 0 rgba(255, 255, 255, 0.12),
+      0 8px 32px 0 rgba(0, 0, 0, 0.22);
+  }
+
+  /* Level 2B: Higher-opacity tinted glass for dense tables / ledgers */
+  .glass-surface-dense {
+    @apply bg-white dark:bg-gray-800 rounded-lg shadow transition-colors duration-200;
+  }
+
+  html.glass .glass-surface-dense {
+    background: rgba(19, 27, 46, 0.74);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 1rem;
+    box-shadow:
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.18),
+      0 8px 32px 0 rgba(0, 0, 0, 0.28);
+  }
+
+  /* Level 3: Elevated Glass (Modals, Drawers, Dropdowns, Auth cards) */
+  .glass-surface-elevated {
+    @apply bg-white dark:bg-gray-800 rounded-lg shadow-xl transition-colors duration-200;
+  }
+
+  html.glass .glass-surface-elevated {
+    background: linear-gradient(145deg, rgba(34, 42, 61, 0.66) 0%, rgba(15, 23, 44, 0.76) 100%);
+    backdrop-filter: blur(40px);
+    -webkit-backdrop-filter: blur(40px);
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    border-radius: 1.5rem;
+    box-shadow:
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.30),
+      inset 1px 0 0 0 rgba(255, 255, 255, 0.14),
+      0 16px 48px 0 rgba(0, 0, 0, 0.42);
+  }
+
+  /* Modal & Drawer Backdrop Scrim */
+  .glass-scrim {
+    @apply bg-black/50;
+  }
+
+  html.glass .glass-scrim {
+    background: rgba(6, 14, 32, 0.56);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+  }
+
+  /* Level 3: Elevated Frosted Slide-Over Drawer */
+  .glass-drawer {
+    @apply bg-white dark:bg-gray-800 shadow-xl transition-colors duration-200;
+  }
+
+  html.glass .glass-drawer {
+    background: linear-gradient(160deg, rgba(28, 37, 60, 0.68) 0%, rgba(13, 21, 41, 0.78) 100%);
+    backdrop-filter: blur(40px);
+    -webkit-backdrop-filter: blur(40px);
+    border-left: 1px solid rgba(255, 255, 255, 0.24);
+    box-shadow:
+      inset 1px 0 0 0 rgba(255, 255, 255, 0.24),
+      -16px 0 48px 0 rgba(0, 0, 0, 0.45);
+  }
+
+  .glass-drawer-header {
+    @apply bg-white dark:bg-gray-800 border-b dark:border-gray-700;
+  }
+
+  html.glass .glass-drawer-header {
+    background: rgba(15, 23, 44, 0.62);
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+  }
+
+  /* Nested translucent card inside modals/drawers (no extra backdrop-filter for smooth scrolling) */
+  .glass-subcard {
+    @apply bg-gray-50 dark:bg-gray-700 rounded-lg;
+  }
+
+  html.glass .glass-subcard {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 0.875rem;
+  }
+
+  /* Dense table header & row styling (zero per-row backdrop-filter for 60fps scrolling) */
+  .glass-table-head {
+    @apply bg-gray-50 dark:bg-gray-700;
+  }
+
+  html.glass .glass-table-head {
+    background: rgba(255, 255, 255, 0.06);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+  }
+
+  .glass-table-body {
+    @apply divide-y divide-gray-200 dark:divide-gray-700;
+  }
+
+  html.glass .glass-table-body > tr {
+    border-color: rgba(255, 255, 255, 0.08);
+  }
+
+  html.glass .glass-table-body > tr:hover {
+    background: rgba(255, 255, 255, 0.06);
+  }
+
+  /* Frosted segmented tab container */
+  .glass-tabs {
+    @apply bg-gray-100 dark:bg-gray-800 rounded-lg p-1;
+  }
+
+  html.glass .glass-tabs {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 0.875rem;
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+  }
+
+  /* Frosted top navigation bar */
+  .glass-navbar {
+    @apply bg-white dark:bg-gray-800 shadow-md sticky top-0 z-50 transition-colors duration-200;
+  }
+
+  html.glass .glass-navbar {
+    background: rgba(11, 19, 38, 0.62);
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+    box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.22);
+  }
+
+  .glass-mobile-menu {
+    @apply border-t dark:border-gray-700 bg-white dark:bg-gray-800;
+  }
+
+  html.glass .glass-mobile-menu {
+    background: rgba(15, 23, 44, 0.84);
+    backdrop-filter: blur(28px);
+    -webkit-backdrop-filter: blur(28px);
+    border-top: 1px solid rgba(255, 255, 255, 0.16);
+  }
+
+  /* Frosted inputs & selects */
+  .glass-input {
+    @apply border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition;
+  }
+
+  html.glass .glass-input {
+    background: rgba(255, 255, 255, 0.09);
+    border: 1px solid rgba(255, 255, 255, 0.20);
+    border-radius: 0.875rem;
+    color: #ffffff;
+  }
+
+  html.glass .glass-input::placeholder {
+    color: rgba(218, 226, 253, 0.55);
+  }
+
+  html.glass .glass-input:focus {
+    background: rgba(255, 255, 255, 0.14);
+    border-color: rgba(255, 255, 255, 0.45);
+    box-shadow: 0 0 0 2px rgba(173, 201, 235, 0.35);
+  }
+
+  /* Primary Action Button: solid crisp white in Glass mode per Atmospheric Glass spec */
+  .glass-btn-primary {
+    @apply bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg transition;
+  }
+
+  html.glass .glass-btn-primary {
+    background-color: #ffffff;
+    color: #2f3131;
+    border-radius: 0.875rem;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+  }
+
+  html.glass .glass-btn-primary:hover {
+    background-color: #e2e2e2;
+  }
+
+  /* Secondary / Ghost Button */
+  .glass-btn-ghost {
+    @apply border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition;
+  }
+
+  html.glass .glass-btn-ghost {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 0.875rem;
+    color: #ffffff;
+  }
+
+  html.glass .glass-btn-ghost:hover {
+    background: rgba(255, 255, 255, 0.14);
+  }
+
+  /* Subtle text shadow for small/display labels over bright mesh areas */
+  html.glass .glass-text-shadow {
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+  }
+}
+
+/* Accessibility: honor OS Reduced Transparency preference */
+@media (prefers-reduced-transparency: reduce) {
+  html.glass .glass-surface,
+  html.glass .glass-surface-dense,
+  html.glass .glass-surface-elevated,
+  html.glass .glass-drawer,
+  html.glass .glass-drawer-header,
+  html.glass .glass-mobile-menu,
+  html.glass .glass-navbar {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: #171f33;
+  }
+}

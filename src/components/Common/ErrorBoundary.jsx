@@ -20,26 +20,26 @@ class ErrorBoundary extends Component {
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900 p-6">
-          <div className="max-w-md w-full bg-white dark:bg-gray-800 rounded-lg shadow p-6 text-center space-y-4">
-            <h1 className="text-xl font-bold text-gray-800 dark:text-white">
+        <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900 glass:bg-glass-surface p-6">
+          <div className="max-w-md w-full glass-surface-elevated p-6 text-center space-y-4">
+            <h1 className="text-xl font-bold text-gray-800 dark:text-white glass:text-white">
               Something went wrong
             </h1>
-            <p className="text-sm text-gray-600 dark:text-gray-300">
+            <p className="text-sm text-gray-600 dark:text-gray-300 glass:text-glass-on-surface-variant">
               {this.state.message}
             </p>
             <div className="flex justify-center gap-3">
               <button
                 type="button"
                 onClick={() => window.location.assign('/')}
-                className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium transition"
+                className="px-4 py-2 text-sm glass-btn-primary"
               >
                 Go to Dashboard
               </button>
               <button
                 type="button"
                 onClick={() => window.location.reload()}
-                className="px-4 py-2 rounded-lg bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-800 dark:text-gray-200 text-sm font-medium transition"
+                className="px-4 py-2 text-sm font-medium glass-btn-ghost"
               >
                 Reload
               </button>

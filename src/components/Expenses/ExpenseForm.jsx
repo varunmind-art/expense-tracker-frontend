@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import api from '../../api/client';
 import toast from 'react-hot-toast';
@@ -127,22 +128,22 @@ const ExpenseFormBody = ({ onClose, onSubmit, initialData, categories, accounts 
   const merchantNotInList =
     formData.merchant && !managedMerchants.some((m) => m.name === formData.merchant);
 
-  return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4 overflow-y-auto">
-      <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-md w-full p-6 my-8">
-        <h2 className="text-2xl font-bold text-gray-800 dark:text-white mb-4">
+  const modal = (
+    <div className="fixed inset-0 glass-scrim flex items-center justify-center z-50 p-4 overflow-y-auto">
+      <div className="glass-surface-elevated max-w-md w-full p-6 my-8">
+        <h2 className="text-2xl font-bold text-gray-800 dark:text-white glass:text-white mb-4">
           {initialData ? 'Edit Entry' : isSavings ? 'Add Savings' : 'Add Expense'}
         </h2>
 
         {/* Type Toggle */}
-        <div className="flex rounded-lg overflow-hidden border dark:border-gray-600 mb-2">
+        <div className="flex rounded-lg glass:rounded-xl overflow-hidden border dark:border-gray-600 glass:border-white/20 mb-2">
           <button
             type="button"
             onClick={() => setFormData((p) => ({ ...p, type: 'EXPENSE' }))}
             className={`flex-1 py-2 text-sm font-medium transition ${
               !isSavings
-                ? 'bg-blue-600 text-white'
-                : 'bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-600'
+                ? 'bg-blue-600 text-white glass:bg-white glass:text-[#2f3131]'
+                : 'bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-600 glass:bg-white/5 glass:text-white/80 glass:hover:bg-white/10'
             }`}
           >
             💰 Expense
@@ -152,8 +153,8 @@ const ExpenseFormBody = ({ onClose, onSubmit, initialData, categories, accounts 
             onClick={() => setFormData((p) => ({ ...p, type: 'SAVINGS' }))}
             className={`flex-1 py-2 text-sm font-medium transition ${
               isSavings
-                ? 'bg-green-600 text-white'
-                : 'bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-600'
+                ? 'bg-green-600 text-white glass:bg-emerald-400/90 glass:text-[#06281c]'
+                : 'bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-600 glass:bg-white/5 glass:text-white/80 glass:hover:bg-white/10'
             }`}
           >
             🏦 Savings
@@ -161,19 +162,19 @@ const ExpenseFormBody = ({ onClose, onSubmit, initialData, categories, accounts 
         </div>
 
         {selectedCategory && (
-          <p className="text-xs text-gray-500 dark:text-gray-400 mb-3">
+          <p className="text-xs text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant mb-3">
             Category type:{' '}
-            <span className={categoryType === 'SAVINGS' ? 'text-green-600 dark:text-green-400 font-medium' : 'text-blue-600 dark:text-blue-400 font-medium'}>
+            <span className={categoryType === 'SAVINGS' ? 'text-green-600 dark:text-green-400 glass:text-emerald-300 font-medium' : 'text-blue-600 dark:text-blue-400 glass:text-glass-secondary font-medium'}>
               {categoryType === 'SAVINGS' ? '🏦 Savings' : '💰 Expense'}
             </span>
-            {typeOverridden && <span className="ml-2 text-amber-600 dark:text-amber-400">(overridden)</span>}
+            {typeOverridden && <span className="ml-2 text-amber-600 dark:text-amber-400 glass:text-amber-300">(overridden)</span>}
           </p>
         )}
 
         <form onSubmit={handleSubmit}>
           <div className="mb-4">
-            <label className="block text-gray-700 dark:text-gray-300 mb-2">
-              Amount (₹) {isSavings && <span className="text-green-600 text-xs">(savings)</span>}
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 glass:text-glass-on-surface mb-2">
+              Amount (₹) {isSavings && <span className="text-green-600 glass:text-emerald-300 text-xs">(savings)</span>}
             </label>
             <input
               type="number"
@@ -182,30 +183,30 @@ const ExpenseFormBody = ({ onClose, onSubmit, initialData, categories, accounts 
               onChange={handleChange}
               step="0.01"
               min="0"
-              className="w-full px-4 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full px-4 py-2 glass-input tabular-nums"
               required
             />
           </div>
 
           <div className="mb-4">
-            <label className="block text-gray-700 dark:text-gray-300 mb-2">Date</label>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 glass:text-glass-on-surface mb-2">Date</label>
             <input
               type="date"
               name="date"
               value={formData.date}
               onChange={handleChange}
-              className="w-full px-4 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full px-4 py-2 glass-input"
               required
             />
           </div>
 
           <div className="mb-4">
-            <label className="block text-gray-700 dark:text-gray-300 mb-2">Category</label>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 glass:text-glass-on-surface mb-2">Category</label>
             <select
               name="categoryId"
               value={formData.categoryId}
               onChange={handleCategoryChange}
-              className="w-full px-4 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full px-4 py-2 glass-input"
               required
             >
               <optgroup label="💰 Expense Categories">
@@ -223,8 +224,8 @@ const ExpenseFormBody = ({ onClose, onSubmit, initialData, categories, accounts 
 
           {/* ⭐ Merchant: managed dropdown + inline add-new */}
           <div className="mb-4">
-            <label className="block text-gray-700 dark:text-gray-300 mb-2">
-              Merchant / Shop / Website <span className="text-xs text-gray-500">(optional)</span>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 glass:text-glass-on-surface mb-2">
+              Merchant / Shop / Website <span className="text-xs text-gray-500 glass:text-glass-on-surface-variant">(optional)</span>
             </label>
 
             {!isAddingNew ? (
@@ -232,7 +233,7 @@ const ExpenseFormBody = ({ onClose, onSubmit, initialData, categories, accounts 
                 <select
                   value={formData.merchant}
                   onChange={handleMerchantSelect}
-                  className="w-full px-4 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full px-4 py-2 glass-input"
                 >
                   <option value="">— No merchant —</option>
                   {managedMerchants.filter((m) => m.isActive).map((m) => (
@@ -258,20 +259,20 @@ const ExpenseFormBody = ({ onClose, onSubmit, initialData, categories, accounts 
                       handleConfirmNewMerchant();
                     }
                   }}
-                  className="flex-1 px-4 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="flex-1 px-4 py-2 glass-input"
                   autoFocus
                 />
                 <button
                   type="button"
                   onClick={handleConfirmNewMerchant}
-                  className="px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition text-sm"
+                  className="px-3 py-2 glass-btn-primary text-sm"
                 >
                   Use
                 </button>
                 <button
                   type="button"
                   onClick={() => { setIsAddingNew(false); setNewMerchantName(''); }}
-                  className="px-3 py-2 border rounded-lg text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 transition text-sm"
+                  className="px-3 py-2 glass-btn-ghost text-sm"
                 >
                   Cancel
                 </button>
@@ -279,12 +280,12 @@ const ExpenseFormBody = ({ onClose, onSubmit, initialData, categories, accounts 
             )}
 
             {managedMerchants.length > 0 && !isAddingNew && (
-              <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+              <p className="text-xs text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant mt-1">
                 {managedMerchants.filter((m) => m.isActive).length} saved merchant{managedMerchants.length === 1 ? '' : 's'} ·{' '}
                 <Link
                   to="/merchants"
                   onClick={onClose}
-                  className="text-blue-600 dark:text-blue-400 hover:underline"
+                  className="text-blue-600 dark:text-blue-400 glass:text-glass-secondary hover:underline"
                 >
                   Manage
                 </Link>
@@ -293,27 +294,27 @@ const ExpenseFormBody = ({ onClose, onSubmit, initialData, categories, accounts 
           </div>
 
           <div className="mb-4">
-            <label className="block text-gray-700 dark:text-gray-300 mb-2">Note (optional)</label>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 glass:text-glass-on-surface mb-2">Note (optional)</label>
             <input
               type="text"
               name="note"
               value={formData.note}
               onChange={handleChange}
               placeholder={isSavings ? 'SIP, Emergency fund, etc.' : 'Lunch, Uber, etc.'}
-              className="w-full px-4 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full px-4 py-2 glass-input"
             />
           </div>
 
           <div className="mb-4">
-            <label className="block text-gray-700 dark:text-gray-300 mb-2">
-              Payment Mode {initialData ? '' : <span className="text-red-500">*</span>}
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 glass:text-glass-on-surface mb-2">
+              Payment Mode {initialData ? '' : <span className="text-red-500 glass:text-glass-error">*</span>}
             </label>
             <select
               name="paymentChannel"
               value={formData.paymentChannel}
               onChange={handleChange}
               required={!initialData}
-              className="w-full px-4 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full px-4 py-2 glass-input"
             >
               <option value="">{initialData ? 'Unspecified' : 'Choose a payment mode'}</option>
               <option value="UPI">UPI</option>
@@ -328,12 +329,12 @@ const ExpenseFormBody = ({ onClose, onSubmit, initialData, categories, accounts 
 
           {accounts.length > 0 && (
             <div className="mb-4">
-              <label className="block text-gray-700 dark:text-gray-300 mb-2">Paid from (optional)</label>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 glass:text-glass-on-surface mb-2">Paid from (optional)</label>
               <select
                 name="accountId"
                 value={formData.accountId}
                 onChange={handleChange}
-                className="w-full px-4 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full px-4 py-2 glass-input"
               >
                 <option value="">Not specified</option>
                 {accounts.map((account) => (
@@ -345,19 +346,21 @@ const ExpenseFormBody = ({ onClose, onSubmit, initialData, categories, accounts 
             </div>
           )}
 
-          <div className="flex justify-end space-x-3">
+          <div className="flex justify-end space-x-3 pt-1">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 border rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition"
+              className="px-4 py-2 glass-btn-ghost text-sm font-medium"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isLoading}
-              className={`px-4 py-2 text-white rounded-lg transition disabled:opacity-50 ${
-                isSavings ? 'bg-green-600 hover:bg-green-700' : 'bg-blue-600 hover:bg-blue-700'
+              className={`px-5 py-2 text-sm font-semibold rounded-lg transition disabled:opacity-50 ${
+                isSavings
+                  ? 'bg-green-600 hover:bg-green-700 text-white glass:bg-emerald-400 glass:text-[#06281c] glass:hover:bg-emerald-300 glass:rounded-[0.875rem]'
+                  : 'glass-btn-primary'
               }`}
             >
               {isLoading ? 'Saving...' : 'Save'}
@@ -367,6 +370,8 @@ const ExpenseFormBody = ({ onClose, onSubmit, initialData, categories, accounts 
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modal, document.body) : modal;
 };
 
 const ExpenseForm = (props) => {

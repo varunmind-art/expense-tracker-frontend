@@ -6,10 +6,32 @@ import { formatIndianCurrency } from '../../utils/helpers';
 import MerchantTransactionsDrawer from './MerchantTransactionsDrawer';
 
 const TrendBadge = ({ trend }) => {
-  if (trend === 'up') return <span className="px-2 py-0.5 rounded text-xs font-medium bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-300">▲ Up</span>;
-  if (trend === 'down') return <span className="px-2 py-0.5 rounded text-xs font-medium bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300">▼ Down</span>;
-  if (trend === 'new') return <span className="px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-300">★ New</span>;
-  return <span className="px-2 py-0.5 rounded text-xs font-medium bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300">— Flat</span>;
+  if (trend === 'up') {
+    return (
+      <span className="px-2 py-0.5 rounded glass:rounded-full text-xs font-medium bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-300 glass:bg-rose-500/20 glass:text-rose-200 glass:border glass:border-rose-400/30">
+        ▲ Up
+      </span>
+    );
+  }
+  if (trend === 'down') {
+    return (
+      <span className="px-2 py-0.5 rounded glass:rounded-full text-xs font-medium bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300 glass:bg-emerald-400/20 glass:text-emerald-200 glass:border glass:border-emerald-300/30">
+        ▼ Down
+      </span>
+    );
+  }
+  if (trend === 'new') {
+    return (
+      <span className="px-2 py-0.5 rounded glass:rounded-full text-xs font-medium bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-300 glass:bg-sky-400/20 glass:text-sky-200 glass:border glass:border-sky-300/30">
+        ★ New
+      </span>
+    );
+  }
+  return (
+    <span className="px-2 py-0.5 rounded glass:rounded-full text-xs font-medium bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300 glass:bg-white/10 glass:text-glass-on-surface-variant glass:border glass:border-white/15">
+      — Flat
+    </span>
+  );
 };
 
 // ⭐ Manage panel with alias support
@@ -143,20 +165,20 @@ const ManageMerchantsPanel = () => {
   };
 
   return (
-    <div className="bg-white dark:bg-gray-800 p-4 rounded-lg shadow mb-6">
+    <div className="glass-surface p-4 glass:p-5 mb-6">
       <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
         <div>
-          <h3 className="text-lg font-semibold text-gray-800 dark:text-white">
+          <h3 className="text-lg font-semibold text-gray-800 dark:text-white glass:text-white">
             Manage Regular Merchants
           </h3>
-          <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+          <p className="text-xs text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant mt-0.5">
             These appear as a dropdown when you add or edit an expense. Aliases group variants under one name.
           </p>
         </div>
         <button
           onClick={handleImportExisting}
           disabled={importing}
-          className="text-xs px-3 py-1.5 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 rounded hover:bg-gray-200 dark:hover:bg-gray-600 transition disabled:opacity-50"
+          className="text-xs px-3 py-1.5 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 rounded hover:bg-gray-200 dark:hover:bg-gray-600 glass-btn-ghost disabled:opacity-50"
         >
           {importing ? 'Importing…' : '⬇ Import from existing expenses'}
         </button>
@@ -169,12 +191,12 @@ const ManageMerchantsPanel = () => {
           placeholder="Add a new merchant…"
           value={newName}
           onChange={(e) => setNewName(e.target.value)}
-          className="flex-1 min-w-[200px] px-3 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white text-sm"
+          className="flex-1 min-w-[200px] px-3 py-2 glass-input text-sm"
         />
         <button
           type="submit"
           disabled={submitting || !newName.trim()}
-          className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition text-sm disabled:opacity-50"
+          className="px-4 py-2 glass-btn-primary text-sm disabled:opacity-50"
         >
           {submitting ? '…' : '+ Add'}
         </button>
@@ -182,9 +204,9 @@ const ManageMerchantsPanel = () => {
 
       {/* List */}
       {loading ? (
-        <div className="text-center py-4 text-gray-500 text-sm">Loading…</div>
+        <div className="text-center py-4 text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant text-sm">Loading…</div>
       ) : merchants.length === 0 ? (
-        <p className="text-sm text-gray-500 dark:text-gray-400 text-center py-4">
+        <p className="text-sm text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant text-center py-4">
           No merchants yet. Add one above or import from existing expenses.
         </p>
       ) : (
@@ -192,10 +214,10 @@ const ManageMerchantsPanel = () => {
           {merchants.map((m) => (
             <div
               key={m.id}
-              className={`border rounded-lg p-3 ${
+              className={`border rounded-lg glass:rounded-xl p-3 ${
                 m.isActive
-                  ? 'border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-700'
-                  : 'border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 opacity-70'
+                  ? 'border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-700 glass:bg-white/[0.07] glass:border-white/15'
+                  : 'border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 glass:bg-white/[0.03] glass:border-white/10 opacity-70'
               }`}
             >
               {/* Top row: name + actions */}
@@ -210,28 +232,28 @@ const ManageMerchantsPanel = () => {
                         if (e.key === 'Enter') handleSaveEdit(m.id);
                         if (e.key === 'Escape') setEditingId(null);
                       }}
-                      className="bg-transparent border-b border-blue-500 outline-none text-sm w-40 text-gray-800 dark:text-white"
+                      className="bg-transparent border-b border-blue-500 glass:border-white outline-none text-sm w-40 text-gray-800 dark:text-white glass:text-white"
                       autoFocus
                     />
-                    <button onClick={() => handleSaveEdit(m.id)} className="text-green-600 hover:text-green-700 text-xs font-medium">Save</button>
-                    <button onClick={() => setEditingId(null)} className="text-gray-400 hover:text-gray-600 text-xs">✕</button>
+                    <button onClick={() => handleSaveEdit(m.id)} className="text-green-600 glass:text-emerald-300 hover:text-green-700 text-xs font-medium">Save</button>
+                    <button onClick={() => setEditingId(null)} className="text-gray-400 hover:text-gray-600 glass:hover:text-white text-xs">✕</button>
                   </>
                 ) : (
                   <>
-                    <span className={`text-sm font-medium ${m.isActive ? 'text-gray-800 dark:text-white' : 'text-gray-400 dark:text-gray-500 line-through'}`}>
+                    <span className={`text-sm font-medium ${m.isActive ? 'text-gray-800 dark:text-white glass:text-white' : 'text-gray-400 dark:text-gray-500 glass:text-white/45 line-through'}`}>
                       🏪 {m.name}
                     </span>
-                    <button onClick={() => { setEditingId(m.id); setEditName(m.name); }} className="text-blue-500 hover:text-blue-700 text-xs" title="Rename">✎</button>
-                    <button onClick={() => handleToggleActive(m)} className="text-amber-500 hover:text-amber-700 text-xs" title={m.isActive ? 'Deactivate' : 'Activate'}>
+                    <button onClick={() => { setEditingId(m.id); setEditName(m.name); }} className="text-blue-500 glass:text-glass-secondary hover:text-blue-700 text-xs" title="Rename">✎</button>
+                    <button onClick={() => handleToggleActive(m)} className="text-amber-500 glass:text-amber-300 hover:text-amber-700 text-xs" title={m.isActive ? 'Deactivate' : 'Activate'}>
                       {m.isActive ? '◐' : '○'}
                     </button>
-                    <button onClick={() => handleDelete(m)} className="text-red-500 hover:text-red-700 text-xs" title="Remove">✕</button>
+                    <button onClick={() => handleDelete(m)} className="text-red-500 glass:text-glass-error hover:text-red-700 text-xs" title="Remove">✕</button>
                     <button
                       onClick={() => {
                         setAliasInputId(aliasInputId === m.id ? null : m.id);
                         setAliasInput('');
                       }}
-                      className="ml-2 text-xs px-2 py-0.5 rounded bg-purple-100 dark:bg-purple-900 text-purple-700 dark:text-purple-200 hover:bg-purple-200 dark:hover:bg-purple-800 transition"
+                      className="ml-2 text-xs px-2 py-0.5 rounded bg-purple-100 dark:bg-purple-900 text-purple-700 dark:text-purple-200 hover:bg-purple-200 dark:hover:bg-purple-800 glass:bg-white/10 glass:text-glass-on-surface glass:border glass:border-white/20 glass:hover:bg-white/20 glass:rounded-full transition"
                     >
                       + alias
                     </button>
@@ -245,12 +267,12 @@ const ManageMerchantsPanel = () => {
                   {m.aliases.map((a) => (
                     <span
                       key={a}
-                      className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-gray-100 dark:bg-gray-600 text-gray-700 dark:text-gray-200"
+                      className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-gray-100 dark:bg-gray-600 text-gray-700 dark:text-gray-200 glass:bg-white/10 glass:text-glass-on-surface glass:border glass:border-white/15"
                     >
                       {a}
                       <button
                         onClick={() => handleRemoveAlias(m.id, a)}
-                        className="text-gray-400 hover:text-red-500 text-xs"
+                        className="text-gray-400 hover:text-red-500 glass:hover:text-rose-300 text-xs"
                         title="Remove alias"
                       >
                         ✕
@@ -272,11 +294,11 @@ const ManageMerchantsPanel = () => {
                       if (e.key === 'Escape') setAliasInputId(null);
                     }}
                     placeholder="e.g., AMZN, amazon.in"
-                    className="flex-1 px-2 py-1 border rounded text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                    className="flex-1 px-2.5 py-1 text-sm glass-input"
                     autoFocus
                   />
-                  <button onClick={() => handleAddAlias(m.id)} className="px-3 py-1 bg-purple-600 hover:bg-purple-700 text-white rounded text-xs">Add</button>
-                  <button onClick={() => setAliasInputId(null)} className="px-3 py-1 border rounded text-xs text-gray-600 dark:text-gray-400">Cancel</button>
+                  <button onClick={() => handleAddAlias(m.id)} className="px-3 py-1 bg-purple-600 hover:bg-purple-700 text-white rounded text-xs glass-btn-primary">Add</button>
+                  <button onClick={() => setAliasInputId(null)} className="px-3 py-1 glass-btn-ghost text-xs">Cancel</button>
                 </div>
               )}
             </div>
@@ -328,8 +350,10 @@ const MerchantInsights = () => {
     <div>
       <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
         <div>
-          <h1 className="text-3xl font-bold text-gray-800 dark:text-white">Merchant Insights</h1>
-          <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
+          <h1 className="text-3xl font-bold text-gray-800 dark:text-white glass:text-white glass:tracking-tight glass-text-shadow">
+            Merchant Insights
+          </h1>
+          <p className="text-sm text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant mt-1">
             See where your money actually goes — by shop, brand, or website. Click any row for detail.
           </p>
         </div>
@@ -337,41 +361,51 @@ const MerchantInsights = () => {
           type="month"
           value={monthFilter}
           onChange={(e) => setMonthFilter(e.target.value)}
-          className="px-3 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+          className="px-3 py-2 text-sm glass-input"
         />
       </div>
 
       <ManageMerchantsPanel />
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
-        <div className="bg-white dark:bg-gray-800 p-4 rounded-lg shadow">
-          <p className="text-sm text-gray-500 dark:text-gray-400">Merchants Active</p>
-          <p className="text-2xl font-bold text-gray-800 dark:text-white">{filtered.length}</p>
+        <div className="glass-surface p-4 glass:p-5">
+          <p className="text-sm text-gray-500 dark:text-gray-400 glass:text-xs glass:uppercase glass:tracking-wider glass:font-semibold glass:text-glass-on-surface-variant">
+            Merchants Active
+          </p>
+          <p className="text-2xl font-bold text-gray-800 dark:text-white glass:text-white tabular-nums mt-0.5">
+            {filtered.length}
+          </p>
         </div>
-        <div className="bg-white dark:bg-gray-800 p-4 rounded-lg shadow">
-          <p className="text-sm text-gray-500 dark:text-gray-400">Total Spent</p>
-          <p className="text-2xl font-bold text-gray-800 dark:text-white">{formatIndianCurrency(totalMonth)}</p>
+        <div className="glass-surface p-4 glass:p-5">
+          <p className="text-sm text-gray-500 dark:text-gray-400 glass:text-xs glass:uppercase glass:tracking-wider glass:font-semibold glass:text-glass-on-surface-variant">
+            Total Spent
+          </p>
+          <p className="text-2xl font-bold text-gray-800 dark:text-white glass:text-white tabular-nums mt-0.5">
+            {formatIndianCurrency(totalMonth)}
+          </p>
         </div>
-        <div className="bg-white dark:bg-gray-800 p-4 rounded-lg shadow">
-          <p className="text-sm text-gray-500 dark:text-gray-400">Avg Per Merchant</p>
-          <p className="text-2xl font-bold text-gray-800 dark:text-white">
+        <div className="glass-surface p-4 glass:p-5">
+          <p className="text-sm text-gray-500 dark:text-gray-400 glass:text-xs glass:uppercase glass:tracking-wider glass:font-semibold glass:text-glass-on-surface-variant">
+            Avg Per Merchant
+          </p>
+          <p className="text-2xl font-bold text-gray-800 dark:text-white glass:text-white tabular-nums mt-0.5">
             {formatIndianCurrency(filtered.length > 0 ? totalMonth / filtered.length : 0)}
           </p>
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-4 mb-4 bg-white dark:bg-gray-800 p-4 rounded-lg shadow">
+      <div className="flex flex-wrap gap-4 mb-4 glass-surface p-4">
         <input
           type="text"
           placeholder="Search merchant..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="px-3 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white flex-1 min-w-[200px]"
+          className="px-3 py-2 text-sm glass-input flex-1 min-w-[200px]"
         />
         <select
           value={sortBy}
           onChange={(e) => setSortBy(e.target.value)}
-          className="px-3 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+          className="px-3 py-2 text-sm glass-input"
         >
           <option value="monthSpent">Sort by This Month</option>
           <option value="allTimeSpent">Sort by All Time</option>
@@ -381,30 +415,30 @@ const MerchantInsights = () => {
       </div>
 
       {loading ? (
-        <div className="text-center py-10 text-gray-500">Loading...</div>
+        <div className="text-center py-10 text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant">Loading...</div>
       ) : filtered.length === 0 ? (
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-10 text-center">
-          <p className="text-gray-500 dark:text-gray-400 mb-2">No merchant data for this month.</p>
-          <p className="text-sm text-gray-400 dark:text-gray-500">Add a merchant name to your expenses to see insights here.</p>
+        <div className="glass-surface p-10 text-center">
+          <p className="text-gray-500 dark:text-gray-400 glass:text-glass-on-surface mb-2">No merchant data for this month.</p>
+          <p className="text-sm text-gray-400 dark:text-gray-500 glass:text-glass-on-surface-variant">Add a merchant name to your expenses to see insights here.</p>
         </div>
       ) : (
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden">
+        <div className="glass-surface-dense overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full">
-              <thead className="bg-gray-50 dark:bg-gray-700">
+              <thead className="glass-table-head">
                 <tr>
-                  <th className="px-4 py-3 text-left text-sm font-semibold text-gray-700 dark:text-gray-300">#</th>
-                  <th className="px-4 py-3 text-left text-sm font-semibold text-gray-700 dark:text-gray-300">Merchant</th>
-                  <th className="px-4 py-3 text-left text-sm font-semibold text-gray-700 dark:text-gray-300">Primary Category</th>
-                  <th className="px-4 py-3 text-right text-sm font-semibold text-gray-700 dark:text-gray-300">This Month</th>
-                  <th className="px-4 py-3 text-center text-sm font-semibold text-gray-700 dark:text-gray-300">Visits</th>
-                  <th className="px-4 py-3 text-right text-sm font-semibold text-gray-700 dark:text-gray-300">Avg</th>
-                  <th className="px-4 py-3 text-right text-sm font-semibold text-gray-700 dark:text-gray-300">All Time</th>
-                  <th className="px-4 py-3 text-center text-sm font-semibold text-gray-700 dark:text-gray-300">Trend</th>
-                  <th className="px-4 py-3 text-center text-sm font-semibold text-gray-700 dark:text-gray-300">Actions</th>
+                  <th className="px-4 py-3 text-left text-sm font-semibold text-gray-700 dark:text-gray-300 glass:text-glass-on-surface-variant">#</th>
+                  <th className="px-4 py-3 text-left text-sm font-semibold text-gray-700 dark:text-gray-300 glass:text-glass-on-surface-variant">Merchant</th>
+                  <th className="px-4 py-3 text-left text-sm font-semibold text-gray-700 dark:text-gray-300 glass:text-glass-on-surface-variant">Primary Category</th>
+                  <th className="px-4 py-3 text-right text-sm font-semibold text-gray-700 dark:text-gray-300 glass:text-glass-on-surface-variant">This Month</th>
+                  <th className="px-4 py-3 text-center text-sm font-semibold text-gray-700 dark:text-gray-300 glass:text-glass-on-surface-variant">Visits</th>
+                  <th className="px-4 py-3 text-right text-sm font-semibold text-gray-700 dark:text-gray-300 glass:text-glass-on-surface-variant">Avg</th>
+                  <th className="px-4 py-3 text-right text-sm font-semibold text-gray-700 dark:text-gray-300 glass:text-glass-on-surface-variant">All Time</th>
+                  <th className="px-4 py-3 text-center text-sm font-semibold text-gray-700 dark:text-gray-300 glass:text-glass-on-surface-variant">Trend</th>
+                  <th className="px-4 py-3 text-center text-sm font-semibold text-gray-700 dark:text-gray-300 glass:text-glass-on-surface-variant">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
+              <tbody className="glass-table-body">
                 {filtered.map((m, idx) => (
                   <tr
                     key={m.name}
@@ -412,26 +446,26 @@ const MerchantInsights = () => {
                     className="hover:bg-gray-50 dark:hover:bg-gray-700 transition cursor-pointer"
                     title="Click for recent transactions"
                   >
-                    <td className="px-4 py-3 text-sm text-gray-500 dark:text-gray-400">{idx + 1}</td>
-                    <td className="px-4 py-3 text-sm font-medium text-gray-800 dark:text-white">
+                    <td className="px-4 py-3 text-sm text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant tabular-nums">{idx + 1}</td>
+                    <td className="px-4 py-3 text-sm font-medium text-gray-800 dark:text-white glass:text-white">
                       <span className="inline-flex items-center gap-1">
                         <span className="text-gray-400">🏪</span>
                         {m.name}
                       </span>
                     </td>
-                    <td className="px-4 py-3 text-sm text-gray-700 dark:text-gray-300">
-                      {m.primaryCategory ? <>{m.primaryCategory.icon} {m.primaryCategory.name}</> : <span className="text-gray-400">—</span>}
+                    <td className="px-4 py-3 text-sm text-gray-700 dark:text-gray-300 glass:text-glass-on-surface">
+                      {m.primaryCategory ? <>{m.primaryCategory.icon} {m.primaryCategory.name}</> : <span className="text-gray-400 glass:text-white/40">—</span>}
                     </td>
-                    <td className="px-4 py-3 text-sm font-semibold text-right text-gray-800 dark:text-white">
+                    <td className="px-4 py-3 text-sm font-semibold text-right text-gray-800 dark:text-white glass:text-white tabular-nums">
                       {formatIndianCurrency(m.monthSpent)}
                     </td>
-                    <td className="px-4 py-3 text-sm text-center text-gray-700 dark:text-gray-300">
+                    <td className="px-4 py-3 text-sm text-center text-gray-700 dark:text-gray-300 glass:text-glass-on-surface-variant tabular-nums">
                       {m.monthCount}
                     </td>
-                    <td className="px-4 py-3 text-sm text-right text-gray-700 dark:text-gray-300">
+                    <td className="px-4 py-3 text-sm text-right text-gray-700 dark:text-gray-300 glass:text-glass-on-surface-variant tabular-nums">
                       {formatIndianCurrency(m.monthAvg)}
                     </td>
-                    <td className="px-4 py-3 text-sm text-right text-gray-500 dark:text-gray-400">
+                    <td className="px-4 py-3 text-sm text-right text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant tabular-nums">
                       {formatIndianCurrency(m.allTimeSpent)}
                     </td>
                     <td className="px-4 py-3 text-center"><TrendBadge trend={m.trend} /></td>
@@ -439,7 +473,7 @@ const MerchantInsights = () => {
                       <Link
                         to={`/expenses?merchant=${encodeURIComponent(m.name)}`}
                         onClick={(e) => e.stopPropagation()}
-                        className="text-blue-600 dark:text-blue-400 hover:underline text-sm"
+                        className="text-blue-600 dark:text-blue-400 glass:text-glass-secondary hover:underline text-sm"
                       >
                         Filter
                       </Link>

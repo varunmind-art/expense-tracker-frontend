@@ -215,33 +215,43 @@ const Accounts = () => {
     }
   };
 
-  if (loading) return <div className="text-center py-10 text-gray-600 dark:text-gray-300">Loading...</div>;
+  if (loading) {
+    return (
+      <div className="text-center py-10 text-gray-600 dark:text-gray-300 glass:text-glass-on-surface-variant">
+        Loading...
+      </div>
+    );
+  }
 
   const isCard = overview?.type === 'CREDIT_CARD';
-  const inputClass = 'w-full px-3 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white';
-  const labelClass = 'block text-xs text-gray-600 dark:text-gray-400 mb-1';
+  const inputClass = 'w-full px-3 py-2 text-sm glass-input';
+  const labelClass = 'block text-xs text-gray-600 dark:text-gray-400 glass:text-glass-on-surface-variant mb-1';
 
   return (
     <div>
-      <h1 className="text-3xl font-bold text-gray-800 dark:text-white mb-1">Payment Accounts</h1>
-      <p className="text-sm text-gray-500 dark:text-gray-400 mb-6">
+      <h1 className="text-3xl font-bold text-gray-800 dark:text-white glass:text-white glass:tracking-tight glass-text-shadow mb-1">
+        Payment Accounts
+      </h1>
+      <p className="text-sm text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant mb-6">
         Spending tracked by funding account. These are figures recorded in this app — not bank balances.
       </p>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-4">
-          <h2 className="font-semibold text-gray-800 dark:text-white mb-3">Accounts</h2>
+        <div className="glass-surface p-4 glass:p-5">
+          <h2 className="font-semibold text-gray-800 dark:text-white glass:text-white mb-3">Accounts</h2>
           {accounts.length === 0 && (
-            <p className="text-sm text-gray-500 dark:text-gray-400 mb-3">No accounts yet. Add your card and bank account below.</p>
+            <p className="text-sm text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant mb-3">
+              No accounts yet. Add your card and bank account below.
+            </p>
           )}
           <ul className="space-y-2 mb-4">
             {accounts.map((account) => (
               <li key={account.id}>
                 <div
-                  className={`flex items-center justify-between gap-2 px-3 py-2 rounded-lg border text-sm ${
+                  className={`flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg glass:rounded-xl border text-sm transition ${
                     selectedId === account.id
-                      ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/30 dark:border-blue-400'
-                      : 'border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700'
+                      ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/30 dark:border-blue-400 glass:bg-white/15 glass:border-white/30'
+                      : 'border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 glass:border-white/10 glass:bg-white/5 glass:hover:bg-white/10'
                   }`}
                 >
                   <button
@@ -249,8 +259,8 @@ const Accounts = () => {
                     onClick={() => setSelectedId(account.id)}
                     className="flex-1 text-left"
                   >
-                    <span className="font-medium text-gray-800 dark:text-white">{account.name}</span>
-                    <span className="block text-xs text-gray-500 dark:text-gray-400">
+                    <span className="font-medium text-gray-800 dark:text-white glass:text-white">{account.name}</span>
+                    <span className="block text-xs text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant">
                       {account.type === 'CREDIT_CARD' ? 'Credit card' : 'Bank account'}
                       {account.institution ? ` · ${account.institution}` : ''}
                       {account.last4 ? ` · ••${account.last4}` : ''}
@@ -260,7 +270,7 @@ const Accounts = () => {
                     <button
                       type="button"
                       onClick={() => openEditAccount(account)}
-                      className="text-xs text-blue-600 dark:text-blue-400 hover:underline"
+                      className="text-xs text-blue-600 dark:text-blue-400 glass:text-glass-secondary hover:underline"
                     >
                       Edit
                     </button>
@@ -275,7 +285,7 @@ const Accounts = () => {
                             'Existing expenses and incomes remain intact (their funding account will be cleared). Any statements and card transfers for this account will be deleted.',
                         })
                       }
-                      className="text-xs text-red-600 dark:text-red-400 hover:underline"
+                      className="text-xs text-red-600 dark:text-red-400 glass:text-glass-error hover:underline"
                     >
                       Delete
                     </button>
@@ -285,7 +295,7 @@ const Accounts = () => {
             ))}
           </ul>
 
-          <h3 className="font-semibold text-gray-800 dark:text-white mb-2 text-sm">Add an account</h3>
+          <h3 className="font-semibold text-gray-800 dark:text-white glass:text-white mb-2 text-sm">Add an account</h3>
           <form onSubmit={createAccount} className="space-y-2">
             <input
               className={inputClass}
@@ -318,7 +328,7 @@ const Accounts = () => {
             <button
               type="submit"
               disabled={busy}
-              className="w-full px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg disabled:opacity-50"
+              className="w-full px-3 py-2 text-sm glass-btn-primary disabled:opacity-50"
             >
               Add account
             </button>
@@ -327,36 +337,52 @@ const Accounts = () => {
 
         <div className="lg:col-span-2 space-y-6">
           {!overview ? (
-            <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 text-gray-500 dark:text-gray-400">
+            <div className="glass-surface p-6 text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant">
               Select an account.
             </div>
           ) : (
             <>
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-4">
-                  <p className="text-xs text-gray-500 dark:text-gray-400">Tracked spending</p>
-                  <p className="text-xl font-bold text-gray-800 dark:text-white">{formatIndianCurrency(overview.trackedSpending)}</p>
-                  <p className="text-xs text-gray-500 dark:text-gray-400">{overview.expenseCount} transactions</p>
+                <div className="glass-surface p-4 glass:p-5">
+                  <p className="text-xs text-gray-500 dark:text-gray-400 glass:uppercase glass:tracking-wider glass:font-semibold glass:text-glass-on-surface-variant">
+                    Tracked spending
+                  </p>
+                  <p className="text-xl font-bold text-gray-800 dark:text-white glass:text-white tabular-nums mt-0.5">
+                    {formatIndianCurrency(overview.trackedSpending)}
+                  </p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant">
+                    {overview.expenseCount} transactions
+                  </p>
                 </div>
                 {isCard && (
                   <>
-                    <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-4">
-                      <p className="text-xs text-gray-500 dark:text-gray-400">Current cycle</p>
-                      <p className="text-xl font-bold text-gray-800 dark:text-white">{formatIndianCurrency(overview.currentCycle.amount)}</p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">
+                    <div className="glass-surface p-4 glass:p-5">
+                      <p className="text-xs text-gray-500 dark:text-gray-400 glass:uppercase glass:tracking-wider glass:font-semibold glass:text-glass-on-surface-variant">
+                        Current cycle
+                      </p>
+                      <p className="text-xl font-bold text-gray-800 dark:text-white glass:text-white tabular-nums mt-0.5">
+                        {formatIndianCurrency(overview.currentCycle.amount)}
+                      </p>
+                      <p className="text-xs text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant">
                         since {new Date(overview.currentCycle.start).toLocaleDateString('en-IN')}
                       </p>
                     </div>
-                    <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-4">
-                      <p className="text-xs text-gray-500 dark:text-gray-400">Previous cycle</p>
-                      <p className="text-xl font-bold text-gray-800 dark:text-white">{formatIndianCurrency(overview.previousCycle.amount)}</p>
+                    <div className="glass-surface p-4 glass:p-5">
+                      <p className="text-xs text-gray-500 dark:text-gray-400 glass:uppercase glass:tracking-wider glass:font-semibold glass:text-glass-on-surface-variant">
+                        Previous cycle
+                      </p>
+                      <p className="text-xl font-bold text-gray-800 dark:text-white glass:text-white tabular-nums mt-0.5">
+                        {formatIndianCurrency(overview.previousCycle.amount)}
+                      </p>
                     </div>
-                    <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-4">
-                      <p className="text-xs text-gray-500 dark:text-gray-400">Statement remaining</p>
-                      <p className="text-xl font-bold text-gray-800 dark:text-white">
+                    <div className="glass-surface p-4 glass:p-5">
+                      <p className="text-xs text-gray-500 dark:text-gray-400 glass:uppercase glass:tracking-wider glass:font-semibold glass:text-glass-on-surface-variant">
+                        Statement remaining
+                      </p>
+                      <p className="text-xl font-bold text-gray-800 dark:text-white glass:text-white tabular-nums mt-0.5">
                         {overview.statement ? formatIndianCurrency(overview.statement.remaining) : 'No statement'}
                       </p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">
+                      <p className="text-xs text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant">
                         {overview.statement
                           ? `due ${new Date(overview.statement.dueDate).toLocaleDateString('en-IN')}`
                           : 'nothing official recorded'}
@@ -367,9 +393,9 @@ const Accounts = () => {
               </div>
 
               {isCard && (
-                <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-4">
+                <div className="glass-surface p-4 glass:p-5">
                   <div className="flex items-center justify-between gap-2 mb-2">
-                    <h3 className="font-semibold text-gray-800 dark:text-white">Card statement</h3>
+                    <h3 className="font-semibold text-gray-800 dark:text-white glass:text-white">Card statement</h3>
                     {overview.statement && (
                       <button
                         type="button"
@@ -381,7 +407,7 @@ const Accounts = () => {
                             message: `Remove the ${formatIndianCurrency(overview.statement.amount)} statement? Linked bill payments will remain recorded.`,
                           })
                         }
-                        className="text-xs text-red-600 dark:text-red-400 hover:underline"
+                        className="text-xs text-red-600 dark:text-red-400 glass:text-glass-error hover:underline"
                       >
                         Delete statement
                       </button>
@@ -389,27 +415,33 @@ const Accounts = () => {
                   </div>
                   {overview.statement ? (
                     <dl className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
-                      <div>
-                        <dt className="text-xs text-gray-500 dark:text-gray-400">Amount</dt>
-                        <dd className="font-medium text-gray-800 dark:text-white">{formatIndianCurrency(overview.statement.amount)}</dd>
+                      <div className="glass-subcard p-2.5">
+                        <dt className="text-xs text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant">Amount</dt>
+                        <dd className="font-medium text-gray-800 dark:text-white glass:text-white tabular-nums">
+                          {formatIndianCurrency(overview.statement.amount)}
+                        </dd>
                       </div>
-                      <div>
-                        <dt className="text-xs text-gray-500 dark:text-gray-400">Paid</dt>
-                        <dd className="font-medium text-gray-800 dark:text-white">{formatIndianCurrency(overview.statement.paid)}</dd>
+                      <div className="glass-subcard p-2.5">
+                        <dt className="text-xs text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant">Paid</dt>
+                        <dd className="font-medium text-gray-800 dark:text-white glass:text-emerald-300 tabular-nums">
+                          {formatIndianCurrency(overview.statement.paid)}
+                        </dd>
                       </div>
-                      <div>
-                        <dt className="text-xs text-gray-500 dark:text-gray-400">Remaining</dt>
-                        <dd className="font-medium text-gray-800 dark:text-white">{formatIndianCurrency(overview.statement.remaining)}</dd>
+                      <div className="glass-subcard p-2.5">
+                        <dt className="text-xs text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant">Remaining</dt>
+                        <dd className="font-medium text-gray-800 dark:text-white glass:text-white tabular-nums">
+                          {formatIndianCurrency(overview.statement.remaining)}
+                        </dd>
                       </div>
-                      <div>
-                        <dt className="text-xs text-gray-500 dark:text-gray-400">Due</dt>
-                        <dd className="font-medium text-gray-800 dark:text-white">
+                      <div className="glass-subcard p-2.5">
+                        <dt className="text-xs text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant">Due</dt>
+                        <dd className="font-medium text-gray-800 dark:text-white glass:text-white tabular-nums">
                           {new Date(overview.statement.dueDate).toLocaleDateString('en-IN')}
                         </dd>
                       </div>
                     </dl>
                   ) : (
-                    <p className="text-sm text-gray-500 dark:text-gray-400">
+                    <p className="text-sm text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant">
                       No official statement recorded. Billed {formatIndianCurrency(overview.billed)} · unbilled{' '}
                       {formatIndianCurrency(overview.unbilled)} — tracked card spending, not a bank-confirmed amount due.
                     </p>
@@ -417,7 +449,7 @@ const Accounts = () => {
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
                     <form onSubmit={addStatement} className="space-y-2">
-                      <p className="text-xs font-semibold text-gray-600 dark:text-gray-300">Record a statement</p>
+                      <p className="text-xs font-semibold text-gray-600 dark:text-gray-300 glass:text-white">Record a statement</p>
                       <div>
                         <label htmlFor="stmt-period-start" className={labelClass}>Billing period start</label>
                         <input
@@ -479,14 +511,14 @@ const Accounts = () => {
                       <button
                         type="submit"
                         disabled={busy}
-                        className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 text-gray-800 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 rounded-lg disabled:opacity-50"
+                        className="w-full px-3 py-2 text-sm font-medium glass-btn-ghost disabled:opacity-50"
                       >
                         Save statement
                       </button>
                     </form>
 
                     <form onSubmit={addPayment} className="space-y-2">
-                      <p className="text-xs font-semibold text-gray-600 dark:text-gray-300">Record a bill payment</p>
+                      <p className="text-xs font-semibold text-gray-600 dark:text-gray-300 glass:text-white">Record a bill payment</p>
                       <div>
                         <label htmlFor="pay-from" className={labelClass}>From account</label>
                         <select
@@ -528,7 +560,7 @@ const Accounts = () => {
                       <button
                         type="submit"
                         disabled={busy}
-                        className="w-full px-3 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg disabled:opacity-50"
+                        className="w-full px-3 py-2 text-sm font-semibold bg-green-600 hover:bg-green-700 text-white rounded-lg transition glass:bg-emerald-400 glass:hover:bg-emerald-300 glass:text-[#06281c] glass:rounded-[0.875rem] disabled:opacity-50"
                       >
                         Record payment (not an expense)
                       </button>
@@ -537,15 +569,17 @@ const Accounts = () => {
 
                   {overview.cardPayments.length > 0 && (
                     <div className="mt-4">
-                      <p className="text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1">Payments recorded</p>
-                      <ul className="text-sm divide-y divide-gray-100 dark:divide-gray-700">
+                      <p className="text-xs font-semibold text-gray-600 dark:text-gray-300 glass:text-glass-on-surface-variant mb-1">
+                        Payments recorded
+                      </p>
+                      <ul className="text-sm divide-y divide-gray-100 dark:divide-gray-700 glass:divide-white/10">
                         {overview.cardPayments.map((p) => (
                           <li key={p.id} className="py-1.5 flex items-center justify-between gap-2">
-                            <span className="text-gray-700 dark:text-gray-300">
+                            <span className="text-gray-700 dark:text-gray-300 glass:text-glass-on-surface tabular-nums">
                               {new Date(p.date).toLocaleDateString('en-IN')}
                             </span>
                             <div className="flex items-center gap-3">
-                              <span className="font-medium text-gray-800 dark:text-white">
+                              <span className="font-medium text-gray-800 dark:text-white glass:text-white tabular-nums">
                                 {formatIndianCurrency(p.amount)}
                               </span>
                               <button
@@ -558,7 +592,7 @@ const Accounts = () => {
                                     message: `Remove the ${formatIndianCurrency(p.amount)} bill payment recorded on ${new Date(p.date).toLocaleDateString('en-IN')}?`,
                                   })
                                 }
-                                className="text-xs text-red-600 dark:text-red-400 hover:underline"
+                                className="text-xs text-red-600 dark:text-red-400 glass:text-glass-error hover:underline"
                               >
                                 Delete
                               </button>
@@ -571,42 +605,48 @@ const Accounts = () => {
                 </div>
               )}
 
-              <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-4">
-                <h3 className="font-semibold text-gray-800 dark:text-white mb-2">Tracked spending by category</h3>
+              <div className="glass-surface p-4 glass:p-5">
+                <h3 className="font-semibold text-gray-800 dark:text-white glass:text-white mb-2">
+                  Tracked spending by category
+                </h3>
                 {overview.byCategory.length === 0 ? (
-                  <p className="text-sm text-gray-500 dark:text-gray-400">Nothing recorded for this account yet.</p>
+                  <p className="text-sm text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant">
+                    Nothing recorded for this account yet.
+                  </p>
                 ) : (
-                  <ul className="text-sm divide-y divide-gray-100 dark:divide-gray-700">
+                  <ul className="text-sm divide-y divide-gray-100 dark:divide-gray-700 glass:divide-white/10">
                     {overview.byCategory.map((row) => (
                       <li key={row.categoryId} className="py-1.5 flex justify-between">
-                        <span className="text-gray-700 dark:text-gray-300">{row.name}</span>
-                        <span className="font-medium text-gray-800 dark:text-white">{formatIndianCurrency(row.amount)}</span>
+                        <span className="text-gray-700 dark:text-gray-300 glass:text-glass-on-surface">{row.name}</span>
+                        <span className="font-medium text-gray-800 dark:text-white glass:text-white tabular-nums">
+                          {formatIndianCurrency(row.amount)}
+                        </span>
                       </li>
                     ))}
                   </ul>
                 )}
               </div>
 
-              <div className="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden">
+              <div className="glass-surface-dense overflow-hidden">
                 <div className="overflow-x-auto">
                   <table className="w-full">
-                    <thead className="bg-gray-50 dark:bg-gray-700">
+                    <thead className="glass-table-head">
                       <tr>
-                        <th className="px-4 py-2 text-left text-sm font-semibold text-gray-700 dark:text-gray-300">Date</th>
-                        <th className="px-4 py-2 text-left text-sm font-semibold text-gray-700 dark:text-gray-300">Merchant</th>
-                        <th className="px-4 py-2 text-left text-sm font-semibold text-gray-700 dark:text-gray-300">Category</th>
-                        <th className="px-4 py-2 text-right text-sm font-semibold text-gray-700 dark:text-gray-300">Amount</th>
+                        <th className="px-4 py-2.5 text-left text-sm font-semibold text-gray-700 dark:text-gray-300 glass:text-glass-on-surface-variant">Date</th>
+                        <th className="px-4 py-2.5 text-left text-sm font-semibold text-gray-700 dark:text-gray-300 glass:text-glass-on-surface-variant">Merchant</th>
+                        <th className="px-4 py-2.5 text-left text-sm font-semibold text-gray-700 dark:text-gray-300 glass:text-glass-on-surface-variant">Category</th>
+                        <th className="px-4 py-2.5 text-right text-sm font-semibold text-gray-700 dark:text-gray-300 glass:text-glass-on-surface-variant">Amount</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
+                    <tbody className="glass-table-body">
                       {overview.transactions.map((t) => (
                         <tr key={t.id}>
-                          <td className="px-4 py-2 text-sm text-gray-700 dark:text-gray-300">
+                          <td className="px-4 py-2 text-sm text-gray-700 dark:text-gray-300 glass:text-glass-on-surface tabular-nums">
                             {new Date(t.date).toLocaleDateString('en-IN')}
                           </td>
-                          <td className="px-4 py-2 text-sm text-gray-700 dark:text-gray-200">{t.merchant || '—'}</td>
-                          <td className="px-4 py-2 text-sm text-gray-700 dark:text-gray-300">{t.category || '—'}</td>
-                          <td className="px-4 py-2 text-sm text-right font-medium text-gray-800 dark:text-white">
+                          <td className="px-4 py-2 text-sm text-gray-700 dark:text-gray-200 glass:text-glass-on-surface">{t.merchant || '—'}</td>
+                          <td className="px-4 py-2 text-sm text-gray-700 dark:text-gray-300 glass:text-glass-on-surface-variant">{t.category || '—'}</td>
+                          <td className="px-4 py-2 text-sm text-right font-medium text-gray-800 dark:text-white glass:text-white tabular-nums">
                             {formatIndianCurrency(t.amount)}
                           </td>
                         </tr>
@@ -626,10 +666,10 @@ const Accounts = () => {
         onClose={busy ? () => {} : () => setEditingAccount(null)}
         className="relative z-50"
       >
-        <div className="fixed inset-0 bg-black/50" aria-hidden="true" />
+        <div className="fixed inset-0 glass-scrim" aria-hidden="true" />
         <div className="fixed inset-0 flex items-center justify-center p-4">
-          <DialogPanel className="max-w-md w-full bg-white dark:bg-gray-800 rounded-lg shadow-xl p-6">
-            <DialogTitle className="text-xl font-bold text-gray-800 dark:text-white mb-4">
+          <DialogPanel className="max-w-md w-full glass-surface-elevated p-6">
+            <DialogTitle className="text-xl font-bold text-gray-800 dark:text-white glass:text-white mb-4">
               Edit Account
             </DialogTitle>
             <form onSubmit={saveEditAccount} className="space-y-3">
@@ -679,14 +719,14 @@ const Accounts = () => {
                   type="button"
                   disabled={busy}
                   onClick={() => setEditingAccount(null)}
-                  className="px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-700 dark:text-gray-200 text-sm"
+                  className="px-4 py-2 glass-btn-ghost text-sm font-medium"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={busy}
-                  className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium disabled:opacity-50"
+                  className="px-4 py-2 glass-btn-primary text-sm disabled:opacity-50"
                 >
                   {busy ? 'Saving...' : 'Save Changes'}
                 </button>

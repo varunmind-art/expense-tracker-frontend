@@ -29,22 +29,24 @@ const BudgetProgress = ({ expenses, budgets, window: availableWindow }) => {
 
   if (rows.length === 0) {
     return (
-      <div className="bg-white dark:bg-gray-800 p-4 rounded-lg shadow text-center text-gray-500">
+      <div className="glass-surface p-4 glass:p-5 text-center text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant">
         No budgets set
       </div>
     );
   }
 
   return (
-    <div className="bg-white dark:bg-gray-800 p-4 rounded-lg shadow">
+    <div className="glass-surface p-4 glass:p-5">
       <div className="flex items-baseline justify-between mb-4">
-        <h3 className="text-lg font-semibold text-gray-800 dark:text-white">Budget Progress</h3>
+        <h3 className="text-lg font-semibold text-gray-800 dark:text-white glass:text-white glass-text-shadow">
+          Budget Progress
+        </h3>
         {summary.totalPercentage !== null && (
           <span
-            className={`text-sm font-medium ${
+            className={`text-sm font-medium tabular-nums ${
               summary.overBudgetCount > 0
-                ? 'text-red-600 dark:text-red-400'
-                : 'text-gray-500 dark:text-gray-400'
+                ? 'text-red-600 dark:text-red-400 glass:text-glass-error'
+                : 'text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant'
             }`}
           >
             {Math.round(summary.totalPercentage)}% of budget
@@ -56,14 +58,16 @@ const BudgetProgress = ({ expenses, budgets, window: availableWindow }) => {
       <div className="space-y-3">
         {rows.map((row) => (
           <div key={row.id}>
-            <div className="flex justify-between text-sm text-gray-600 dark:text-gray-400">
-              <span>
+            <div className="flex justify-between text-sm text-gray-600 dark:text-gray-400 glass:text-glass-on-surface mb-1">
+              <span className="font-medium">
                 {row.icon} {row.name}
-                <span className="ml-2 text-xs text-gray-400 dark:text-gray-500">{row.period}</span>
+                <span className="ml-2 text-xs text-gray-400 dark:text-gray-500 glass:text-glass-on-surface-variant">
+                  {row.period}
+                </span>
               </span>
               {row.spent === null ? (
                 <span
-                  className="text-xs text-gray-400 dark:text-gray-500"
+                  className="text-xs text-gray-400 dark:text-gray-500 glass:text-glass-on-surface-variant"
                   title={`Not comparable with the loaded range${
                     availableWindow ? ` (${availableWindow.label})` : ''
                   }`}
@@ -71,22 +75,28 @@ const BudgetProgress = ({ expenses, budgets, window: availableWindow }) => {
                   — needs {row.periodLabel}
                 </span>
               ) : (
-                <span className={row.overBudget ? 'text-red-600 dark:text-red-400 font-medium' : ''}>
+                <span
+                  className={`tabular-nums ${
+                    row.overBudget
+                      ? 'text-red-600 dark:text-red-400 glass:text-glass-error font-medium'
+                      : 'glass:text-white'
+                  }`}
+                >
                   {formatIndianCurrency(row.spent)} / {formatIndianCurrency(row.budgetAmount)}
                 </span>
               )}
             </div>
 
-            <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2.5">
+            <div className="w-full bg-gray-200 dark:bg-gray-700 glass:bg-white/10 rounded-full h-2.5 overflow-hidden">
               <div
-                className={`h-2.5 rounded-full ${
+                className={`h-2.5 rounded-full transition-all duration-500 ${
                   row.overBudget
-                    ? 'bg-red-600'
+                    ? 'bg-red-600 glass:bg-rose-400'
                     : row.percentage > 90
-                    ? 'bg-red-500'
+                    ? 'bg-red-500 glass:bg-rose-400'
                     : row.percentage > 70
-                    ? 'bg-yellow-400'
-                    : 'bg-green-500'
+                    ? 'bg-yellow-400 glass:bg-amber-300'
+                    : 'bg-green-500 glass:bg-emerald-400'
                 }`}
                 // Only the drawn bar is capped; the figure below stays accurate.
                 style={{ width: `${row.barWidth}%` }}
@@ -95,13 +105,15 @@ const BudgetProgress = ({ expenses, budgets, window: availableWindow }) => {
 
             {row.spent !== null && (
               <div className="flex justify-between text-xs mt-0.5">
-                <span className="text-gray-400 dark:text-gray-500">{row.periodLabel}</span>
+                <span className="text-gray-400 dark:text-gray-500 glass:text-glass-on-surface-variant">
+                  {row.periodLabel}
+                </span>
                 <span
-                  className={
+                  className={`tabular-nums ${
                     row.overBudget
-                      ? 'text-red-600 dark:text-red-400 font-medium'
-                      : 'text-gray-500 dark:text-gray-400'
-                  }
+                      ? 'text-red-600 dark:text-red-400 glass:text-glass-error font-medium'
+                      : 'text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant'
+                  }`}
                 >
                   {Math.round(row.percentage)}%
                   {row.overBudget && ` · over by ${formatIndianCurrency(row.spent - row.budgetAmount)}`}
@@ -113,7 +125,7 @@ const BudgetProgress = ({ expenses, budgets, window: availableWindow }) => {
       </div>
 
       {summary.skippedCount > 0 && (
-        <p className="mt-3 text-xs text-gray-400 dark:text-gray-500">
+        <p className="mt-3 text-xs text-gray-400 dark:text-gray-500 glass:text-glass-on-surface-variant">
           {summary.skippedCount} budget{summary.skippedCount === 1 ? '' : 's'} need a wider date range to be
           measured accurately.
         </p>

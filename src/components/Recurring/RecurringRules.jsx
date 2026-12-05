@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import api from '../../api/client';
 import toast from 'react-hot-toast';
 import { formatIndianCurrency } from '../../utils/helpers';
@@ -178,51 +179,61 @@ const RecurringRules = () => {
   const formatDate = (iso) =>
     new Date(iso).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
 
-  if (loading) return <div className="text-center py-10">Loading...</div>;
+  if (loading) {
+    return (
+      <div className="text-center py-10 text-gray-600 dark:text-gray-300 glass:text-glass-on-surface-variant">
+        Loading...
+      </div>
+    );
+  }
 
   return (
     <div>
       <div className="mb-6">
-        <h1 className="text-3xl font-bold text-gray-800 dark:text-white">Recurring Rules</h1>
-        <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-          Automate SIPs, rent, subscriptions and any recurring entry. Category type determines whether it books as <span className="text-blue-600 dark:text-blue-400 font-medium">Expense</span> or <span className="text-green-600 dark:text-green-400 font-medium">Savings</span>.
+        <h1 className="text-3xl font-bold text-gray-800 dark:text-white glass:text-white glass:tracking-tight glass-text-shadow">
+          Recurring Rules
+        </h1>
+        <p className="text-sm text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant mt-1">
+          Automate SIPs, rent, subscriptions and any recurring entry. Category type determines whether it books as{' '}
+          <span className="text-blue-600 dark:text-blue-400 glass:text-glass-secondary font-medium">Expense</span> or{' '}
+          <span className="text-green-600 dark:text-green-400 glass:text-emerald-300 font-medium">Savings</span>.
         </p>
       </div>
 
       {/* Create form */}
-      <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow mb-6">
-        <h2 className="text-lg font-semibold text-gray-800 dark:text-white mb-4">Add Recurring Rule</h2>
+      <div className="glass-surface p-6 mb-6">
+        <h2 className="text-lg font-semibold text-gray-800 dark:text-white glass:text-white mb-4">Add Recurring Rule</h2>
         <form onSubmit={handleCreate} className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm text-gray-600 dark:text-gray-400 mb-1">Description</label>
+              <label className="block text-sm text-gray-600 dark:text-gray-400 glass:text-glass-on-surface-variant mb-1">Description</label>
               <input
                 type="text"
                 placeholder="e.g., Monthly SIP – Axis Bluechip"
                 value={form.description}
                 onChange={(e) => setForm({ ...form, description: e.target.value })}
-                className="w-full px-3 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                className="w-full px-3 py-2 text-sm glass-input"
                 required
               />
             </div>
             <div>
-              <label className="block text-sm text-gray-600 dark:text-gray-400 mb-1">Amount (₹)</label>
+              <label className="block text-sm text-gray-600 dark:text-gray-400 glass:text-glass-on-surface-variant mb-1">Amount (₹)</label>
               <input
                 type="number"
                 step="0.01"
                 min="0"
                 value={form.amount}
                 onChange={(e) => setForm({ ...form, amount: e.target.value })}
-                className="w-full px-3 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                className="w-full px-3 py-2 text-sm glass-input tabular-nums"
                 required
               />
             </div>
             <div>
-              <label className="block text-sm text-gray-600 dark:text-gray-400 mb-1">Category</label>
+              <label className="block text-sm text-gray-600 dark:text-gray-400 glass:text-glass-on-surface-variant mb-1">Category</label>
               <select
                 value={form.categoryId}
                 onChange={(e) => setForm({ ...form, categoryId: e.target.value })}
-                className="w-full px-3 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                className="w-full px-3 py-2 text-sm glass-input"
                 required
               >
                 <optgroup label="💰 Expense Categories">
@@ -246,11 +257,11 @@ const RecurringRules = () => {
               </select>
             </div>
             <div>
-              <label className="block text-sm text-gray-600 dark:text-gray-400 mb-1">Frequency</label>
+              <label className="block text-sm text-gray-600 dark:text-gray-400 glass:text-glass-on-surface-variant mb-1">Frequency</label>
               <select
                 value={form.frequency}
                 onChange={(e) => setForm({ ...form, frequency: e.target.value })}
-                className="w-full px-3 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                className="w-full px-3 py-2 text-sm glass-input"
               >
                 {FREQUENCIES.map((f) => (
                   <option key={f.value} value={f.value}>
@@ -261,11 +272,11 @@ const RecurringRules = () => {
             </div>
             {form.frequency === 'MONTHLY' && (
               <div>
-                <label className="block text-sm text-gray-600 dark:text-gray-400 mb-1">Day of Month</label>
+                <label className="block text-sm text-gray-600 dark:text-gray-400 glass:text-glass-on-surface-variant mb-1">Day of Month</label>
                 <select
                   value={form.dayOfMonth}
                   onChange={(e) => setForm({ ...form, dayOfMonth: e.target.value })}
-                  className="w-full px-3 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                  className="w-full px-3 py-2 text-sm glass-input"
                 >
                   {DAYS_OF_MONTH.map((d) => (
                     <option key={d} value={d}>
@@ -277,11 +288,11 @@ const RecurringRules = () => {
             )}
             {form.frequency === 'WEEKLY' && (
               <div>
-                <label className="block text-sm text-gray-600 dark:text-gray-400 mb-1">Day of Week</label>
+                <label className="block text-sm text-gray-600 dark:text-gray-400 glass:text-glass-on-surface-variant mb-1">Day of Week</label>
                 <select
                   value={form.dayOfWeek}
                   onChange={(e) => setForm({ ...form, dayOfWeek: e.target.value })}
-                  className="w-full px-3 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                  className="w-full px-3 py-2 text-sm glass-input"
                 >
                   {WEEKDAYS.map((d) => (
                     <option key={d.value} value={d.value}>
@@ -296,7 +307,7 @@ const RecurringRules = () => {
             <button
               type="submit"
               disabled={submitting}
-              className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg transition disabled:opacity-50"
+              className="px-6 py-2 text-sm glass-btn-primary disabled:opacity-50"
             >
               {submitting ? 'Creating...' : 'Create Rule'}
             </button>
@@ -307,7 +318,7 @@ const RecurringRules = () => {
       {/* Rules list */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {rules.length === 0 ? (
-          <p className="text-gray-500 dark:text-gray-400 col-span-2 text-center py-10">
+          <p className="text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant col-span-2 text-center py-10">
             No recurring rules yet. Add one above.
           </p>
         ) : (
@@ -317,22 +328,26 @@ const RecurringRules = () => {
             return (
               <div
                 key={r.id}
-                className={`bg-white dark:bg-gray-800 p-4 rounded-lg shadow border-l-4 ${
-                  r.isActive ? (isSavings ? 'border-green-500' : 'border-blue-500') : 'border-gray-300 dark:border-gray-600'
-                } ${!r.isActive ? 'opacity-60' : ''}`}
+                className={`glass-surface p-4 glass:p-5 border-l-4 ${
+                  r.isActive
+                    ? isSavings
+                      ? 'border-l-green-500 glass:!border-l-emerald-400'
+                      : 'border-l-blue-500 glass:!border-l-sky-400'
+                    : 'border-l-gray-300 dark:border-l-gray-600 glass:!border-l-white/30'
+                } ${!r.isActive ? 'opacity-65' : ''}`}
               >
                 <div className="flex justify-between items-start mb-2">
                   <div className="flex-1">
-                    <p className="font-semibold text-gray-800 dark:text-white">{r.description}</p>
-                    <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">
+                    <p className="font-semibold text-gray-800 dark:text-white glass:text-white">{r.description}</p>
+                    <p className="text-sm text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant mt-0.5">
                       {r.category?.icon} {r.category?.name}
                     </p>
                   </div>
                   <span
                     className={`text-xs px-2 py-0.5 rounded font-medium ${
                       isSavings
-                        ? 'bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300'
-                        : 'bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-300'
+                        ? 'bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300 glass:bg-emerald-400/20 glass:text-emerald-200 glass:border glass:border-emerald-300/30 glass:rounded-full'
+                        : 'bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-300 glass:bg-sky-400/20 glass:text-sky-200 glass:border glass:border-sky-300/30 glass:rounded-full'
                     }`}
                   >
                     {isSavings ? '🏦 Savings' : '💰 Expense'}
@@ -340,39 +355,39 @@ const RecurringRules = () => {
                 </div>
 
                 <div className="flex justify-between items-center mb-2">
-                  <span className="text-lg font-bold text-gray-800 dark:text-white">
+                  <span className="text-lg font-bold text-gray-800 dark:text-white glass:text-white tabular-nums">
                     {formatIndianCurrency(amount)}
                   </span>
-                  <span className="text-xs text-gray-500 dark:text-gray-400">
+                  <span className="text-xs text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant">
                     {getFrequencyLabel(r)}
                   </span>
                 </div>
 
-                <div className="text-xs text-gray-500 dark:text-gray-400 mb-3">
-                  Next run: <span className="font-medium">{formatDate(r.nextExecution)}</span>
-                  {!r.isActive && <span className="ml-2 text-amber-600 dark:text-amber-400 font-medium">· Paused</span>}
+                <div className="text-xs text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant mb-3">
+                  Next run: <span className="font-medium glass:text-glass-on-surface tabular-nums">{formatDate(r.nextExecution)}</span>
+                  {!r.isActive && <span className="ml-2 text-amber-600 dark:text-amber-400 glass:text-amber-300 font-medium">· Paused</span>}
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
                   <button
                     onClick={() => handleToggle(r.id)}
-                    className={`px-2 py-1 text-xs font-medium rounded ${
+                    className={`px-2.5 py-1 text-xs font-medium rounded glass:rounded-lg ${
                       r.isActive
-                        ? 'bg-amber-100 dark:bg-amber-900 text-amber-700 dark:text-amber-200 hover:bg-amber-200 dark:hover:bg-amber-800'
-                        : 'bg-green-100 dark:bg-green-900 text-green-700 dark:text-green-200 hover:bg-green-200 dark:hover:bg-green-800'
+                        ? 'bg-amber-100 dark:bg-amber-900 text-amber-700 dark:text-amber-200 hover:bg-amber-200 dark:hover:bg-amber-800 glass:bg-amber-400/20 glass:text-amber-200 glass:border glass:border-amber-300/30 glass:hover:bg-amber-400/30'
+                        : 'bg-green-100 dark:bg-green-900 text-green-700 dark:text-green-200 hover:bg-green-200 dark:hover:bg-green-800 glass:bg-emerald-400/20 glass:text-emerald-200 glass:border glass:border-emerald-300/30 glass:hover:bg-emerald-400/30'
                     } transition`}
                   >
                     {r.isActive ? 'Pause' : 'Activate'}
                   </button>
                   <button
                     onClick={() => handleOpenEdit(r)}
-                    className="px-2 py-1 text-xs font-medium rounded bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-200 hover:bg-blue-200 dark:hover:bg-blue-800 transition"
+                    className="px-2.5 py-1 text-xs font-medium rounded bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-200 hover:bg-blue-200 dark:hover:bg-blue-800 glass:bg-white/10 glass:text-glass-secondary glass:border glass:border-white/20 glass:hover:bg-white/20 glass:rounded-lg transition"
                   >
                     Edit
                   </button>
                   <button
                     onClick={() => handleDelete(r.id)}
-                    className="px-2 py-1 text-xs font-medium rounded bg-red-100 dark:bg-red-900 text-red-700 dark:text-red-200 hover:bg-red-200 dark:hover:bg-red-800 transition"
+                    className="px-2.5 py-1 text-xs font-medium rounded bg-red-100 dark:bg-red-900 text-red-700 dark:text-red-200 hover:bg-red-200 dark:hover:bg-red-800 glass:bg-rose-500/20 glass:text-rose-200 glass:border glass:border-rose-400/30 glass:hover:bg-rose-500/30 glass:rounded-lg transition"
                   >
                     Delete
                   </button>
@@ -384,119 +399,121 @@ const RecurringRules = () => {
       </div>
 
       {/* Edit modal */}
-      {editingRule && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-md w-full p-6">
-            <h2 className="text-2xl font-bold text-gray-800 dark:text-white mb-4">Edit Recurring Rule</h2>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                handleSaveEdit();
-              }}
-            >
-              <div className="mb-4">
-                <label className="block text-sm text-gray-600 dark:text-gray-400 mb-1">Description</label>
-                <input
-                  type="text"
-                  value={editData.description}
-                  onChange={(e) => setEditData({ ...editData, description: e.target.value })}
-                  className="w-full px-3 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white"
-                  required
-                />
-              </div>
-              <div className="mb-4">
-                <label className="block text-sm text-gray-600 dark:text-gray-400 mb-1">Amount (₹)</label>
-                <input
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  value={editData.amount}
-                  onChange={(e) => setEditData({ ...editData, amount: e.target.value })}
-                  className="w-full px-3 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white"
-                  required
-                />
-              </div>
-              <div className="mb-4">
-                <label className="block text-sm text-gray-600 dark:text-gray-400 mb-1">Category</label>
-                <select
-                  value={editData.categoryId || ''}
-                  onChange={(e) => setEditData({ ...editData, categoryId: e.target.value })}
-                  className="w-full px-3 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white"
-                  required
-                >
-                  {categories.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.icon} {c.name} ({c.type === 'SAVINGS' ? 'Savings' : 'Expense'})
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="mb-4">
-                <label className="block text-sm text-gray-600 dark:text-gray-400 mb-1">Frequency</label>
-                <select
-                  value={editData.frequency}
-                  onChange={(e) => setEditData({ ...editData, frequency: e.target.value })}
-                  className="w-full px-3 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white"
-                >
-                  {FREQUENCIES.map((f) => (
-                    <option key={f.value} value={f.value}>
-                      {f.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              {editData.frequency === 'MONTHLY' && (
+      {editingRule &&
+        createPortal(
+          <div className="fixed inset-0 glass-scrim flex items-center justify-center z-50 p-4">
+            <div className="glass-surface-elevated max-w-md w-full p-6">
+              <h2 className="text-2xl font-bold text-gray-800 dark:text-white glass:text-white mb-4">Edit Recurring Rule</h2>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  handleSaveEdit();
+                }}
+              >
                 <div className="mb-4">
-                  <label className="block text-sm text-gray-600 dark:text-gray-400 mb-1">Day of Month</label>
+                  <label className="block text-sm text-gray-600 dark:text-gray-400 glass:text-glass-on-surface-variant mb-1">Description</label>
+                  <input
+                    type="text"
+                    value={editData.description}
+                    onChange={(e) => setEditData({ ...editData, description: e.target.value })}
+                    className="w-full px-3 py-2 text-sm glass-input"
+                    required
+                  />
+                </div>
+                <div className="mb-4">
+                  <label className="block text-sm text-gray-600 dark:text-gray-400 glass:text-glass-on-surface-variant mb-1">Amount (₹)</label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    value={editData.amount}
+                    onChange={(e) => setEditData({ ...editData, amount: e.target.value })}
+                    className="w-full px-3 py-2 text-sm glass-input tabular-nums"
+                    required
+                  />
+                </div>
+                <div className="mb-4">
+                  <label className="block text-sm text-gray-600 dark:text-gray-400 glass:text-glass-on-surface-variant mb-1">Category</label>
                   <select
-                    value={editData.dayOfMonth}
-                    onChange={(e) => setEditData({ ...editData, dayOfMonth: e.target.value })}
-                    className="w-full px-3 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                    value={editData.categoryId || ''}
+                    onChange={(e) => setEditData({ ...editData, categoryId: e.target.value })}
+                    className="w-full px-3 py-2 text-sm glass-input"
+                    required
                   >
-                    {DAYS_OF_MONTH.map((d) => (
-                      <option key={d} value={d}>
-                        {d}
+                    {categories.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.icon} {c.name} ({c.type === 'SAVINGS' ? 'Savings' : 'Expense'})
                       </option>
                     ))}
                   </select>
                 </div>
-              )}
-              {editData.frequency === 'WEEKLY' && (
                 <div className="mb-4">
-                  <label className="block text-sm text-gray-600 dark:text-gray-400 mb-1">Day of Week</label>
+                  <label className="block text-sm text-gray-600 dark:text-gray-400 glass:text-glass-on-surface-variant mb-1">Frequency</label>
                   <select
-                    value={editData.dayOfWeek}
-                    onChange={(e) => setEditData({ ...editData, dayOfWeek: e.target.value })}
-                    className="w-full px-3 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                    value={editData.frequency}
+                    onChange={(e) => setEditData({ ...editData, frequency: e.target.value })}
+                    className="w-full px-3 py-2 text-sm glass-input"
                   >
-                    {WEEKDAYS.map((d) => (
-                      <option key={d.value} value={d.value}>
-                        {d.label}
+                    {FREQUENCIES.map((f) => (
+                      <option key={f.value} value={f.value}>
+                        {f.label}
                       </option>
                     ))}
                   </select>
                 </div>
-              )}
-              <div className="flex justify-end space-x-3">
-                <button
-                  type="button"
-                  onClick={() => setEditingRule(null)}
-                  className="px-4 py-2 border rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={saving}
-                  className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition disabled:opacity-50"
-                >
-                  {saving ? 'Saving...' : 'Save Changes'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+                {editData.frequency === 'MONTHLY' && (
+                  <div className="mb-4">
+                    <label className="block text-sm text-gray-600 dark:text-gray-400 glass:text-glass-on-surface-variant mb-1">Day of Month</label>
+                    <select
+                      value={editData.dayOfMonth}
+                      onChange={(e) => setEditData({ ...editData, dayOfMonth: e.target.value })}
+                      className="w-full px-3 py-2 text-sm glass-input"
+                    >
+                      {DAYS_OF_MONTH.map((d) => (
+                        <option key={d} value={d}>
+                          {d}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+                {editData.frequency === 'WEEKLY' && (
+                  <div className="mb-4">
+                    <label className="block text-sm text-gray-600 dark:text-gray-400 glass:text-glass-on-surface-variant mb-1">Day of Week</label>
+                    <select
+                      value={editData.dayOfWeek}
+                      onChange={(e) => setEditData({ ...editData, dayOfWeek: e.target.value })}
+                      className="w-full px-3 py-2 text-sm glass-input"
+                    >
+                      {WEEKDAYS.map((d) => (
+                        <option key={d.value} value={d.value}>
+                          {d.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+                <div className="flex justify-end space-x-3">
+                  <button
+                    type="button"
+                    onClick={() => setEditingRule(null)}
+                    className="px-4 py-2 glass-btn-ghost text-sm font-medium"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={saving}
+                    className="px-4 py-2 glass-btn-primary text-sm disabled:opacity-50"
+                  >
+                    {saving ? 'Saving...' : 'Save Changes'}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>,
+          document.body
+        )}
 
       <ConfirmDialog
         isOpen={Boolean(deleteTargetId)}

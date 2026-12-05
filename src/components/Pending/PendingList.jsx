@@ -169,21 +169,29 @@ const PendingList = () => {
     }
   };
 
-  if (loading) return <div className="text-center py-10 text-gray-600 dark:text-gray-300">Loading...</div>;
+  if (loading) {
+    return (
+      <div className="text-center py-10 text-gray-600 dark:text-gray-300 glass:text-glass-on-surface-variant">
+        Loading...
+      </div>
+    );
+  }
 
   const readyCount = pending.filter((item) => Boolean(resolvedCategoryId(item))).length;
 
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
-        <h1 className="text-3xl font-bold text-gray-800 dark:text-white">Pending Transactions</h1>
+        <h1 className="text-3xl font-bold text-gray-800 dark:text-white glass:text-white glass:tracking-tight glass-text-shadow">
+          Pending Transactions
+        </h1>
         {pending.length > 0 && (
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
               disabled={bulkBusy || readyCount === 0}
               onClick={handleBulkConfirmReady}
-              className="px-4 py-2 rounded-lg bg-green-600 hover:bg-green-700 text-white text-sm font-medium transition disabled:opacity-50"
+              className="px-4 py-2 rounded-lg bg-green-600 hover:bg-green-700 text-white text-sm font-semibold transition glass:bg-emerald-400 glass:hover:bg-emerald-300 glass:text-[#06281c] glass:rounded-[0.875rem] disabled:opacity-50"
             >
               {bulkBusy ? 'Working...' : `Confirm Ready (${readyCount})`}
             </button>
@@ -191,7 +199,7 @@ const PendingList = () => {
               type="button"
               disabled={bulkBusy}
               onClick={() => setConfirmRejectAll(true)}
-              className="px-4 py-2 rounded-lg border border-red-300 dark:border-red-700 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 text-sm font-medium transition disabled:opacity-50"
+              className="px-4 py-2 rounded-lg border border-red-300 dark:border-red-700 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 glass:bg-rose-500/15 glass:border-rose-400/35 glass:text-rose-200 glass:hover:bg-rose-500/25 glass:rounded-[0.875rem] text-sm font-medium transition disabled:opacity-50"
             >
               Reject All ({pending.length})
             </button>
@@ -200,7 +208,9 @@ const PendingList = () => {
       </div>
 
       {pending.length === 0 ? (
-        <p className="text-gray-500 dark:text-gray-400">No pending imports.</p>
+        <div className="glass-surface p-8 text-center text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant">
+          No pending imports.
+        </div>
       ) : (
         <div className="space-y-4">
           {pending.map((item) => {
@@ -209,7 +219,7 @@ const PendingList = () => {
               editingId === item.id ? editData.categoryId : resolvedCategoryId(item);
 
             return (
-              <div key={item.id} className="bg-white dark:bg-gray-800 p-4 rounded-lg shadow">
+              <div key={item.id} className="glass-surface p-4 glass:p-5">
                 {editingId === item.id ? (
                   <div className="space-y-3">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -217,31 +227,31 @@ const PendingList = () => {
                         type="number"
                         value={editData.amount}
                         onChange={(e) => setEditData({ ...editData, amount: e.target.value })}
-                        className="px-3 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                        className="px-3 py-2 text-sm glass-input tabular-nums"
                       />
                       <input
                         type="text"
                         value={editData.merchant}
                         onChange={(e) => setEditData({ ...editData, merchant: e.target.value })}
-                        className="px-3 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                        className="px-3 py-2 text-sm glass-input"
                       />
                       <input
                         type="date"
                         value={editData.date}
                         onChange={(e) => setEditData({ ...editData, date: e.target.value })}
-                        className="px-3 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                        className="px-3 py-2 text-sm glass-input"
                       />
                       <input
                         type="text"
                         placeholder="Note"
                         value={editData.note}
                         onChange={(e) => setEditData({ ...editData, note: e.target.value })}
-                        className="px-3 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                        className="px-3 py-2 text-sm glass-input"
                       />
                       <select
                         value={editData.categoryId}
                         onChange={(e) => setEditData({ ...editData, categoryId: e.target.value })}
-                        className="px-3 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+                        className="px-3 py-2 text-sm glass-input"
                       >
                         <option value="">Select Category</option>
                         {categories.map((c) => (
@@ -255,14 +265,14 @@ const PendingList = () => {
                       <button
                         type="button"
                         onClick={() => handleSaveEdit(item.id)}
-                        className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-1 rounded"
+                        className="px-4 py-1.5 text-sm glass-btn-primary"
                       >
                         Save
                       </button>
                       <button
                         type="button"
                         onClick={() => setEditingId(null)}
-                        className="bg-gray-300 hover:bg-gray-400 text-gray-800 px-4 py-1 rounded"
+                        className="px-4 py-1.5 text-sm glass-btn-ghost"
                       >
                         Cancel
                       </button>
@@ -271,11 +281,11 @@ const PendingList = () => {
                 ) : (
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <p className="font-semibold text-gray-800 dark:text-white">{item.merchant}</p>
-                      <p className="text-sm text-gray-600 dark:text-gray-400">
+                      <p className="font-semibold text-gray-800 dark:text-white glass:text-white">{item.merchant}</p>
+                      <p className="text-sm text-gray-600 dark:text-gray-400 glass:text-glass-on-surface-variant tabular-nums">
                         {formatIndianCurrency(amount)} · {new Date(item.date).toLocaleDateString('en-IN')}
                       </p>
-                      {item.note && <p className="text-sm text-gray-500 dark:text-gray-400">{item.note}</p>}
+                      {item.note && <p className="text-sm text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant">{item.note}</p>}
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
@@ -285,7 +295,7 @@ const PendingList = () => {
                         onChange={(e) =>
                           setSelectedCategoryIds((prev) => ({ ...prev, [item.id]: e.target.value }))
                         }
-                        className="px-2 py-1 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white text-sm"
+                        className="px-2.5 py-1.5 text-sm glass-input"
                       >
                         <option value="">Category</option>
                         {categories.map((c) => (
@@ -301,7 +311,7 @@ const PendingList = () => {
                         onChange={(e) =>
                           setSelectedPaymentModes((prev) => ({ ...prev, [item.id]: e.target.value }))
                         }
-                        className="px-2 py-1 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white text-sm"
+                        className="px-2.5 py-1.5 text-sm glass-input"
                       >
                         <option value="">Mode (optional)</option>
                         {PAYMENT_MODES.map(([code, label]) => (
@@ -314,21 +324,21 @@ const PendingList = () => {
                       <button
                         type="button"
                         onClick={() => handleEdit(item)}
-                        className="text-blue-600 dark:text-blue-400 hover:underline text-sm"
+                        className="text-blue-600 dark:text-blue-400 glass:text-glass-secondary hover:underline text-sm"
                       >
                         Edit
                       </button>
                       <button
                         type="button"
                         onClick={() => setRejectTarget(item)}
-                        className="text-red-600 dark:text-red-400 hover:underline text-sm"
+                        className="text-red-600 dark:text-red-400 glass:text-glass-error hover:underline text-sm"
                       >
                         Reject
                       </button>
                       <button
                         type="button"
                         onClick={() => handleConfirm(item)}
-                        className={`bg-green-600 hover:bg-green-700 text-white px-3 py-1 rounded text-sm ${
+                        className={`bg-green-600 hover:bg-green-700 text-white px-3 py-1.5 rounded text-sm font-medium glass:bg-emerald-400 glass:hover:bg-emerald-300 glass:text-[#06281c] glass:rounded-xl transition ${
                           !selectedId ? 'opacity-50 cursor-not-allowed' : ''
                         }`}
                         disabled={!selectedId || bulkBusy}

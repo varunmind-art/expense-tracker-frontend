@@ -92,19 +92,27 @@ const Dashboard = () => {
     }
   };
 
-  if (loading) return <div className="text-center py-10">Loading dashboard...</div>;
+  if (loading) {
+    return (
+      <div className="text-center py-10 text-gray-600 dark:text-gray-300 glass:text-glass-on-surface-variant">
+        Loading dashboard...
+      </div>
+    );
+  }
 
   const totalSpent = expenses.reduce((sum, e) => sum + parseFloat(e.amount || 0), 0);
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-3xl font-bold text-gray-800 dark:text-white">Dashboard</h1>
+        <h1 className="text-3xl font-bold text-gray-800 dark:text-white glass:text-white glass:tracking-tight glass-text-shadow">
+          Dashboard
+        </h1>
         <div className="flex items-center gap-3">
           <select
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
-            className="px-3 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:outline-none"
+            className="px-3.5 py-2 text-sm font-medium glass-input"
           >
             <option value="this-week">This Week</option>
             <option value="this-month">This Month</option>
@@ -112,7 +120,7 @@ const Dashboard = () => {
           </select>
           <button
             onClick={() => setShowForm(true)}
-            className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition"
+            className="px-4 py-2 text-sm glass-btn-primary"
           >
             + Add
           </button>
@@ -127,19 +135,27 @@ const Dashboard = () => {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="bg-white dark:bg-gray-800 p-4 rounded-lg shadow">
-          <p className="text-sm text-gray-500 dark:text-gray-400">Total Spent</p>
-          <p className="text-2xl font-bold text-gray-800 dark:text-white">
+        <div className="glass-surface p-4 glass:p-5">
+          <p className="text-sm text-gray-500 dark:text-gray-400 glass:text-xs glass:font-semibold glass:uppercase glass:tracking-wider glass:text-glass-on-surface-variant glass-text-shadow">
+            Total Spent
+          </p>
+          <p className="text-2xl glass:text-3xl font-bold text-gray-800 dark:text-white glass:text-white tabular-nums mt-1 glass-text-shadow">
             {formatIndianCurrency(totalSpent)}
           </p>
         </div>
-        <div className="bg-white dark:bg-gray-800 p-4 rounded-lg shadow">
-          <p className="text-sm text-gray-500 dark:text-gray-400">Transactions</p>
-          <p className="text-2xl font-bold text-gray-800 dark:text-white">{expenses.length}</p>
+        <div className="glass-surface p-4 glass:p-5">
+          <p className="text-sm text-gray-500 dark:text-gray-400 glass:text-xs glass:font-semibold glass:uppercase glass:tracking-wider glass:text-glass-on-surface-variant glass-text-shadow">
+            Transactions
+          </p>
+          <p className="text-2xl glass:text-3xl font-bold text-gray-800 dark:text-white glass:text-white tabular-nums mt-1 glass-text-shadow">
+            {expenses.length}
+          </p>
         </div>
-        <div className="bg-white dark:bg-gray-800 p-4 rounded-lg shadow">
-          <p className="text-sm text-gray-500 dark:text-gray-400">Categories Used</p>
-          <p className="text-2xl font-bold text-gray-800 dark:text-white">
+        <div className="glass-surface p-4 glass:p-5">
+          <p className="text-sm text-gray-500 dark:text-gray-400 glass:text-xs glass:font-semibold glass:uppercase glass:tracking-wider glass:text-glass-on-surface-variant glass-text-shadow">
+            Categories Used
+          </p>
+          <p className="text-2xl glass:text-3xl font-bold text-gray-800 dark:text-white glass:text-white tabular-nums mt-1 glass-text-shadow">
             {new Set(expenses.map((e) => e.categoryId)).size}
           </p>
         </div>

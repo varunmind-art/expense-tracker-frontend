@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { Routes, Route, Navigate, Link } from 'react-router-dom';
 import { useAuth } from './context/AuthContext';
+import { useTheme } from './context/ThemeContext';
 import { Toaster } from 'react-hot-toast';
 import Login from './components/Auth/Login';
 import Register from './components/Auth/Register';
@@ -27,20 +28,20 @@ const LoanForm = lazy(() => import('./components/Loans/LoanForm'));
 const LoanDetail = lazy(() => import('./components/Loans/LoanDetail'));
 
 const PageLoader = () => (
-  <div className="flex items-center justify-center py-16 text-gray-500 dark:text-gray-400">
+  <div className="flex items-center justify-center py-16 text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant">
     Loading...
   </div>
 );
 
 const NotFound = () => (
-  <div className="max-w-md mx-auto mt-16 bg-white dark:bg-gray-800 p-8 rounded-lg shadow text-center space-y-4">
-    <h1 className="text-2xl font-bold text-gray-800 dark:text-white">Page not found</h1>
-    <p className="text-sm text-gray-600 dark:text-gray-300">
+  <div className="max-w-md mx-auto mt-16 glass-surface p-8 text-center space-y-4">
+    <h1 className="text-2xl font-bold text-gray-800 dark:text-white glass:text-white">Page not found</h1>
+    <p className="text-sm text-gray-600 dark:text-gray-300 glass:text-glass-on-surface-variant">
       The page you are looking for does not exist.
     </p>
     <Link
       to="/"
-      className="inline-block px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium transition"
+      className="inline-block px-4 py-2 text-sm glass-btn-primary"
     >
       Back to Dashboard
     </Link>
@@ -49,47 +50,67 @@ const NotFound = () => (
 
 function App() {
   const { token, loading } = useAuth();
+  const { isGlass } = useTheme();
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="text-2xl">Loading...</div>
+      <div className="relative min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900 glass:bg-transparent">
+        {isGlass && <div className="atmospheric-canvas" aria-hidden="true" />}
+        <div className="relative z-10 text-2xl text-gray-700 dark:text-gray-200 glass:text-white">
+          Loading...
+        </div>
       </div>
     );
   }
 
+  const toastOptions = isGlass
+    ? {
+        style: {
+          background: 'rgba(23, 31, 51, 0.86)',
+          color: '#dae2fd',
+          border: '1px solid rgba(255, 255, 255, 0.2)',
+          backdropFilter: 'blur(20px)',
+          borderRadius: '14px',
+          boxShadow: '0 8px 32px rgba(0, 0, 0, 0.35)',
+        },
+      }
+    : undefined;
+
   return (
     <ErrorBoundary>
-      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 transition-colors duration-200">
-        <Toaster position="top-right" />
-        <OfflineBanner />
-        {token && <Navbar />}
-        <div className={token ? 'container mx-auto px-4 py-6' : ''}>
-          <Suspense fallback={<PageLoader />}>
-            <Routes>
-              <Route path="/login" element={!token ? <Login /> : <Navigate to="/" />} />
-              <Route path="/register" element={!token ? <Register /> : <Navigate to="/" />} />
-              <Route path="/forgot-password" element={!token ? <ForgotPassword /> : <Navigate to="/" />} />
-              {/* Renders regardless of session token: a logged-in user clicking the
-                  emailed link must still be able to reset their password. */}
-              <Route path="/reset-password" element={<ResetPassword />} />
-              <Route path="/" element={token ? <Dashboard /> : <Navigate to="/login" />} />
-              <Route path="/expenses" element={token ? <ExpenseList /> : <Navigate to="/login" />} />
-              <Route path="/accounts" element={token ? <Accounts /> : <Navigate to="/login" />} />
-              <Route path="/budgets" element={token ? <BudgetManager /> : <Navigate to="/login" />} />
-              <Route path="/categories" element={token ? <CategoryManager /> : <Navigate to="/login" />} />
-              <Route path="/settings" element={token ? <Settings /> : <Navigate to="/login" />} />
-              <Route path="/pending" element={token ? <PendingList /> : <Navigate to="/login" />} />
-              <Route path="/income" element={token ? <Income /> : <Navigate to="/login" />} />
-              <Route path="/recurring" element={token ? <RecurringRules /> : <Navigate to="/login" />} />
-              <Route path="/merchants" element={token ? <MerchantInsights /> : <Navigate to="/login" />} />
-              <Route path="/loans" element={token ? <LoansList /> : <Navigate to="/login" />} />
-              <Route path="/loans/new" element={token ? <LoanForm /> : <Navigate to="/login" />} />
-              <Route path="/loans/:id" element={token ? <LoanDetail /> : <Navigate to="/login" />} />
-              <Route path="/loans/:id/edit" element={token ? <LoanForm /> : <Navigate to="/login" />} />
-              <Route path="*" element={token ? <NotFound /> : <Navigate to="/login" replace />} />
-            </Routes>
-          </Suspense>
+      <div className="relative min-h-screen bg-gray-50 dark:bg-gray-900 glass:bg-transparent transition-colors duration-200">
+        {isGlass && <div className="atmospheric-canvas" aria-hidden="true" />}
+        <div className="relative z-10 min-h-screen flex flex-col">
+          <Toaster position="top-right" toastOptions={toastOptions} />
+          <OfflineBanner />
+          {token && <Navbar />}
+          <div className={token ? 'container mx-auto px-4 sm:px-6 py-6 flex-1' : 'flex-1'}>
+            <Suspense fallback={<PageLoader />}>
+              <Routes>
+                <Route path="/login" element={!token ? <Login /> : <Navigate to="/" />} />
+                <Route path="/register" element={!token ? <Register /> : <Navigate to="/" />} />
+                <Route path="/forgot-password" element={!token ? <ForgotPassword /> : <Navigate to="/" />} />
+                {/* Renders regardless of session token: a logged-in user clicking the
+                    emailed link must still be able to reset their password. */}
+                <Route path="/reset-password" element={<ResetPassword />} />
+                <Route path="/" element={token ? <Dashboard /> : <Navigate to="/login" />} />
+                <Route path="/expenses" element={token ? <ExpenseList /> : <Navigate to="/login" />} />
+                <Route path="/accounts" element={token ? <Accounts /> : <Navigate to="/login" />} />
+                <Route path="/budgets" element={token ? <BudgetManager /> : <Navigate to="/login" />} />
+                <Route path="/categories" element={token ? <CategoryManager /> : <Navigate to="/login" />} />
+                <Route path="/settings" element={token ? <Settings /> : <Navigate to="/login" />} />
+                <Route path="/pending" element={token ? <PendingList /> : <Navigate to="/login" />} />
+                <Route path="/income" element={token ? <Income /> : <Navigate to="/login" />} />
+                <Route path="/recurring" element={token ? <RecurringRules /> : <Navigate to="/login" />} />
+                <Route path="/merchants" element={token ? <MerchantInsights /> : <Navigate to="/login" />} />
+                <Route path="/loans" element={token ? <LoansList /> : <Navigate to="/login" />} />
+                <Route path="/loans/new" element={token ? <LoanForm /> : <Navigate to="/login" />} />
+                <Route path="/loans/:id" element={token ? <LoanDetail /> : <Navigate to="/login" />} />
+                <Route path="/loans/:id/edit" element={token ? <LoanForm /> : <Navigate to="/login" />} />
+                <Route path="*" element={token ? <NotFound /> : <Navigate to="/login" replace />} />
+              </Routes>
+            </Suspense>
+          </div>
         </div>
       </div>
     </ErrorBoundary>

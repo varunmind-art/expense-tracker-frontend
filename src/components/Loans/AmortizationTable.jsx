@@ -35,9 +35,9 @@ const AmortizationTable = ({ rows = [], planned = null, title = 'Amortization sc
 
   if (rows.length === 0) {
     return (
-      <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow">
-        <h2 className="text-lg font-semibold text-gray-800 dark:text-white mb-2">{title}</h2>
-        <p className="text-gray-500 dark:text-gray-400 text-sm">
+      <div className="glass-surface p-6">
+        <h2 className="text-lg font-semibold text-gray-800 dark:text-white glass:text-white mb-2">{title}</h2>
+        <p className="text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant text-sm">
           No schedule yet. Set an EMI, a start date and an end date on the loan to
           generate one.
         </p>
@@ -46,16 +46,16 @@ const AmortizationTable = ({ rows = [], planned = null, title = 'Amortization sc
   }
 
   return (
-    <div className="bg-white dark:bg-gray-800 rounded-lg shadow">
+    <div className="glass-surface-dense overflow-hidden">
       <div className="p-6 pb-3 flex flex-wrap justify-between items-center gap-3">
         <div>
-          <h2 className="text-lg font-semibold text-gray-800 dark:text-white">{title}</h2>
-          <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+          <h2 className="text-lg font-semibold text-gray-800 dark:text-white glass:text-white">{title}</h2>
+          <p className="text-xs text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant mt-1">
             Green periods are recorded payments. Everything else is a forecast from
             the current balance and is not stored.
           </p>
         </div>
-        <label className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300">
+        <label className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300 glass:text-glass-on-surface">
           <input
             type="checkbox"
             checked={onlyUnpaid}
@@ -70,26 +70,26 @@ const AmortizationTable = ({ rows = [], planned = null, title = 'Amortization sc
       </div>
 
       {planned && (
-        <div className="px-6 pb-4 grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
+        <div className="px-6 pb-4 grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm tabular-nums">
           <div>
-            <p className="text-xs text-gray-500 dark:text-gray-400">Periods</p>
-            <p className="font-semibold text-gray-800 dark:text-gray-200">{planned.periods}</p>
+            <p className="text-xs text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant">Periods</p>
+            <p className="font-semibold text-gray-800 dark:text-gray-200 glass:text-white">{planned.periods}</p>
           </div>
           <div>
-            <p className="text-xs text-gray-500 dark:text-gray-400">Total interest</p>
-            <p className="font-semibold text-gray-800 dark:text-gray-200">
+            <p className="text-xs text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant">Total interest</p>
+            <p className="font-semibold text-gray-800 dark:text-gray-200 glass:text-white">
               {formatIndianCurrency(planned.totalInterest)}
             </p>
           </div>
           <div>
-            <p className="text-xs text-gray-500 dark:text-gray-400">Total principal</p>
-            <p className="font-semibold text-gray-800 dark:text-gray-200">
+            <p className="text-xs text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant">Total principal</p>
+            <p className="font-semibold text-gray-800 dark:text-gray-200 glass:text-white">
               {formatIndianCurrency(planned.totalPrincipal)}
             </p>
           </div>
           <div>
-            <p className="text-xs text-gray-500 dark:text-gray-400">Total payable</p>
-            <p className="font-semibold text-gray-800 dark:text-gray-200">
+            <p className="text-xs text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant">Total payable</p>
+            <p className="font-semibold text-gray-800 dark:text-gray-200 glass:text-white">
               {formatIndianCurrency(planned.totalPayments)}
             </p>
           </div>
@@ -97,8 +97,8 @@ const AmortizationTable = ({ rows = [], planned = null, title = 'Amortization sc
       )}
 
       <div className="overflow-x-auto">
-        <table className="min-w-full text-sm">
-          <thead className="bg-gray-50 dark:bg-gray-700/50 text-gray-600 dark:text-gray-300">
+        <table className="min-w-full text-sm tabular-nums">
+          <thead className="glass-table-head text-gray-600 dark:text-gray-300 glass:text-glass-on-surface-variant">
             <tr>
               <th className="px-3 py-2 text-left font-medium">#</th>
               <th className="px-3 py-2 text-left font-medium">Due</th>
@@ -111,7 +111,7 @@ const AmortizationTable = ({ rows = [], planned = null, title = 'Amortization sc
               <th className="px-3 py-2 text-left font-medium">Status</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
+          <tbody className="glass-table-body">
             {slice.map((row) => (
               <tr key={row.period} className={scheduleStatusClasses(row.status)}>
                 <Cell>{row.period}</Cell>
