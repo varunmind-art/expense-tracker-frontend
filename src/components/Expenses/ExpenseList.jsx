@@ -21,12 +21,18 @@ const ExpenseList = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const paramMerchant = searchParams.get('merchant') || '';
   const paramCategory = searchParams.get('category') || '';
+  const paramChannel = searchParams.get('channel') || '';
+  const paramAccount = searchParams.get('account') || '';
+  const paramView = searchParams.get('view') || '';
   const paramNew = searchParams.get('new');
   const paramAmount = searchParams.get('amount') || '';
   const paramNote = searchParams.get('note') || '';
   const paramType = searchParams.get('type') || '';
   const [prevParamMerchant, setPrevParamMerchant] = useState(paramMerchant);
   const [prevParamCategory, setPrevParamCategory] = useState(paramCategory);
+  const [prevParamChannel, setPrevParamChannel] = useState(paramChannel);
+  const [prevParamAccount, setPrevParamAccount] = useState(paramAccount);
+  const [prevParamView, setPrevParamView] = useState(paramView);
   const [prevNewSignature, setPrevNewSignature] = useState(null);
   const [expenses, setExpenses] = useState([]);
   const [categories, setCategories] = useState([]);
@@ -42,10 +48,10 @@ const ExpenseList = () => {
   const [submitting, setSubmitting] = useState(false);
   const [typeTab, setTypeTab] = useState('ALL');
   const [filterMonth, setFilterMonth] = useState('');
-  const [filterAccount, setFilterAccount] = useState('');
-  const [filterChannel, setFilterChannel] = useState('');
+  const [filterAccount, setFilterAccount] = useState(paramAccount);
+  const [filterChannel, setFilterChannel] = useState(paramChannel);
   const [accounts, setAccounts] = useState([]);
-  const [view, setView] = useState('transactions');
+  const [view, setView] = useState(paramView === 'insights' ? 'insights' : 'transactions');
   const [filterYear, setFilterYear] = useState('');
 
   if (paramNew !== '1' && paramMerchant !== prevParamMerchant) {
@@ -56,6 +62,23 @@ const ExpenseList = () => {
   if (paramCategory !== prevParamCategory) {
     setPrevParamCategory(paramCategory);
     if (paramCategory) setFilterCategory(paramCategory);
+  }
+
+  if (paramChannel !== prevParamChannel) {
+    setPrevParamChannel(paramChannel);
+    if (paramChannel) setFilterChannel(paramChannel);
+  }
+
+  if (paramAccount !== prevParamAccount) {
+    setPrevParamAccount(paramAccount);
+    if (paramAccount) setFilterAccount(paramAccount);
+  }
+
+  if (paramView !== prevParamView) {
+    setPrevParamView(paramView);
+    if (paramView === 'insights' || paramView === 'transactions') {
+      setView(paramView);
+    }
   }
 
   const newSignature =

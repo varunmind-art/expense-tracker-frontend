@@ -11,6 +11,7 @@ import MonthlyFlowCard from './MonthlyFlowCard';
 import SavingsRateRing from './SavingsRateRing';
 import SavingsBreakdown from './SavingsBreakdown';
 import CategoryTransactionsDrawer from './CategoryTransactionsDrawer';
+import PaymentMethodBreakdown from './PaymentMethodBreakdown';
 import ExpenseForm from '../Expenses/ExpenseForm';
 import { formatIndianCurrency } from '../../utils/helpers';
 import { resolveWindow } from '../../utils/dateWindow.js';
@@ -184,6 +185,12 @@ const Dashboard = () => {
         <ExpenseChart expenses={expenses} onSelectCategory={setSelectedCategory} />
         <TrendChart expenses={expenses} />
       </div>
+
+      <PaymentMethodBreakdown
+        expenses={expenses}
+        accounts={accounts}
+        periodLabel={dateWindow?.label || ''}
+      />
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <TopCategories expenses={expenses} onSelectCategory={setSelectedCategory} />
