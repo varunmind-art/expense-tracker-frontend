@@ -138,7 +138,7 @@ const IconPicker = ({ value, onChange }) => {
       </button>
       {open && (
         <div className="absolute left-0 mt-2 w-80 sm:w-96 max-h-72 overflow-y-auto glass-surface-elevated border dark:border-gray-700 z-30 p-2">
-          <div className="sticky top-0 bg-white dark:bg-gray-800 glass:bg-[#131b2e]/90 glass:backdrop-blur-md pb-2 z-10">
+          <div className="sticky top-0 glass-drawer-header border-b-0 pb-2 z-10">
             <input
               type="text"
               placeholder="Search icons... (try 'car', 'sip', 'savings')"
@@ -155,7 +155,7 @@ const IconPicker = ({ value, onChange }) => {
           ) : (
             filtered.map((g) => (
               <div key={g.label} className="mb-2">
-                <div className="text-xs font-semibold text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant sticky top-12 bg-white dark:bg-gray-800 glass:bg-[#131b2e]/90 py-1">
+                <div className="text-xs font-semibold text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant sticky top-12 glass-drawer-header border-b-0 py-1">
                   {g.label}
                 </div>
                 <div className="grid grid-cols-5 gap-1">

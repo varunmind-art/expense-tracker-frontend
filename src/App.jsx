@@ -53,7 +53,7 @@ const NotFound = () => (
 
 function App() {
   const { token, loading } = useAuth();
-  const { isGlass } = useTheme();
+  const { isGlass, glassPalette } = useTheme();
   useCardHalo();
 
   if (loading) {
@@ -70,12 +70,18 @@ function App() {
   const toastOptions = isGlass
     ? {
         style: {
-          background: 'rgba(23, 31, 51, 0.86)',
+          background:
+            glassPalette === 'fintech'
+              ? 'rgba(12, 30, 54, 0.88)'
+              : 'rgba(26, 24, 66, 0.88)',
           color: '#dae2fd',
-          border: '1px solid rgba(255, 255, 255, 0.2)',
-          backdropFilter: 'blur(20px)',
+          border:
+            glassPalette === 'fintech'
+              ? '1px solid rgba(110, 231, 183, 0.30)'
+              : '1px solid rgba(216, 180, 254, 0.32)',
+          backdropFilter: 'blur(24px)',
           borderRadius: '14px',
-          boxShadow: '0 8px 32px rgba(0, 0, 0, 0.35)',
+          boxShadow: '0 8px 32px rgba(0, 0, 0, 0.38)',
         },
       }
     : undefined;

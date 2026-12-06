@@ -408,21 +408,42 @@
     }
   }
 
-  /* Level 3: Elevated Glass (Modals, Drawers, Popovers, Auth cards) */
+  /* Level 3: Elevated Glass (Modals, Popovers, Command Palette, Mobile Sheet, Auth cards) */
   .glass-surface-elevated {
     @apply bg-white dark:bg-gray-800 rounded-lg shadow-xl transition-colors duration-200;
   }
 
-  html.glass .glass-surface-elevated {
-    background: linear-gradient(145deg, rgba(16, 23, 44, 0.92) 0%, rgba(10, 15, 32, 0.96) 100%);
-    backdrop-filter: blur(44px) saturate(160%);
-    -webkit-backdrop-filter: blur(44px) saturate(160%);
-    border: 1px solid rgba(255, 255, 255, 0.24);
+  html.glass .glass-surface-elevated,
+  html.glass[data-glass-palette="aurora"] .glass-surface-elevated {
+    background:
+      radial-gradient(ellipse 90% 48% at 12% 0%, rgba(79, 70, 229, 0.36) 0%, transparent 64%),
+      radial-gradient(ellipse 80% 50% at 92% 18%, rgba(147, 51, 234, 0.30) 0%, transparent 64%),
+      radial-gradient(ellipse 75% 45% at 82% 96%, rgba(219, 39, 119, 0.22) 0%, transparent 64%),
+      linear-gradient(155deg, rgba(22, 24, 58, 0.84) 0%, rgba(16, 15, 42, 0.90) 100%);
+    backdrop-filter: blur(44px) saturate(180%);
+    -webkit-backdrop-filter: blur(44px) saturate(180%);
+    border: 1px solid rgba(216, 180, 254, 0.32);
     border-radius: 1.5rem;
     box-shadow:
-      inset 0 1px 0 0 rgba(255, 255, 255, 0.28),
-      inset 1px 0 0 0 rgba(255, 255, 255, 0.12),
-      0 20px 56px 0 rgba(0, 0, 0, 0.58);
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.32),
+      inset 1px 0 0 0 rgba(216, 180, 254, 0.14),
+      0 20px 56px 0 rgba(10, 6, 28, 0.56);
+  }
+
+  html.glass[data-glass-palette="fintech"] .glass-surface-elevated {
+    background:
+      radial-gradient(ellipse 90% 48% at 12% 0%, rgba(30, 64, 175, 0.36) 0%, transparent 64%),
+      radial-gradient(ellipse 80% 50% at 92% 18%, rgba(13, 148, 136, 0.28) 0%, transparent 64%),
+      radial-gradient(ellipse 75% 45% at 82% 96%, rgba(16, 185, 129, 0.20) 0%, transparent 64%),
+      linear-gradient(155deg, rgba(11, 25, 48, 0.84) 0%, rgba(8, 18, 36, 0.90) 100%);
+    backdrop-filter: blur(44px) saturate(180%);
+    -webkit-backdrop-filter: blur(44px) saturate(180%);
+    border: 1px solid rgba(110, 231, 183, 0.30);
+    border-radius: 1.5rem;
+    box-shadow:
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.30),
+      inset 1px 0 0 0 rgba(110, 231, 183, 0.14),
+      0 20px 56px 0 rgba(4, 12, 26, 0.56);
   }
 
   /* Springy entry animation for modals, popovers, drawers, and bottom sheets */
@@ -446,17 +467,24 @@
     }
   }
 
-  /* Modal & Drawer Backdrop Scrim — cleanly dulls out background content */
+  /* Modal & Drawer Backdrop Scrim — melts background text while preserving ambient palette glow */
   .glass-scrim {
-    @apply bg-black/60;
-    backdrop-filter: blur(4px);
-    -webkit-backdrop-filter: blur(4px);
+    @apply bg-black/55;
+    backdrop-filter: blur(5px);
+    -webkit-backdrop-filter: blur(5px);
   }
 
-  html.glass .glass-scrim {
-    background: rgba(4, 9, 22, 0.74);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
+  html.glass .glass-scrim,
+  html.glass[data-glass-palette="aurora"] .glass-scrim {
+    background: rgba(14, 10, 36, 0.56);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+  }
+
+  html.glass[data-glass-palette="fintech"] .glass-scrim {
+    background: rgba(5, 16, 32, 0.56);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
   }
 
   /* Lighter backdrop scrim for floating nav popovers (dims & blurs page + catches outside clicks) */
@@ -466,36 +494,70 @@
     -webkit-backdrop-filter: blur(2px);
   }
 
-  html.glass .glass-popover-scrim {
-    background: rgba(4, 9, 22, 0.48);
-    backdrop-filter: blur(5px);
-    -webkit-backdrop-filter: blur(5px);
+  html.glass .glass-popover-scrim,
+  html.glass[data-glass-palette="aurora"] .glass-popover-scrim {
+    background: rgba(14, 10, 36, 0.42);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
   }
 
-  /* Level 3: Elevated Frosted Slide-Over Drawer */
+  html.glass[data-glass-palette="fintech"] .glass-popover-scrim {
+    background: rgba(5, 16, 32, 0.42);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+  }
+
+  /* Level 3: Elevated Palette-Aware Frosted Slide-Over Drawer */
   .glass-drawer {
     @apply bg-white dark:bg-gray-800 shadow-xl transition-colors duration-200;
   }
 
-  html.glass .glass-drawer {
-    background: linear-gradient(160deg, rgba(16, 23, 44, 0.93) 0%, rgba(10, 15, 32, 0.96) 100%);
-    backdrop-filter: blur(44px) saturate(160%);
-    -webkit-backdrop-filter: blur(44px) saturate(160%);
-    border-left: 1px solid rgba(255, 255, 255, 0.24);
+  html.glass .glass-drawer,
+  html.glass[data-glass-palette="aurora"] .glass-drawer {
+    background:
+      radial-gradient(ellipse 95% 42% at 15% 6%, rgba(79, 70, 229, 0.36) 0%, transparent 65%),
+      radial-gradient(ellipse 85% 46% at 95% 28%, rgba(147, 51, 234, 0.32) 0%, transparent 65%),
+      radial-gradient(ellipse 80% 42% at 75% 92%, rgba(219, 39, 119, 0.24) 0%, transparent 65%),
+      linear-gradient(165deg, rgba(22, 24, 58, 0.80) 0%, rgba(15, 14, 40, 0.86) 100%);
+    backdrop-filter: blur(44px) saturate(180%);
+    -webkit-backdrop-filter: blur(44px) saturate(180%);
+    border-left: 1px solid rgba(216, 180, 254, 0.34);
     box-shadow:
-      inset 1px 0 0 0 rgba(255, 255, 255, 0.24),
-      -18px 0 56px 0 rgba(0, 0, 0, 0.56);
+      inset 1px 0 0 0 rgba(255, 255, 255, 0.28),
+      -18px 0 56px 0 rgba(10, 6, 28, 0.52);
+  }
+
+  html.glass[data-glass-palette="fintech"] .glass-drawer {
+    background:
+      radial-gradient(ellipse 95% 42% at 15% 6%, rgba(30, 64, 175, 0.36) 0%, transparent 65%),
+      radial-gradient(ellipse 85% 46% at 95% 28%, rgba(13, 148, 136, 0.30) 0%, transparent 65%),
+      radial-gradient(ellipse 80% 42% at 75% 92%, rgba(16, 185, 129, 0.22) 0%, transparent 65%),
+      linear-gradient(165deg, rgba(11, 26, 48, 0.80) 0%, rgba(8, 18, 36, 0.86) 100%);
+    backdrop-filter: blur(44px) saturate(180%);
+    -webkit-backdrop-filter: blur(44px) saturate(180%);
+    border-left: 1px solid rgba(110, 231, 183, 0.32);
+    box-shadow:
+      inset 1px 0 0 0 rgba(255, 255, 255, 0.26),
+      -18px 0 56px 0 rgba(4, 12, 26, 0.52);
   }
 
   .glass-drawer-header {
     @apply bg-white dark:bg-gray-800 border-b dark:border-gray-700;
   }
 
-  html.glass .glass-drawer-header {
-    background: rgba(12, 18, 36, 0.88);
-    backdrop-filter: blur(24px);
-    -webkit-backdrop-filter: blur(24px);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+  html.glass .glass-drawer-header,
+  html.glass[data-glass-palette="aurora"] .glass-drawer-header {
+    background: rgba(24, 24, 62, 0.72);
+    backdrop-filter: blur(28px);
+    -webkit-backdrop-filter: blur(28px);
+    border-bottom: 1px solid rgba(216, 180, 254, 0.22);
+  }
+
+  html.glass[data-glass-palette="fintech"] .glass-drawer-header {
+    background: rgba(12, 28, 52, 0.72);
+    backdrop-filter: blur(28px);
+    -webkit-backdrop-filter: blur(28px);
+    border-bottom: 1px solid rgba(110, 231, 183, 0.22);
   }
 
   /* Mobile Floating Bottom Glass Dock */
@@ -505,12 +567,21 @@
     -webkit-backdrop-filter: blur(24px);
   }
 
-  html.glass .glass-dock {
-    background: rgba(15, 23, 44, 0.78);
-    border: 1px solid rgba(255, 255, 255, 0.22);
+  html.glass .glass-dock,
+  html.glass[data-glass-palette="aurora"] .glass-dock {
+    background: linear-gradient(135deg, rgba(30, 28, 72, 0.80) 0%, rgba(22, 18, 54, 0.86) 100%);
+    border: 1px solid rgba(216, 180, 254, 0.28);
+    box-shadow:
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.26),
+      0 12px 40px 0 rgba(10, 6, 28, 0.48);
+  }
+
+  html.glass[data-glass-palette="fintech"] .glass-dock {
+    background: linear-gradient(135deg, rgba(14, 32, 58, 0.80) 0%, rgba(10, 24, 44, 0.86) 100%);
+    border: 1px solid rgba(110, 231, 183, 0.26);
     box-shadow:
       inset 0 1px 0 0 rgba(255, 255, 255, 0.24),
-      0 12px 40px 0 rgba(0, 0, 0, 0.45);
+      0 12px 40px 0 rgba(4, 12, 26, 0.48);
   }
 
   /* Nested translucent card inside modals/drawers (no extra backdrop-filter for smooth scrolling) */
@@ -518,9 +589,16 @@
     @apply bg-gray-50 dark:bg-gray-700 rounded-lg;
   }
 
-  html.glass .glass-subcard {
-    background: rgba(255, 255, 255, 0.08);
-    border: 1px solid rgba(255, 255, 255, 0.14);
+  html.glass .glass-subcard,
+  html.glass[data-glass-palette="aurora"] .glass-subcard {
+    background: rgba(255, 255, 255, 0.09);
+    border: 1px solid rgba(216, 180, 254, 0.18);
+    border-radius: 0.875rem;
+  }
+
+  html.glass[data-glass-palette="fintech"] .glass-subcard {
+    background: rgba(255, 255, 255, 0.09);
+    border: 1px solid rgba(110, 231, 183, 0.18);
     border-radius: 0.875rem;
   }
 

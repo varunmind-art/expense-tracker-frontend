@@ -178,21 +178,29 @@ const MonthlyFlowCard = ({ summary }) => {
             />
           </div>
 
-          {/* Interactive Scrubber Readout Strip */}
-          {activeInfo && hasIncome && (
-            <div className="mt-2.5 px-3 py-1.5 rounded-xl bg-gray-50 dark:bg-gray-700/50 glass:bg-white/10 flex flex-wrap items-center justify-between gap-2 text-xs">
-              <span className="inline-flex items-center gap-2 text-gray-700 dark:text-gray-200 glass:text-white tabular-nums">
-                <span className={`w-2 h-2 rounded-full ${activeInfo.dot}`} />
-                <strong>{activeInfo.label}:</strong> {formatIndianCurrency(activeInfo.amount)} (
-                {activeInfo.pct.toFixed(1)}% of income)
-              </span>
-              <button
-                type="button"
-                onClick={() => navigate(activeInfo.path)}
-                className="font-medium text-blue-600 dark:text-blue-400 glass:text-glass-secondary hover:underline"
-              >
-                {activeInfo.cta}
-              </button>
+          {/* Interactive Scrubber Readout Strip — always mounted with fixed min-height to prevent layout shift */}
+          {hasIncome && (
+            <div className="mt-2.5 min-h-[2.25rem] px-3 py-1.5 rounded-xl bg-gray-50/90 dark:bg-gray-700/40 glass:bg-white/[0.07] glass:border glass:border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs transition-colors">
+              {activeInfo ? (
+                <>
+                  <span className="inline-flex items-center gap-2 text-gray-700 dark:text-gray-200 glass:text-white tabular-nums">
+                    <span className={`w-2 h-2 rounded-full shrink-0 ${activeInfo.dot}`} />
+                    <strong>{activeInfo.label}:</strong> {formatIndianCurrency(activeInfo.amount)} (
+                    {activeInfo.pct.toFixed(1)}% of income)
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => navigate(activeInfo.path)}
+                    className="font-medium text-blue-600 dark:text-blue-400 glass:text-glass-secondary hover:underline"
+                  >
+                    {activeInfo.cta}
+                  </button>
+                </>
+              ) : (
+                <span className="text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant">
+                  Hover or tap any segment below to inspect its share of income
+                </span>
+              )}
             </div>
           )}
 
