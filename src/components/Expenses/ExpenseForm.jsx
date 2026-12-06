@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import api from '../../api/client';
 import toast from 'react-hot-toast';
+import { usePaymentModes } from '../../context/PaymentModesContext';
 
 const buildInitialFormData = (initialData, categories) => {
   if (initialData) {
@@ -37,6 +38,7 @@ const buildInitialFormData = (initialData, categories) => {
 };
 
 const ExpenseFormBody = ({ onClose, onSubmit, initialData, categories, accounts = [], isLoading }) => {
+  const { paymentModes, getModeDisplay } = usePaymentModes();
   const [formData, setFormData] = useState(() => buildInitialFormData(initialData, categories));
 
   // ⭐ Managed merchant list
@@ -308,9 +310,18 @@ const ExpenseFormBody = ({ onClose, onSubmit, initialData, categories, accounts 
           </div>
 
           <div className="mb-4">
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 glass:text-glass-on-surface mb-2">
-              Payment Mode {initialData ? '' : <span className="text-red-500 glass:text-glass-error">*</span>}
-            </label>
+            <div className="flex items-center justify-between mb-2">
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 glass:text-glass-on-surface">
+                Payment Mode {initialData ? '' : <span className="text-red-500 glass:text-glass-error">*</span>}
+              </label>
+              <Link
+                to="/accounts?tab=modes"
+                onClick={onClose}
+                className="text-xs font-medium text-blue-600 dark:text-blue-400 glass:text-glass-secondary hover:underline"
+              >
+                Manage modes
+              </Link>
+            </div>
             <select
               name="paymentChannel"
               value={formData.paymentChannel}
@@ -319,13 +330,19 @@ const ExpenseFormBody = ({ onClose, onSubmit, initialData, categories, accounts 
               className="w-full px-4 py-2 glass-input"
             >
               <option value="">{initialData ? 'Unspecified' : 'Choose a payment mode'}</option>
-              <option value="UPI">UPI</option>
-              <option value="CARD">Credit Card (direct)</option>
-              <option value="DEBIT_CARD">Debit Card</option>
-              <option value="BANK_TRANSFER">Bank Transfer</option>
-              <option value="CASH">Cash</option>
-              <option value="WALLET">Wallet</option>
-              <option value="OTHER">Other</option>
+              {paymentModes.map((mode) => (
+                <option key={mode.code} value={mode.code}>
+                  {mode.icon ? `${mode.icon} ` : ''}{mode.label}
+                </option>
+              ))}
+              {formData.paymentChannel &&
+                !paymentModes.some(
+                  (m) => m.code.toUpperCase() === formData.paymentChannel.toUpperCase()
+                ) && (
+                  <option value={formData.paymentChannel}>
+                    {getModeDisplay(formData.paymentChannel).label} (archived)
+                  </option>
+                )}
             </select>
           </div>
 

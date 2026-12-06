@@ -7,7 +7,7 @@ import ExpenseForm from './ExpenseForm';
 import ExpenseTrendChart from './ExpenseTrendChart';
 import PaymentInsights from './PaymentInsights';
 import { formatIndianCurrency } from '../../utils/helpers';
-import { getChannelMeta } from '../../utils/paymentBreakdown';
+import { usePaymentModes } from '../../context/PaymentModesContext';
 import { runViewTransition } from '../../utils/viewTransitions';
 import {
   MONTH_OPTIONS,
@@ -19,6 +19,7 @@ import {
 } from '../../utils/expenseFilters';
 
 const ExpenseList = () => {
+  const { paymentModes, getModeDisplay } = usePaymentModes();
   const [searchParams, setSearchParams] = useSearchParams();
   const paramMerchant = searchParams.get('merchant') || '';
   const paramCategory = searchParams.get('category') || '';
@@ -357,13 +358,19 @@ const ExpenseList = () => {
             className="px-3 py-2 text-sm glass-input"
           >
             <option value="">All Modes</option>
-            <option value="UPI">UPI</option>
-            <option value="CARD">Credit Card (direct)</option>
-            <option value="DEBIT_CARD">Debit Card</option>
-            <option value="BANK_TRANSFER">Bank Transfer</option>
-            <option value="CASH">Cash</option>
-            <option value="WALLET">Wallet</option>
-            <option value="OTHER">Other</option>
+            {paymentModes.map((mode) => (
+              <option key={mode.code} value={mode.code}>
+                {mode.icon ? `${mode.icon} ` : ''}{mode.label}
+              </option>
+            ))}
+            {filterChannel &&
+              !paymentModes.some(
+                (m) => m.code.toUpperCase() === filterChannel.toUpperCase()
+              ) && (
+                <option value={filterChannel}>
+                  {getModeDisplay(filterChannel).label}
+                </option>
+              )}
           </select>
         </label>
         {/* ⭐ Merchant filter */}
@@ -511,7 +518,7 @@ const ExpenseList = () => {
                       <td className="px-4 py-3 text-sm text-gray-700 dark:text-gray-300 glass:text-glass-on-surface whitespace-nowrap">
                         {(() => {
                           const account = accounts.find((a) => a.id === e.accountId);
-                          const channelMeta = e.paymentChannel ? getChannelMeta(e.paymentChannel) : null;
+                          const channelMeta = e.paymentChannel ? getModeDisplay(e.paymentChannel) : null;
                           if (!account && !channelMeta) {
                             return <span className="text-gray-400 glass:text-white/40">—</span>;
                           }

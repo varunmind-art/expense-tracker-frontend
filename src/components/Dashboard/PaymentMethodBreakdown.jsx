@@ -5,6 +5,7 @@ import { XMarkIcon } from '@heroicons/react/24/outline';
 import { formatIndianCurrency } from '../../utils/helpers';
 import { computePaymentBreakdown } from '../../utils/paymentBreakdown';
 import { useTheme } from '../../context/ThemeContext';
+import { usePaymentModes } from '../../context/PaymentModesContext';
 import { useViewNavigate } from '../../hooks/useViewNavigate';
 import { runViewTransition } from '../../utils/viewTransitions';
 
@@ -196,14 +197,15 @@ const PaymentMethodDrawer = ({ selected, mode, expenses, periodLabel, onClose })
 
 const PaymentMethodBreakdown = ({ expenses = [], accounts = [], periodLabel = '' }) => {
   const { isGlass } = useTheme();
+  const { paymentModes } = usePaymentModes();
   const navigate = useViewNavigate();
   const [mode, setMode] = useState('channel'); // 'channel' | 'account'
   const [hoveredKey, setHoveredKey] = useState(null);
   const [selectedItem, setSelectedItem] = useState(null);
 
   const breakdown = useMemo(
-    () => computePaymentBreakdown(expenses, accounts, mode),
-    [expenses, accounts, mode]
+    () => computePaymentBreakdown(expenses, accounts, mode, paymentModes),
+    [expenses, accounts, mode, paymentModes]
   );
 
   const activeItem = hoveredKey
@@ -226,6 +228,13 @@ const PaymentMethodBreakdown = ({ expenses = [], accounts = [], periodLabel = ''
           <h3 className="section-title text-gray-800 dark:text-white glass:text-white glass-text-shadow">
             Payment methods
           </h3>
+          <button
+            type="button"
+            onClick={() => navigate('/accounts?tab=modes')}
+            className="text-xs font-medium text-blue-600 dark:text-blue-400 glass:text-glass-secondary hover:underline"
+          >
+            Manage modes
+          </button>
         </div>
         <p className="text-sm text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant">
           No expenses logged in this period yet. Tag UPI, card, cash, or account when adding expenses to see payment analytics here.
@@ -276,6 +285,13 @@ const PaymentMethodBreakdown = ({ expenses = [], accounts = [], periodLabel = ''
               ))}
             </div>
 
+            <button
+              type="button"
+              onClick={() => navigate('/accounts?tab=modes')}
+              className="text-xs font-medium text-gray-600 dark:text-gray-300 glass:text-glass-on-surface-variant hover:text-blue-600 dark:hover:text-blue-400 glass:hover:text-white hover:underline"
+            >
+              Manage modes
+            </button>
             <button
               type="button"
               onClick={() => navigate('/expenses?view=insights')}

@@ -125,7 +125,16 @@ const CommandPalette = () => {
       run: () => navigate('/expenses?new=1', { focusHeading: false }),
     };
 
-    return [quickAction, ...navItems, ...themeItems];
+    const manageModesAction = {
+      id: 'action:payment-modes',
+      group: 'Quick actions',
+      label: 'Manage payment modes',
+      subtitle: 'Add, rename, restyle, or delete saved payment modes',
+      keywords: 'payment mode modes upi card cash wallet custom edit delete add',
+      run: () => navigate('/accounts?tab=modes'),
+    };
+
+    return [quickAction, manageModesAction, ...navItems, ...themeItems];
   }, [navigate, setTheme, setGlassPalette, livePulse, toggleLivePulse]);
 
   const items = useMemo(() => {
