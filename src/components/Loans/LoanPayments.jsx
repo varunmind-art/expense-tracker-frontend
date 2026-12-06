@@ -75,7 +75,7 @@ const LoanPayments = ({ loanId, payments = [], totals = null, outstanding = null
   };
 
   return (
-    <div className="glass-surface-dense overflow-hidden">
+    <div className="glass-surface overflow-hidden">
       <div className="p-6 pb-3">
         <h2 className="text-lg font-semibold text-gray-800 dark:text-white glass:text-white">Payment history</h2>
         <p className="text-xs text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant mt-1">

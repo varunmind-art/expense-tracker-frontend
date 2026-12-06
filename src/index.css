@@ -230,7 +230,12 @@
 
   /* Level 2: Standard Frosted Glass Card */
   .glass-surface {
-    @apply bg-white dark:bg-gray-800 rounded-lg shadow transition-colors duration-200;
+    @apply bg-white dark:bg-gray-800 rounded-lg shadow;
+    position: relative;
+    transition:
+      background-color 200ms ease,
+      border-color 220ms ease,
+      box-shadow 240ms var(--ease-out-expo);
   }
 
   html.glass .glass-surface {
@@ -247,7 +252,12 @@
 
   /* Level 2B: Higher-opacity tinted glass for dense tables / ledgers */
   .glass-surface-dense {
-    @apply bg-white dark:bg-gray-800 rounded-lg shadow transition-colors duration-200;
+    @apply bg-white dark:bg-gray-800 rounded-lg shadow;
+    position: relative;
+    transition:
+      background-color 200ms ease,
+      border-color 220ms ease,
+      box-shadow 240ms var(--ease-out-expo);
   }
 
   html.glass .glass-surface-dense {
@@ -261,21 +271,112 @@
       0 8px 32px 0 rgba(0, 0, 0, 0.28);
   }
 
-  /* Level 3: Elevated Glass (Modals, Drawers, Dropdowns, Auth cards) */
+  /* Pointer-reactive ambient hover halo for every section card */
+  @media (hover: hover) and (pointer: fine) {
+    .glass-surface::before,
+    .glass-surface-dense::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 240ms ease;
+      background: radial-gradient(
+        340px circle at var(--halo-x, 50%) var(--halo-y, 0%),
+        rgba(59, 130, 246, 0.08),
+        transparent 70%
+      );
+    }
+
+    html.dark .glass-surface::before,
+    html.dark .glass-surface-dense::before {
+      background: radial-gradient(
+        360px circle at var(--halo-x, 50%) var(--halo-y, 0%),
+        rgba(96, 165, 250, 0.11),
+        transparent 70%
+      );
+    }
+
+    html.glass.glass-aurora .glass-surface::before,
+    html.glass.glass-aurora .glass-surface-dense::before {
+      background: radial-gradient(
+        380px circle at var(--halo-x, 50%) var(--halo-y, 0%),
+        rgba(196, 181, 253, 0.16),
+        rgba(244, 114, 182, 0.06) 42%,
+        transparent 72%
+      );
+    }
+
+    html.glass.glass-fintech .glass-surface::before,
+    html.glass.glass-fintech .glass-surface-dense::before {
+      background: radial-gradient(
+        380px circle at var(--halo-x, 50%) var(--halo-y, 0%),
+        rgba(110, 231, 183, 0.15),
+        rgba(56, 189, 248, 0.07) 42%,
+        transparent 72%
+      );
+    }
+
+    .glass-surface:hover::before,
+    .glass-surface-dense:hover::before {
+      opacity: 1;
+    }
+
+    .glass-surface:hover,
+    .glass-surface-dense:hover {
+      box-shadow:
+        0 0 0 1px rgba(59, 130, 246, 0.22),
+        0 12px 30px -8px rgba(59, 130, 246, 0.18),
+        0 4px 12px rgba(0, 0, 0, 0.06);
+    }
+
+    html.dark .glass-surface:hover,
+    html.dark .glass-surface-dense:hover {
+      box-shadow:
+        0 0 0 1px rgba(96, 165, 250, 0.30),
+        0 0 26px rgba(59, 130, 246, 0.16),
+        0 12px 32px rgba(0, 0, 0, 0.38);
+    }
+
+    html.glass.glass-aurora .glass-surface:hover,
+    html.glass.glass-aurora .glass-surface-dense:hover {
+      border-color: rgba(196, 181, 253, 0.42);
+      box-shadow:
+        inset 0 1px 0 0 rgba(255, 255, 255, 0.40),
+        inset 1px 0 0 0 rgba(255, 255, 255, 0.18),
+        0 0 0 1px rgba(167, 139, 250, 0.28),
+        0 0 30px rgba(139, 92, 246, 0.28),
+        0 14px 38px rgba(0, 0, 0, 0.30);
+    }
+
+    html.glass.glass-fintech .glass-surface:hover,
+    html.glass.glass-fintech .glass-surface-dense:hover {
+      border-color: rgba(110, 231, 183, 0.40);
+      box-shadow:
+        inset 0 1px 0 0 rgba(255, 255, 255, 0.38),
+        inset 1px 0 0 0 rgba(255, 255, 255, 0.16),
+        0 0 0 1px rgba(56, 189, 248, 0.26),
+        0 0 30px rgba(16, 185, 129, 0.24),
+        0 14px 38px rgba(0, 0, 0, 0.30);
+    }
+  }
+
+  /* Level 3: Elevated Glass (Modals, Drawers, Popovers, Auth cards) */
   .glass-surface-elevated {
     @apply bg-white dark:bg-gray-800 rounded-lg shadow-xl transition-colors duration-200;
   }
 
   html.glass .glass-surface-elevated {
-    background: linear-gradient(145deg, rgba(34, 42, 61, 0.66) 0%, rgba(15, 23, 44, 0.76) 100%);
-    backdrop-filter: blur(40px);
-    -webkit-backdrop-filter: blur(40px);
+    background: linear-gradient(145deg, rgba(16, 23, 44, 0.92) 0%, rgba(10, 15, 32, 0.96) 100%);
+    backdrop-filter: blur(44px) saturate(160%);
+    -webkit-backdrop-filter: blur(44px) saturate(160%);
     border: 1px solid rgba(255, 255, 255, 0.24);
     border-radius: 1.5rem;
     box-shadow:
-      inset 0 1px 0 0 rgba(255, 255, 255, 0.30),
-      inset 1px 0 0 0 rgba(255, 255, 255, 0.14),
-      0 16px 48px 0 rgba(0, 0, 0, 0.42);
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.28),
+      inset 1px 0 0 0 rgba(255, 255, 255, 0.12),
+      0 20px 56px 0 rgba(0, 0, 0, 0.58);
   }
 
   /* Springy entry animation for modals, popovers, drawers, and bottom sheets */
@@ -299,15 +400,30 @@
     }
   }
 
-  /* Modal & Drawer Backdrop Scrim */
+  /* Modal & Drawer Backdrop Scrim — cleanly dulls out background content */
   .glass-scrim {
-    @apply bg-black/50;
+    @apply bg-black/60;
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
   }
 
   html.glass .glass-scrim {
-    background: rgba(6, 14, 32, 0.56);
-    backdrop-filter: blur(6px);
-    -webkit-backdrop-filter: blur(6px);
+    background: rgba(4, 9, 22, 0.74);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+
+  /* Lighter backdrop scrim for floating nav popovers (dims & blurs page + catches outside clicks) */
+  .glass-popover-scrim {
+    background: rgba(15, 23, 42, 0.16);
+    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
+  }
+
+  html.glass .glass-popover-scrim {
+    background: rgba(4, 9, 22, 0.48);
+    backdrop-filter: blur(5px);
+    -webkit-backdrop-filter: blur(5px);
   }
 
   /* Level 3: Elevated Frosted Slide-Over Drawer */
@@ -316,13 +432,13 @@
   }
 
   html.glass .glass-drawer {
-    background: linear-gradient(160deg, rgba(28, 37, 60, 0.68) 0%, rgba(13, 21, 41, 0.78) 100%);
-    backdrop-filter: blur(40px);
-    -webkit-backdrop-filter: blur(40px);
+    background: linear-gradient(160deg, rgba(16, 23, 44, 0.93) 0%, rgba(10, 15, 32, 0.96) 100%);
+    backdrop-filter: blur(44px) saturate(160%);
+    -webkit-backdrop-filter: blur(44px) saturate(160%);
     border-left: 1px solid rgba(255, 255, 255, 0.24);
     box-shadow:
       inset 1px 0 0 0 rgba(255, 255, 255, 0.24),
-      -16px 0 48px 0 rgba(0, 0, 0, 0.45);
+      -18px 0 56px 0 rgba(0, 0, 0, 0.56);
   }
 
   .glass-drawer-header {
@@ -330,7 +446,7 @@
   }
 
   html.glass .glass-drawer-header {
-    background: rgba(15, 23, 44, 0.62);
+    background: rgba(12, 18, 36, 0.88);
     backdrop-filter: blur(24px);
     -webkit-backdrop-filter: blur(24px);
     border-bottom: 1px solid rgba(255, 255, 255, 0.16);

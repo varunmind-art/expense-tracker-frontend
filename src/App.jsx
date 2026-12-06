@@ -11,6 +11,7 @@ import Navbar from './components/Layout/Navbar';
 import MobileDock from './components/Layout/MobileDock';
 import ErrorBoundary from './components/Common/ErrorBoundary';
 import OfflineBanner from './components/Common/OfflineBanner';
+import { useCardHalo } from './hooks/useCardHalo';
 
 // Route-level code splitting keeps the initial bundle small while lazily
 // loading charts, loan tables, and secondary tools on navigation.
@@ -52,6 +53,7 @@ const NotFound = () => (
 function App() {
   const { token, loading } = useAuth();
   const { isGlass } = useTheme();
+  useCardHalo();
 
   if (loading) {
     return (

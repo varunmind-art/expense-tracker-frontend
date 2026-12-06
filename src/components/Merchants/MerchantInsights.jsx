@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../../api/client';
 import toast from 'react-hot-toast';
@@ -46,6 +46,8 @@ const ManageMerchantsPanel = () => {
   // ⭐ alias state per merchant
   const [aliasInputId, setAliasInputId] = useState(null);
   const [aliasInput, setAliasInput] = useState('');
+  const newNameInputRef = useRef(null);
+  const aliasInputRef = useRef(null);
 
   const fetchMerchants = async () => {
     try {
@@ -75,15 +77,20 @@ const ManageMerchantsPanel = () => {
 
   const handleCreate = async (e) => {
     e.preventDefault();
-    if (!newName.trim()) return;
+    const trimmed = newName.trim();
+    if (!trimmed) {
+      toast('Enter a merchant name to add');
+      newNameInputRef.current?.focus();
+      return;
+    }
     setSubmitting(true);
     try {
-      const res = await api.post('/merchant-list', { name: newName.trim() });
+      const res = await api.post('/merchant-list', { name: trimmed });
       setMerchants((prev) => [res.data, ...prev]);
       setNewName('');
-      toast.success('Merchant added');
+      toast.success(`Merchant "${trimmed}" added`);
     } catch (err) {
-      toast.error(err.response?.data?.error || 'Failed');
+      toast.error(err.response?.data?.error || 'Failed to add merchant');
     } finally {
       setSubmitting(false);
     }
@@ -138,7 +145,11 @@ const ManageMerchantsPanel = () => {
   // ⭐ Add an alias
   const handleAddAlias = async (merchantId) => {
     const alias = aliasInput.trim();
-    if (!alias) return;
+    if (!alias) {
+      toast('Enter an alias name first');
+      aliasInputRef.current?.focus();
+      return;
+    }
     try {
       const res = await api.post(`/merchant-list/${merchantId}/aliases`, { alias });
       setMerchants((prev) => prev.map((x) => (x.id === merchantId ? res.data : x)));
@@ -187,6 +198,7 @@ const ManageMerchantsPanel = () => {
       {/* Add new */}
       <form onSubmit={handleCreate} className="flex flex-wrap gap-2 mb-4">
         <input
+          ref={newNameInputRef}
           type="text"
           placeholder="Add a new merchant…"
           value={newName}
@@ -195,10 +207,10 @@ const ManageMerchantsPanel = () => {
         />
         <button
           type="submit"
-          disabled={submitting || !newName.trim()}
+          disabled={submitting}
           className="px-4 py-2 glass-btn-primary text-sm disabled:opacity-50"
         >
-          {submitting ? '…' : '+ Add'}
+          {submitting ? 'Adding…' : '+ Add'}
         </button>
       </form>
 
@@ -286,6 +298,7 @@ const ManageMerchantsPanel = () => {
               {aliasInputId === m.id && (
                 <div className="flex gap-2 mt-2">
                   <input
+                    ref={aliasInputRef}
                     type="text"
                     value={aliasInput}
                     onChange={(e) => setAliasInput(e.target.value)}
@@ -297,8 +310,8 @@ const ManageMerchantsPanel = () => {
                     className="flex-1 px-2.5 py-1 text-sm glass-input"
                     autoFocus
                   />
-                  <button onClick={() => handleAddAlias(m.id)} className="px-3 py-1 bg-purple-600 hover:bg-purple-700 text-white rounded text-xs glass-btn-primary">Add</button>
-                  <button onClick={() => setAliasInputId(null)} className="px-3 py-1 glass-btn-ghost text-xs">Cancel</button>
+                  <button type="button" onClick={() => handleAddAlias(m.id)} className="px-3 py-1 bg-purple-600 hover:bg-purple-700 text-white rounded text-xs glass-btn-primary">Add</button>
+                  <button type="button" onClick={() => setAliasInputId(null)} className="px-3 py-1 glass-btn-ghost text-xs">Cancel</button>
                 </div>
               )}
             </div>
