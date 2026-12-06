@@ -7,6 +7,7 @@ import ExpenseForm from './ExpenseForm';
 import ExpenseTrendChart from './ExpenseTrendChart';
 import PaymentInsights from './PaymentInsights';
 import { formatIndianCurrency } from '../../utils/helpers';
+import { getChannelMeta } from '../../utils/paymentBreakdown';
 import { runViewTransition } from '../../utils/viewTransitions';
 import {
   MONTH_OPTIONS,
@@ -478,71 +479,96 @@ const ExpenseList = () => {
                   const isSav = (e.type || 'EXPENSE') === 'SAVINGS';
                   return (
                     <tr key={e.id} className="hover:bg-gray-50 dark:hover:bg-gray-700 transition">
-                      <td className="px-4 py-3 text-sm text-gray-700 dark:text-gray-300 glass:text-glass-on-surface tabular-nums">
+                      <td className="px-4 py-3 text-sm text-gray-700 dark:text-gray-300 glass:text-glass-on-surface tabular-nums whitespace-nowrap">
                         {new Date(e.date).toLocaleDateString()}
                       </td>
-                      <td className="px-4 py-3 text-sm">
+                      <td className="px-4 py-3 text-sm whitespace-nowrap">
                         {isSav ? (
-                          <span className="px-2 py-1 rounded text-xs font-medium bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300 glass:bg-emerald-400/20 glass:text-emerald-200 glass:border glass:border-emerald-300/30 glass:rounded-full">
-                            🏦 Savings
+                          <span className="inline-flex items-center gap-1 whitespace-nowrap px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300 glass:bg-emerald-400/20 glass:text-emerald-200 glass:border glass:border-emerald-300/30">
+                            <span aria-hidden="true">🏦</span>
+                            <span>Savings</span>
                           </span>
                         ) : (
-                          <span className="px-2 py-1 rounded text-xs font-medium bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-300 glass:bg-sky-400/20 glass:text-sky-200 glass:border glass:border-sky-300/30 glass:rounded-full">
-                            💰 Expense
+                          <span className="inline-flex items-center gap-1 whitespace-nowrap px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-300 glass:bg-sky-400/20 glass:text-sky-200 glass:border glass:border-sky-300/30">
+                            <span aria-hidden="true">💰</span>
+                            <span>Expense</span>
                           </span>
                         )}
                       </td>
-                      <td className="px-4 py-3 text-sm text-gray-700 dark:text-gray-300 glass:text-glass-on-surface">
+                      <td className="px-4 py-3 text-sm text-gray-700 dark:text-gray-300 glass:text-glass-on-surface whitespace-nowrap">
                         {e.category?.icon} {e.category?.name}
                       </td>
                       <td className="px-4 py-3 text-sm text-gray-700 dark:text-gray-300 glass:text-glass-on-surface">
                         {e.merchant ? (
-                          <span className="inline-flex items-center gap-1">
-                            <span className="text-gray-400">🏪</span>
+                          <span className="inline-flex items-center gap-1.5">
+                            <span className="text-gray-400 shrink-0" aria-hidden="true">🏪</span>
                             <span>{e.merchant}</span>
                           </span>
                         ) : (
                           <span className="text-gray-400 glass:text-white/40">—</span>
                         )}
                       </td>
-                      <td className="px-4 py-3 text-sm text-gray-700 dark:text-gray-300 glass:text-glass-on-surface">
+                      <td className="px-4 py-3 text-sm text-gray-700 dark:text-gray-300 glass:text-glass-on-surface whitespace-nowrap">
                         {(() => {
                           const account = accounts.find((a) => a.id === e.accountId);
-                          if (!account) return <span className="text-gray-400 glass:text-white/40">—</span>;
-                          return (
-                            <span className="inline-flex flex-col">
-                              <span className="inline-flex items-center gap-1">
-                                <span className="text-xs px-1.5 py-0.5 rounded bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 glass:bg-white/10 glass:text-glass-on-surface glass:border glass:border-white/15">
-                                  {account.type === 'CREDIT_CARD' ? 'Card' : 'Bank'}
-                                </span>
-                                <span>{account.name}</span>
+                          const channelMeta = e.paymentChannel ? getChannelMeta(e.paymentChannel) : null;
+                          if (!account && !channelMeta) {
+                            return <span className="text-gray-400 glass:text-white/40">—</span>;
+                          }
+                          if (!account && channelMeta) {
+                            return (
+                              <span className="inline-flex items-center gap-1 whitespace-nowrap px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 glass:bg-white/10 glass:text-glass-on-surface glass:border glass:border-white/15">
+                                <span aria-hidden="true">{channelMeta.icon}</span>
+                                <span>{channelMeta.label}</span>
                               </span>
-                              {e.paymentChannel && (
-                                <span className="text-xs text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant">{e.paymentChannel}</span>
+                            );
+                          }
+                          const isCreditCard = account.type === 'CREDIT_CARD';
+                          const showChannelSublabel =
+                            channelMeta && !(isCreditCard && e.paymentChannel === 'CARD');
+                          return (
+                            <div className="inline-flex flex-col gap-0.5">
+                              <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                                <span className="text-[11px] font-medium px-1.5 py-0.5 rounded-md bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 glass:bg-white/10 glass:text-glass-on-surface glass:border glass:border-white/15">
+                                  {isCreditCard ? 'Card' : 'Bank'}
+                                </span>
+                                <span className="font-medium text-gray-800 dark:text-white glass:text-white">
+                                  {account.name}
+                                </span>
+                              </span>
+                              {showChannelSublabel && (
+                                <span className="text-xs text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant inline-flex items-center gap-1 whitespace-nowrap">
+                                  <span aria-hidden="true">{channelMeta.icon}</span>
+                                  <span>{channelMeta.label}</span>
+                                </span>
                               )}
-                            </span>
+                            </div>
                           );
                         })()}
                       </td>
-                      <td className="px-4 py-3 text-sm text-gray-700 dark:text-gray-300 glass:text-glass-on-surface-variant">{e.note || '-'}</td>
-                      <td className={`px-4 py-3 text-sm font-semibold text-right tabular-nums ${
+                      <td className="px-4 py-3 text-sm text-gray-700 dark:text-gray-300 glass:text-glass-on-surface-variant min-w-[140px]">
+                        {e.note || '-'}
+                      </td>
+                      <td className={`px-4 py-3 text-sm font-semibold text-right tabular-nums whitespace-nowrap ${
                         isSav ? 'text-green-600 dark:text-green-400 glass:text-emerald-300' : 'text-gray-800 dark:text-white glass:text-white'
                       }`}>
                         {formatIndianCurrency(amount)}
                       </td>
-                      <td className="px-4 py-3 text-center space-x-2">
-                        <button
-                          onClick={() => { setEditingExpense(e); setShowForm(true); }}
-                          className="text-blue-600 dark:text-blue-400 glass:text-glass-secondary hover:underline text-sm"
-                        >
-                          Edit
-                        </button>
-                        <button
-                          onClick={() => handleDelete(e.id)}
-                          className="text-red-600 dark:text-red-400 glass:text-glass-error hover:underline text-sm"
-                        >
-                          Delete
-                        </button>
+                      <td className="px-4 py-3 text-center whitespace-nowrap">
+                        <div className="inline-flex items-center gap-3">
+                          <button
+                            onClick={() => { setEditingExpense(e); setShowForm(true); }}
+                            className="text-blue-600 dark:text-blue-400 glass:text-glass-secondary hover:underline text-sm"
+                          >
+                            Edit
+                          </button>
+                          <button
+                            onClick={() => handleDelete(e.id)}
+                            className="text-red-600 dark:text-red-400 glass:text-glass-error hover:underline text-sm"
+                          >
+                            Delete
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   );

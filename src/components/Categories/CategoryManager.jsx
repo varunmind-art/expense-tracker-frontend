@@ -395,7 +395,7 @@ const CategoryManager = () => {
                   <p className="font-semibold text-gray-800 dark:text-white glass:text-white">{c.name}</p>
                   <div className="flex items-center gap-2 mt-1">
                     <span
-                      className={`text-xs px-2 py-0.5 rounded font-medium ${
+                      className={`inline-flex items-center gap-1 whitespace-nowrap text-xs px-2 py-0.5 rounded font-medium ${
                         isSavings
                           ? 'bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300 glass:bg-emerald-400/20 glass:text-emerald-200 glass:border glass:border-emerald-300/30 glass:rounded-full'
                           : 'bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-300 glass:bg-sky-400/20 glass:text-sky-200 glass:border glass:border-sky-300/30 glass:rounded-full'
