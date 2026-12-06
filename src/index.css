@@ -233,9 +233,10 @@
     @apply bg-white dark:bg-gray-800 rounded-lg shadow;
     position: relative;
     transition:
+      transform 240ms var(--ease-out-expo),
       background-color 200ms ease,
       border-color 220ms ease,
-      box-shadow 240ms var(--ease-out-expo);
+      box-shadow 260ms var(--ease-out-expo);
   }
 
   html.glass .glass-surface {
@@ -255,9 +256,10 @@
     @apply bg-white dark:bg-gray-800 rounded-lg shadow;
     position: relative;
     transition:
+      transform 240ms var(--ease-out-expo),
       background-color 200ms ease,
       border-color 220ms ease,
-      box-shadow 240ms var(--ease-out-expo);
+      box-shadow 260ms var(--ease-out-expo);
   }
 
   html.glass .glass-surface-dense {
@@ -271,7 +273,7 @@
       0 8px 32px 0 rgba(0, 0, 0, 0.28);
   }
 
-  /* Pointer-reactive ambient hover halo for every section card */
+  /* Pointer-reactive luminous halo for every section card */
   @media (hover: hover) and (pointer: fine) {
     .glass-surface::before,
     .glass-surface-dense::before {
@@ -281,40 +283,42 @@
       border-radius: inherit;
       pointer-events: none;
       opacity: 0;
-      transition: opacity 240ms ease;
+      transition: opacity 220ms ease;
       background: radial-gradient(
-        340px circle at var(--halo-x, 50%) var(--halo-y, 0%),
-        rgba(59, 130, 246, 0.08),
-        transparent 70%
+        420px circle at var(--halo-x, 50%) var(--halo-y, 0%),
+        rgba(59, 130, 246, 0.14),
+        transparent 68%
       );
     }
 
     html.dark .glass-surface::before,
     html.dark .glass-surface-dense::before {
       background: radial-gradient(
-        360px circle at var(--halo-x, 50%) var(--halo-y, 0%),
-        rgba(96, 165, 250, 0.11),
+        420px circle at var(--halo-x, 50%) var(--halo-y, 0%),
+        rgba(96, 165, 250, 0.18),
+        transparent 68%
+      );
+    }
+
+    html.glass .glass-surface::before,
+    html.glass .glass-surface-dense::before,
+    html.glass[data-glass-palette="aurora"] .glass-surface::before,
+    html.glass[data-glass-palette="aurora"] .glass-surface-dense::before {
+      background: radial-gradient(
+        440px circle at var(--halo-x, 50%) var(--halo-y, 0%),
+        rgba(233, 213, 255, 0.26),
+        rgba(244, 114, 182, 0.12) 42%,
         transparent 70%
       );
     }
 
-    html.glass.glass-aurora .glass-surface::before,
-    html.glass.glass-aurora .glass-surface-dense::before {
+    html.glass[data-glass-palette="fintech"] .glass-surface::before,
+    html.glass[data-glass-palette="fintech"] .glass-surface-dense::before {
       background: radial-gradient(
-        380px circle at var(--halo-x, 50%) var(--halo-y, 0%),
-        rgba(196, 181, 253, 0.16),
-        rgba(244, 114, 182, 0.06) 42%,
-        transparent 72%
-      );
-    }
-
-    html.glass.glass-fintech .glass-surface::before,
-    html.glass.glass-fintech .glass-surface-dense::before {
-      background: radial-gradient(
-        380px circle at var(--halo-x, 50%) var(--halo-y, 0%),
-        rgba(110, 231, 183, 0.15),
-        rgba(56, 189, 248, 0.07) 42%,
-        transparent 72%
+        440px circle at var(--halo-x, 50%) var(--halo-y, 0%),
+        rgba(167, 243, 208, 0.24),
+        rgba(56, 189, 248, 0.13) 42%,
+        transparent 70%
       );
     }
 
@@ -325,40 +329,46 @@
 
     .glass-surface:hover,
     .glass-surface-dense:hover {
+      transform: translateY(-2px);
       box-shadow:
-        0 0 0 1px rgba(59, 130, 246, 0.22),
-        0 12px 30px -8px rgba(59, 130, 246, 0.18),
-        0 4px 12px rgba(0, 0, 0, 0.06);
+        0 0 0 1.5px rgba(59, 130, 246, 0.45),
+        0 0 24px rgba(99, 102, 241, 0.24),
+        0 14px 34px -6px rgba(59, 130, 246, 0.28);
     }
 
     html.dark .glass-surface:hover,
     html.dark .glass-surface-dense:hover {
       box-shadow:
-        0 0 0 1px rgba(96, 165, 250, 0.30),
-        0 0 26px rgba(59, 130, 246, 0.16),
-        0 12px 32px rgba(0, 0, 0, 0.38);
+        0 0 0 1.5px rgba(96, 165, 250, 0.60),
+        0 0 28px rgba(59, 130, 246, 0.38),
+        0 0 54px -6px rgba(99, 102, 241, 0.30),
+        0 14px 36px rgba(0, 0, 0, 0.44);
     }
 
-    html.glass.glass-aurora .glass-surface:hover,
-    html.glass.glass-aurora .glass-surface-dense:hover {
-      border-color: rgba(196, 181, 253, 0.42);
+    html.glass .glass-surface:hover,
+    html.glass .glass-surface-dense:hover,
+    html.glass[data-glass-palette="aurora"] .glass-surface:hover,
+    html.glass[data-glass-palette="aurora"] .glass-surface-dense:hover {
+      border-color: rgba(216, 180, 254, 0.72);
       box-shadow:
-        inset 0 1px 0 0 rgba(255, 255, 255, 0.40),
-        inset 1px 0 0 0 rgba(255, 255, 255, 0.18),
-        0 0 0 1px rgba(167, 139, 250, 0.28),
-        0 0 30px rgba(139, 92, 246, 0.28),
-        0 14px 38px rgba(0, 0, 0, 0.30);
+        inset 0 1px 0 0 rgba(255, 255, 255, 0.62),
+        inset 0 0 24px rgba(196, 181, 253, 0.14),
+        0 0 0 1.5px rgba(196, 181, 253, 0.52),
+        0 0 26px rgba(168, 85, 247, 0.52),
+        0 0 58px -4px rgba(236, 72, 153, 0.36),
+        0 16px 40px rgba(0, 0, 0, 0.34);
     }
 
-    html.glass.glass-fintech .glass-surface:hover,
-    html.glass.glass-fintech .glass-surface-dense:hover {
-      border-color: rgba(110, 231, 183, 0.40);
+    html.glass[data-glass-palette="fintech"] .glass-surface:hover,
+    html.glass[data-glass-palette="fintech"] .glass-surface-dense:hover {
+      border-color: rgba(110, 231, 183, 0.72);
       box-shadow:
-        inset 0 1px 0 0 rgba(255, 255, 255, 0.38),
-        inset 1px 0 0 0 rgba(255, 255, 255, 0.16),
-        0 0 0 1px rgba(56, 189, 248, 0.26),
-        0 0 30px rgba(16, 185, 129, 0.24),
-        0 14px 38px rgba(0, 0, 0, 0.30);
+        inset 0 1px 0 0 rgba(255, 255, 255, 0.60),
+        inset 0 0 24px rgba(110, 231, 183, 0.14),
+        0 0 0 1.5px rgba(56, 189, 248, 0.52),
+        0 0 26px rgba(16, 185, 129, 0.48),
+        0 0 58px -4px rgba(56, 189, 248, 0.36),
+        0 16px 40px rgba(0, 0, 0, 0.34);
     }
   }
 
@@ -700,6 +710,8 @@
     animation: none !important;
   }
 
+  .glass-surface:hover,
+  .glass-surface-dense:hover,
   .dashboard-stage:has([data-flow-trigger="spent"]:is(:hover, :focus-visible)) [data-spotlight="spent"],
   .dashboard-stage:has([data-flow-trigger="saved"]:is(:hover, :focus-visible)) [data-spotlight="saved"] {
     transform: none;
