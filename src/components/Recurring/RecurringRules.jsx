@@ -190,7 +190,7 @@ const RecurringRules = () => {
   return (
     <div>
       <div className="mb-6">
-        <h1 className="text-3xl font-bold text-gray-800 dark:text-white glass:text-white glass:tracking-tight glass-text-shadow">
+        <h1 className="page-title text-gray-800 dark:text-white glass:text-white glass-text-shadow">
           Recurring Rules
         </h1>
         <p className="text-sm text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant mt-1">
@@ -401,8 +401,8 @@ const RecurringRules = () => {
       {/* Edit modal */}
       {editingRule &&
         createPortal(
-          <div className="fixed inset-0 glass-scrim flex items-center justify-center z-50 p-4">
-            <div className="glass-surface-elevated max-w-md w-full p-6">
+          <div className="fixed inset-0 glass-scrim fade-scrim flex items-center justify-center z-50 p-4">
+            <div className="glass-surface-elevated spring-pop max-w-md w-full p-6">
               <h2 className="text-2xl font-bold text-gray-800 dark:text-white glass:text-white mb-4">Edit Recurring Rule</h2>
               <form
                 onSubmit={(e) => {

@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { flushSync } from 'react-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import api from '../../api/client';
 import toast from 'react-hot-toast';
 import { formatIndianCurrency } from '../../utils/helpers';
+import { useViewNavigate } from '../../hooks/useViewNavigate';
+import { runViewTransition } from '../../utils/viewTransitions';
 import {
   BUTTON,
   CARD,
@@ -34,7 +37,9 @@ const TABS = [
 
 const LoanDetail = () => {
   const { id } = useParams();
-  const navigate = useNavigate();
+  const location = useLocation();
+  const navigate = useViewNavigate();
+  const previewLoanName = location.state?.loanName || '';
 
   const [loan, setLoan] = useState(null);
   const [summary, setSummary] = useState(null);
@@ -152,7 +157,34 @@ const LoanDetail = () => {
   };
 
   if (loading) {
-    return <div className="text-center py-10">Loading...</div>;
+    return (
+      <div>
+        <div className="mb-4">
+          <Link
+            to="/loans"
+            onClick={(e) => {
+              if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+              e.preventDefault();
+              navigate('/loans');
+            }}
+            className="text-sm text-blue-600 dark:text-blue-400 glass:text-glass-secondary hover:underline"
+          >
+            ← My Loans
+          </Link>
+        </div>
+        {previewLoanName && (
+          <h1
+            style={{ viewTransitionName: 'loan-hero-title' }}
+            className="page-title vt-heading text-gray-800 dark:text-white glass:text-white glass-text-shadow mb-6"
+          >
+            {previewLoanName}
+          </h1>
+        )}
+        <div className="text-center py-10 text-gray-600 dark:text-gray-300 glass:text-glass-on-surface-variant">
+          Loading...
+        </div>
+      </div>
+    );
   }
 
   if (!loan) {
@@ -173,14 +205,25 @@ const LoanDetail = () => {
   return (
     <div>
       <div className="mb-4">
-        <Link to="/loans" className="text-sm text-blue-600 dark:text-blue-400 glass:text-glass-secondary hover:underline">
+        <Link
+          to="/loans"
+          onClick={(e) => {
+            if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+            e.preventDefault();
+            navigate('/loans');
+          }}
+          className="text-sm text-blue-600 dark:text-blue-400 glass:text-glass-secondary hover:underline"
+        >
           ← My Loans
         </Link>
       </div>
 
       <div className="flex flex-wrap justify-between items-start gap-4 mb-6">
         <div>
-          <h1 className="text-3xl font-bold text-gray-800 dark:text-white glass:text-white glass:tracking-tight glass-text-shadow">
+          <h1
+            style={{ viewTransitionName: 'loan-hero-title' }}
+            className="page-title vt-heading text-gray-800 dark:text-white glass:text-white glass-text-shadow"
+          >
             {loan.name}
           </h1>
           <p className="text-sm text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant mt-1">
@@ -209,7 +252,7 @@ const LoanDetail = () => {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+      <div className="snap-rail md:grid-cols-2 lg:grid-cols-4 md:gap-4 mb-6">
         <div className={CARD}>
           <p className="text-sm text-gray-500 dark:text-gray-400">Reconciled bank balance</p>
           <p className="text-2xl font-bold text-blue-700 dark:text-blue-300">
@@ -279,7 +322,7 @@ const LoanDetail = () => {
             </div>
             <div className="w-full h-3 bg-gray-200 dark:bg-gray-700 glass:bg-white/10 rounded-full overflow-hidden">
               <div
-                className="h-full bg-blue-600 dark:bg-blue-500 glass-aurora:bg-gradient-to-r glass-aurora:from-indigo-400 glass-aurora:to-pink-400 glass-fintech:bg-gradient-to-r glass-fintech:from-sky-400 glass-fintech:to-emerald-400 rounded-full transition-all"
+                className="h-full bg-blue-600 dark:bg-blue-500 glass-aurora:bg-gradient-to-r glass-aurora:from-indigo-400 glass-aurora:to-pink-400 glass-fintech:bg-gradient-to-r glass-fintech:from-sky-400 glass-fintech:to-emerald-400 rounded-full transition-[width] duration-500"
                 style={{ width: progressWidth(activeSummary.progressPercent) }}
               />
             </div>
@@ -341,7 +384,7 @@ const LoanDetail = () => {
           <button
             key={option.value}
             type="button"
-            onClick={() => setTab(option.value)}
+            onClick={() => runViewTransition(() => flushSync(() => setTab(option.value)))}
             className={`px-4 py-2 text-sm font-medium -mb-px border-b-2 transition ${
               tab === option.value
                 ? 'border-blue-600 text-blue-600 dark:text-blue-400 glass:border-white glass:text-white glass:bg-white/10 glass:rounded-t-xl'

@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { flushSync } from 'react-dom';
+import { Link } from 'react-router-dom';
 import api from '../../api/client';
 import toast from 'react-hot-toast';
 import { formatIndianCurrency } from '../../utils/helpers';
+import { useViewNavigate } from '../../hooks/useViewNavigate';
 import {
   ALLOCATION_PENDING_LABEL,
   BUTTON,
@@ -21,7 +23,13 @@ import {
 const LoansList = () => {
   const [loans, setLoans] = useState([]);
   const [loading, setLoading] = useState(true);
-  const navigate = useNavigate();
+  const [morphingLoanId, setMorphingLoanId] = useState(null);
+  const viewNavigate = useViewNavigate();
+
+  const openLoanDetail = (loan) => {
+    flushSync(() => setMorphingLoanId(loan.id));
+    viewNavigate(`/loans/${loan.id}`, { state: { loanName: loan.name } });
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -80,21 +88,21 @@ const LoansList = () => {
     <div>
       <div className="flex flex-wrap justify-between items-center gap-4 mb-6">
         <div>
-          <h1 className="text-3xl font-bold text-gray-800 dark:text-white glass:text-white glass:tracking-tight glass-text-shadow">
+          <h1 className="page-title text-gray-800 dark:text-white glass:text-white glass-text-shadow">
             My Loans
           </h1>
           <p className="text-sm text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant mt-1">
             Track every loan, its balance and what a prepayment would save you.
           </p>
         </div>
-        <Link to="/loans/new" className={BUTTON.primary}>
+        <Link to="/loans/new" className={`${BUTTON.primary} touch-target`}>
           + Add Loan
         </Link>
       </div>
 
       {loans.length > 0 && (
         <>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
+          <div className="snap-rail md:grid-cols-2 lg:grid-cols-4 md:gap-4 mb-4">
             <div className={CARD}>
               <p className="text-sm text-gray-500 dark:text-gray-400">Principal outstanding</p>
               <p
@@ -182,7 +190,7 @@ const LoansList = () => {
             return (
               <div
                 key={loan.id}
-                className={`${CARD} flex flex-col ${
+                className={`${CARD} cq-card flex flex-col ${
                   loan.isActive ? '' : 'opacity-75'
                 }`}
               >
@@ -190,7 +198,17 @@ const LoansList = () => {
                   <div className="min-w-0">
                     <Link
                       to={`/loans/${loan.id}`}
-                      className="text-lg font-semibold text-gray-800 dark:text-white hover:text-blue-600 dark:hover:text-blue-400 truncate block"
+                      onClick={(e) => {
+                        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                        e.preventDefault();
+                        openLoanDetail(loan);
+                      }}
+                      style={
+                        morphingLoanId === loan.id
+                          ? { viewTransitionName: 'loan-hero-title' }
+                          : undefined
+                      }
+                      className="vt-heading text-lg font-semibold text-gray-800 dark:text-white hover:text-blue-600 dark:hover:text-blue-400 truncate block"
                     >
                       {loan.name}
                     </Link>
@@ -208,7 +226,7 @@ const LoansList = () => {
                 <div className="grid grid-cols-2 gap-3 mb-4">
                   <div>
                     <p className="text-xs text-gray-500 dark:text-gray-400">Reconciled bank balance</p>
-                    <p className="text-lg font-bold text-gray-800 dark:text-white">
+                    <p className="text-lg font-bold text-gray-800 dark:text-white tabular-nums">
                       {summary.bankBalance === null || summary.bankBalance === undefined
                         ? '—'
                         : formatIndianCurrency(summary.bankBalance)}
@@ -219,7 +237,7 @@ const LoansList = () => {
                   </div>
                   <div>
                     <p className="text-xs text-gray-500 dark:text-gray-400">Repaid (recorded)</p>
-                    <p className="text-lg font-bold text-gray-800 dark:text-white">
+                    <p className="text-lg font-bold text-gray-800 dark:text-white tabular-nums">
                       {formatIndianCurrency(summary.totalRepaid)}
                     </p>
                     <p className="text-xs text-gray-500 dark:text-gray-400">
@@ -245,7 +263,7 @@ const LoansList = () => {
                       </div>
                       <div className="w-full h-2 bg-gray-200 dark:bg-gray-700 glass:bg-white/10 rounded-full overflow-hidden">
                         <div
-                          className="h-full bg-blue-600 dark:bg-blue-500 glass-aurora:bg-gradient-to-r glass-aurora:from-indigo-400 glass-aurora:to-pink-400 glass-fintech:bg-gradient-to-r glass-fintech:from-sky-400 glass-fintech:to-emerald-400 rounded-full transition-all"
+                          className="h-full bg-blue-600 dark:bg-blue-500 glass-aurora:bg-gradient-to-r glass-aurora:from-indigo-400 glass-aurora:to-pink-400 glass-fintech:bg-gradient-to-r glass-fintech:from-sky-400 glass-fintech:to-emerald-400 rounded-full transition-[width] duration-500"
                           style={{ width: progressWidth(summary.progressPercent) }}
                         />
                       </div>
@@ -253,28 +271,28 @@ const LoansList = () => {
                   )}
                 </div>
 
-                <dl className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs mb-4">
+                <dl className="cq-loan-stats text-xs mb-4">
                   <div>
                     <dt className="text-gray-500 dark:text-gray-400">Rate</dt>
-                    <dd className="text-gray-800 dark:text-gray-200 font-medium">
+                    <dd className="text-gray-800 dark:text-gray-200 font-medium tabular-nums">
                       {formatPercent(loan.interestRate)}
                     </dd>
                   </div>
                   <div>
                     <dt className="text-gray-500 dark:text-gray-400">Contractual EMI</dt>
-                    <dd className="text-gray-800 dark:text-gray-200 font-medium">
+                    <dd className="text-gray-800 dark:text-gray-200 font-medium tabular-nums">
                       {loan.emiAmount ? formatIndianCurrency(loan.emiAmount) : '—'}
                     </dd>
                   </div>
                   <div>
                     <dt className="text-gray-500 dark:text-gray-400">Interest posted</dt>
-                    <dd className="text-gray-800 dark:text-gray-200 font-medium">
+                    <dd className="text-gray-800 dark:text-gray-200 font-medium tabular-nums">
                       {formatIndianCurrency(summary.totalInterestPosted)}
                     </dd>
                   </div>
                   <div>
                     <dt className="text-gray-500 dark:text-gray-400">Next scheduled</dt>
-                    <dd className="text-gray-800 dark:text-gray-200 font-medium">
+                    <dd className="text-gray-800 dark:text-gray-200 font-medium tabular-nums">
                       {nextScheduledLabel(summary)}
                     </dd>
                   </div>
@@ -291,14 +309,14 @@ const LoansList = () => {
                 <div className="flex flex-wrap items-center gap-2 mt-auto">
                   <button
                     type="button"
-                    onClick={() => navigate(`/loans/${loan.id}`)}
+                    onClick={() => openLoanDetail(loan)}
                     className={BUTTON.subtle}
                   >
                     View
                   </button>
                   <button
                     type="button"
-                    onClick={() => navigate(`/loans/${loan.id}/edit`)}
+                    onClick={() => viewNavigate(`/loans/${loan.id}/edit`)}
                     className={BUTTON.subtleNeutral}
                   >
                     Edit

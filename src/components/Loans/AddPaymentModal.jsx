@@ -106,8 +106,8 @@ const AddPaymentModal = ({ loan, summary, initialMode, initialAmount, onClose, o
   const outstanding = summary?.outstandingPrincipal;
 
   const modal = (
-    <div className="fixed inset-0 glass-scrim flex items-center justify-center z-50 p-4">
-      <div className="glass-surface-elevated max-w-lg w-full p-6 max-h-[90vh] overflow-y-auto">
+    <div className="fixed inset-0 glass-scrim fade-scrim flex items-center justify-center z-50 p-4">
+      <div className="glass-surface-elevated spring-pop max-w-lg w-full p-6 max-h-[90vh] overflow-y-auto">
         <h2 className="text-2xl font-bold text-gray-800 dark:text-white glass:text-white mb-1">
           Record payment
         </h2>

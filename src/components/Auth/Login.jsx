@@ -18,13 +18,13 @@ const Login = () => {
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900 glass:bg-transparent px-4 py-10">
       <div className="fixed top-4 right-4 z-20"><ThemeToggle showLabels /></div>
-      <div className="max-w-md w-full glass-surface-elevated p-8">
+      <div className="max-w-md w-full glass-surface-elevated spring-pop p-8">
         <div className="text-center mb-6">
-          <h2 className="text-3xl font-bold text-gray-800 dark:text-white glass:text-white glass-text-shadow">
+          <h1 className="page-title text-gray-800 dark:text-white glass:text-white glass-text-shadow">
             Expense Tracker
-          </h2>
-          <p className="hidden glass:block text-xs uppercase tracking-widest text-glass-on-surface-variant mt-1.5">
-            Personal Finance Cockpit
+          </h1>
+          <p className="hidden glass:block text-sm text-glass-on-surface-variant mt-1.5">
+            Personal finance cockpit
           </p>
         </div>
         <form onSubmit={handleSubmit}>

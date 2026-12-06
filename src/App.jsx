@@ -8,8 +8,11 @@ import Register from './components/Auth/Register';
 import ForgotPassword from './components/Auth/ForgotPassword';
 import ResetPassword from './components/Auth/ResetPassword';
 import Navbar from './components/Layout/Navbar';
+import MobileDock from './components/Layout/MobileDock';
 import ErrorBoundary from './components/Common/ErrorBoundary';
 import OfflineBanner from './components/Common/OfflineBanner';
+import CommandPalette from './components/Common/CommandPalette';
+import { useCardHalo } from './hooks/useCardHalo';
 
 // Route-level code splitting keeps the initial bundle small while lazily
 // loading charts, loan tables, and secondary tools on navigation.
@@ -28,14 +31,30 @@ const LoanForm = lazy(() => import('./components/Loans/LoanForm'));
 const LoanDetail = lazy(() => import('./components/Loans/LoanDetail'));
 
 const PageLoader = () => (
-  <div className="flex items-center justify-center py-16 text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant">
-    Loading...
+  <div
+    role="status"
+    aria-label="Loading page"
+    className="min-h-[60vh] space-y-6 animate-pulse"
+  >
+    <div className="flex items-center justify-between gap-4">
+      <div className="h-9 w-48 rounded-xl bg-gray-200 dark:bg-gray-700 glass:bg-white/10" />
+      <div className="h-9 w-28 rounded-xl bg-gray-200 dark:bg-gray-700 glass:bg-white/10" />
+    </div>
+    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="lg:col-span-2 h-56 rounded-2xl bg-gray-200/80 dark:bg-gray-800/80 glass:bg-white/[0.07]" />
+      <div className="h-56 rounded-2xl bg-gray-200/80 dark:bg-gray-800/80 glass:bg-white/[0.07]" />
+    </div>
+    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="h-24 rounded-2xl bg-gray-200/80 dark:bg-gray-800/80 glass:bg-white/[0.07]" />
+      <div className="h-24 rounded-2xl bg-gray-200/80 dark:bg-gray-800/80 glass:bg-white/[0.07]" />
+      <div className="h-24 rounded-2xl bg-gray-200/80 dark:bg-gray-800/80 glass:bg-white/[0.07]" />
+    </div>
   </div>
 );
 
 const NotFound = () => (
   <div className="max-w-md mx-auto mt-16 glass-surface p-8 text-center space-y-4">
-    <h1 className="text-2xl font-bold text-gray-800 dark:text-white glass:text-white">Page not found</h1>
+    <h1 className="page-title text-gray-800 dark:text-white glass:text-white">Page not found</h1>
     <p className="text-sm text-gray-600 dark:text-gray-300 glass:text-glass-on-surface-variant">
       The page you are looking for does not exist.
     </p>
@@ -50,7 +69,8 @@ const NotFound = () => (
 
 function App() {
   const { token, loading } = useAuth();
-  const { isGlass } = useTheme();
+  const { isGlass, glassPalette } = useTheme();
+  useCardHalo();
 
   if (loading) {
     return (
@@ -66,12 +86,18 @@ function App() {
   const toastOptions = isGlass
     ? {
         style: {
-          background: 'rgba(23, 31, 51, 0.86)',
+          background:
+            glassPalette === 'fintech'
+              ? 'rgba(12, 30, 54, 0.88)'
+              : 'rgba(26, 24, 66, 0.88)',
           color: '#dae2fd',
-          border: '1px solid rgba(255, 255, 255, 0.2)',
-          backdropFilter: 'blur(20px)',
+          border:
+            glassPalette === 'fintech'
+              ? '1px solid rgba(110, 231, 183, 0.30)'
+              : '1px solid rgba(216, 180, 254, 0.32)',
+          backdropFilter: 'blur(24px)',
           borderRadius: '14px',
-          boxShadow: '0 8px 32px rgba(0, 0, 0, 0.35)',
+          boxShadow: '0 8px 32px rgba(0, 0, 0, 0.38)',
         },
       }
     : undefined;
@@ -84,7 +110,7 @@ function App() {
           <Toaster position="top-right" toastOptions={toastOptions} />
           <OfflineBanner />
           {token && <Navbar />}
-          <div className={token ? 'container mx-auto px-4 sm:px-6 py-6 flex-1' : 'flex-1'}>
+          <main className={token ? 'container mx-auto px-4 sm:px-6 pt-6 pb-24 lg:pb-8 flex-1' : 'flex-1'}>
             <Suspense fallback={<PageLoader />}>
               <Routes>
                 <Route path="/login" element={!token ? <Login /> : <Navigate to="/" />} />
@@ -110,7 +136,9 @@ function App() {
                 <Route path="*" element={token ? <NotFound /> : <Navigate to="/login" replace />} />
               </Routes>
             </Suspense>
-          </div>
+          </main>
+          {token && <MobileDock />}
+          {token && <CommandPalette />}
         </div>
       </div>
     </ErrorBoundary>

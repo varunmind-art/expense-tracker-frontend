@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
+import { flushSync } from 'react-dom';
 import { useSearchParams } from 'react-router-dom';
 import api from '../../api/client';
 import toast from 'react-hot-toast';
@@ -6,6 +7,7 @@ import ExpenseForm from './ExpenseForm';
 import ExpenseTrendChart from './ExpenseTrendChart';
 import PaymentInsights from './PaymentInsights';
 import { formatIndianCurrency } from '../../utils/helpers';
+import { runViewTransition } from '../../utils/viewTransitions';
 import {
   MONTH_OPTIONS,
   availableYears,
@@ -16,16 +18,23 @@ import {
 } from '../../utils/expenseFilters';
 
 const ExpenseList = () => {
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const paramMerchant = searchParams.get('merchant') || '';
+  const paramCategory = searchParams.get('category') || '';
+  const paramNew = searchParams.get('new');
+  const paramAmount = searchParams.get('amount') || '';
+  const paramNote = searchParams.get('note') || '';
+  const paramType = searchParams.get('type') || '';
   const [prevParamMerchant, setPrevParamMerchant] = useState(paramMerchant);
+  const [prevParamCategory, setPrevParamCategory] = useState(paramCategory);
+  const [prevNewSignature, setPrevNewSignature] = useState(null);
   const [expenses, setExpenses] = useState([]);
   const [categories, setCategories] = useState([]);
   const [merchantList, setMerchantList] = useState([]); // ⭐
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
-  const [filterCategory, setFilterCategory] = useState('');
-  const [filterMerchant, setFilterMerchant] = useState(paramMerchant); // ⭐
+  const [filterCategory, setFilterCategory] = useState(paramCategory);
+  const [filterMerchant, setFilterMerchant] = useState(paramNew === '1' ? '' : paramMerchant); // ⭐
   const [sortBy, setSortBy] = useState('date');
   const [sortOrder, setSortOrder] = useState('desc');
   const [showForm, setShowForm] = useState(false);
@@ -39,10 +48,48 @@ const ExpenseList = () => {
   const [view, setView] = useState('transactions');
   const [filterYear, setFilterYear] = useState('');
 
-  if (paramMerchant !== prevParamMerchant) {
+  if (paramNew !== '1' && paramMerchant !== prevParamMerchant) {
     setPrevParamMerchant(paramMerchant);
     if (paramMerchant) setFilterMerchant(paramMerchant);
   }
+
+  if (paramCategory !== prevParamCategory) {
+    setPrevParamCategory(paramCategory);
+    if (paramCategory) setFilterCategory(paramCategory);
+  }
+
+  const newSignature =
+    paramNew === '1' ? `${paramAmount}|${paramNote}|${paramMerchant}|${paramType}` : null;
+
+  if (newSignature !== prevNewSignature) {
+    setPrevNewSignature(newSignature);
+    if (newSignature !== null) {
+      const hasPrefill = Boolean(paramAmount || paramNote || paramMerchant || paramType);
+      setEditingExpense(
+        hasPrefill
+          ? {
+              amount: paramAmount,
+              note: paramNote,
+              merchant: paramMerchant,
+              type: paramType === 'SAVINGS' ? 'SAVINGS' : 'EXPENSE',
+            }
+          : null
+      );
+      setShowForm(true);
+    }
+  }
+
+  useEffect(() => {
+    if (paramNew === '1') {
+      const next = new URLSearchParams(searchParams);
+      next.delete('new');
+      next.delete('amount');
+      next.delete('note');
+      next.delete('type');
+      next.delete('merchant');
+      setSearchParams(next, { replace: true });
+    }
+  }, [paramNew, searchParams, setSearchParams]);
 
   useEffect(() => {
     let cancelled = false;
@@ -82,7 +129,7 @@ const ExpenseList = () => {
   const handleSubmit = async (data) => {
     setSubmitting(true);
     try {
-      if (editingExpense) {
+      if (editingExpense?.id) {
         const res = await api.put(`/expenses/${editingExpense.id}`, data);
         setExpenses((prev) => prev.map((e) => (e.id === res.data.id ? res.data : e)));
         toast.success('Updated');
@@ -178,12 +225,12 @@ const ExpenseList = () => {
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
-        <h1 className="text-3xl font-bold text-gray-800 dark:text-white glass:text-white glass:tracking-tight glass-text-shadow">
+        <h1 className="page-title text-gray-800 dark:text-white glass:text-white glass-text-shadow">
           Expenses & Savings
         </h1>
         <button
           onClick={() => { setEditingExpense(null); setShowForm(true); }}
-          className="px-4 py-2 text-sm glass-btn-primary"
+          className="px-4 py-2 text-sm glass-btn-primary touch-target"
         >
           + Add
         </button>
@@ -197,7 +244,7 @@ const ExpenseList = () => {
         ].map((tab) => (
           <button
             key={tab.key}
-            onClick={() => setTypeTab(tab.key)}
+            onClick={() => runViewTransition(() => flushSync(() => setTypeTab(tab.key)))}
             className={`px-4 py-2 text-sm font-medium transition ${
               typeTab === tab.key
                 ? `${tab.color} text-white`
@@ -330,7 +377,7 @@ const ExpenseList = () => {
         </button>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
+      <div className="snap-rail md:grid-cols-3 md:gap-3 mb-4">
         <div className="glass-surface px-4 py-2.5 text-sm flex items-center justify-between">
           <span className="text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant">Entries</span>
           <span className="font-semibold text-gray-800 dark:text-white glass:text-white tabular-nums">{sorted.length}</span>
@@ -352,7 +399,7 @@ const ExpenseList = () => {
         ].map(([key, label]) => (
           <button
             key={key}
-            onClick={() => setView(key)}
+            onClick={() => runViewTransition(() => flushSync(() => setView(key)))}
             className={`px-4 py-2 text-sm font-medium transition ${
               view === key
                 ? 'bg-blue-600 text-white glass:bg-white glass:text-[#2f3131]'
@@ -380,7 +427,7 @@ const ExpenseList = () => {
         typeTab={typeTab}
       />
 
-      <div className="glass-surface-dense overflow-hidden">
+      <div className="glass-surface-dense cv-auto overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full">
             <thead className="glass-table-head">

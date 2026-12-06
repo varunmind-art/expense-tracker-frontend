@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
+import { flushSync } from 'react-dom';
 import api from '../../api/client';
 import toast from 'react-hot-toast';
 import ExpenseChart from './ExpenseChart';
@@ -9,11 +10,17 @@ import BudgetProgress from './BudgetProgress';
 import MonthlyFlowCard from './MonthlyFlowCard';
 import SavingsRateRing from './SavingsRateRing';
 import SavingsBreakdown from './SavingsBreakdown';
+import CategoryTransactionsDrawer from './CategoryTransactionsDrawer';
 import ExpenseForm from '../Expenses/ExpenseForm';
 import { formatIndianCurrency } from '../../utils/helpers';
 import { resolveWindow } from '../../utils/dateWindow.js';
+import { runViewTransition } from '../../utils/viewTransitions';
+import { resolveEnergyMood } from '../../utils/energyState';
+import { useTheme } from '../../context/ThemeContext';
+import { useAnimatedNumber } from '../../hooks/useAnimatedNumber';
 
 const Dashboard = () => {
+  const { setEnergyMood } = useTheme();
   const [expenses, setExpenses] = useState([]);
   const [budgets, setBudgets] = useState([]);
   const [categories, setCategories] = useState([]);
@@ -24,13 +31,9 @@ const Dashboard = () => {
   const [showForm, setShowForm] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [selectedCategory, setSelectedCategory] = useState(null);
 
-  // P0-6B: ONE window for the whole dashboard. Previously the month label was
-  // computed twice and differently (once from the filter's start date for
-  // /dashboard/summary, once from `now` for TopMerchants), so on a week that
-  // straddled a month boundary the cards, the merchant card and the charts could
-  // each show a different period. `dateWindow` is named to avoid shadowing the
-  // global `window` object.
+  // P0-6B: ONE window for the whole dashboard.
   const dateWindow = useMemo(() => resolveWindow(filter), [filter]);
 
   useEffect(() => {
@@ -38,8 +41,6 @@ const Dashboard = () => {
     (async () => {
       try {
         if (!dateWindow) {
-          // An unresolvable period is reported rather than silently fetching a
-          // different range than the user selected.
           toast.error('Invalid date range');
           setLoading(false);
           return;
@@ -78,13 +79,26 @@ const Dashboard = () => {
     return () => { cancelled = true; };
   }, [dateWindow, refreshKey]);
 
+  // Sync Living Energy Canvas mood with monthly financial health
+  useEffect(() => {
+    setEnergyMood(resolveEnergyMood(summary));
+    return () => setEnergyMood('neutral');
+  }, [summary, setEnergyMood]);
+
+  const totalSpent = expenses.reduce((sum, e) => sum + parseFloat(e.amount || 0), 0);
+  const categoryCount = new Set(expenses.map((e) => e.categoryId)).size;
+
+  const animatedTotalSpent = useAnimatedNumber(totalSpent);
+  const animatedTxCount = useAnimatedNumber(expenses.length);
+  const animatedCategoryCount = useAnimatedNumber(categoryCount);
+
   const handleAddExpense = async (data) => {
     setSubmitting(true);
     try {
       await api.post('/expenses', data);
       toast.success(data.type === 'SAVINGS' ? 'Savings logged!' : 'Expense added!');
       setShowForm(false);
-      setRefreshKey((k) => k + 1); // forces refresh of dashboard + TopMerchants
+      setRefreshKey((k) => k + 1);
     } catch (error) {
       toast.error(error.response?.data?.error || 'Failed to add');
     } finally {
@@ -100,19 +114,24 @@ const Dashboard = () => {
     );
   }
 
-  const totalSpent = expenses.reduce((sum, e) => sum + parseFloat(e.amount || 0), 0);
+  const handlePeriodChange = (nextFilter) => {
+    runViewTransition(() => {
+      flushSync(() => setFilter(nextFilter));
+    });
+  };
 
   return (
-    <div className="space-y-6">
+    <div className="dashboard-stage space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-3xl font-bold text-gray-800 dark:text-white glass:text-white glass:tracking-tight glass-text-shadow">
+        <h1 className="page-title text-gray-800 dark:text-white glass:text-white glass-text-shadow">
           Dashboard
         </h1>
         <div className="flex items-center gap-3">
           <select
             value={filter}
-            onChange={(e) => setFilter(e.target.value)}
-            className="px-3.5 py-2 text-sm font-medium glass-input"
+            onChange={(e) => handlePeriodChange(e.target.value)}
+            aria-label="Dashboard period"
+            className="px-3.5 py-2 text-sm font-medium glass-input touch-target"
           >
             <option value="this-week">This Week</option>
             <option value="this-month">This Month</option>
@@ -120,7 +139,7 @@ const Dashboard = () => {
           </select>
           <button
             onClick={() => setShowForm(true)}
-            className="px-4 py-2 text-sm glass-btn-primary"
+            className="px-4 py-2 text-sm glass-btn-primary touch-target"
           >
             + Add
           </button>
@@ -134,41 +153,40 @@ const Dashboard = () => {
         <SavingsRateRing summary={summary} />
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="glass-surface p-4 glass:p-5">
-          <p className="text-sm text-gray-500 dark:text-gray-400 glass:text-xs glass:font-semibold glass:uppercase glass:tracking-wider glass:text-glass-on-surface-variant glass-text-shadow">
-            Total Spent
+      <div className="snap-rail md:grid-cols-3 md:gap-4">
+        <div data-spotlight="spent" className="glass-surface cq-card p-4 glass:p-5">
+          <p className="text-sm text-gray-500 dark:text-gray-400 glass:font-medium glass:text-glass-on-surface-variant glass-text-shadow">
+            Total spent
           </p>
-          <p className="text-2xl glass:text-3xl font-bold text-gray-800 dark:text-white glass:text-white tabular-nums mt-1 glass-text-shadow">
-            {formatIndianCurrency(totalSpent)}
+          <p className="kpi-hero text-gray-800 dark:text-white glass:text-white mt-1 glass-text-shadow">
+            {formatIndianCurrency(animatedTotalSpent)}
           </p>
         </div>
-        <div className="glass-surface p-4 glass:p-5">
-          <p className="text-sm text-gray-500 dark:text-gray-400 glass:text-xs glass:font-semibold glass:uppercase glass:tracking-wider glass:text-glass-on-surface-variant glass-text-shadow">
+        <div className="glass-surface cq-card p-4 glass:p-5">
+          <p className="text-sm text-gray-500 dark:text-gray-400 glass:font-medium glass:text-glass-on-surface-variant glass-text-shadow">
             Transactions
           </p>
-          <p className="text-2xl glass:text-3xl font-bold text-gray-800 dark:text-white glass:text-white tabular-nums mt-1 glass-text-shadow">
-            {expenses.length}
+          <p className="kpi-hero text-gray-800 dark:text-white glass:text-white mt-1 glass-text-shadow">
+            {Math.round(animatedTxCount)}
           </p>
         </div>
-        <div className="glass-surface p-4 glass:p-5">
-          <p className="text-sm text-gray-500 dark:text-gray-400 glass:text-xs glass:font-semibold glass:uppercase glass:tracking-wider glass:text-glass-on-surface-variant glass-text-shadow">
-            Categories Used
+        <div className="glass-surface cq-card p-4 glass:p-5">
+          <p className="text-sm text-gray-500 dark:text-gray-400 glass:font-medium glass:text-glass-on-surface-variant glass-text-shadow">
+            Categories used
           </p>
-          <p className="text-2xl glass:text-3xl font-bold text-gray-800 dark:text-white glass:text-white tabular-nums mt-1 glass-text-shadow">
-            {new Set(expenses.map((e) => e.categoryId)).size}
+          <p className="kpi-hero text-gray-800 dark:text-white glass:text-white mt-1 glass-text-shadow">
+            {Math.round(animatedCategoryCount)}
           </p>
         </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <ExpenseChart expenses={expenses} />
+        <ExpenseChart expenses={expenses} onSelectCategory={setSelectedCategory} />
         <TrendChart expenses={expenses} />
       </div>
 
-      {/* ⭐ NEW: Top Merchants alongside Top Categories */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <TopCategories expenses={expenses} />
+        <TopCategories expenses={expenses} onSelectCategory={setSelectedCategory} />
         <TopMerchants key={refreshKey} month={dateWindow.monthLabel} />
       </div>
 
@@ -176,6 +194,13 @@ const Dashboard = () => {
         <BudgetProgress expenses={expenses} budgets={budgets} window={dateWindow} />
         <SavingsBreakdown summary={summary} />
       </div>
+
+      <CategoryTransactionsDrawer
+        categoryName={selectedCategory}
+        expenses={expenses}
+        periodLabel={dateWindow?.label || ''}
+        onClose={() => setSelectedCategory(null)}
+      />
 
       <ExpenseForm
         isOpen={showForm}

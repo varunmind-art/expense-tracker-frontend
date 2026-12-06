@@ -229,7 +229,7 @@ const Accounts = () => {
 
   return (
     <div>
-      <h1 className="text-3xl font-bold text-gray-800 dark:text-white glass:text-white glass:tracking-tight glass-text-shadow mb-1">
+      <h1 className="page-title text-gray-800 dark:text-white glass:text-white glass-text-shadow mb-1">
         Payment Accounts
       </h1>
       <p className="text-sm text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant mb-6">
@@ -342,9 +342,9 @@ const Accounts = () => {
             </div>
           ) : (
             <>
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="snap-rail md:grid-cols-2 lg:grid-cols-4 md:gap-4">
                 <div className="glass-surface p-4 glass:p-5">
-                  <p className="text-xs text-gray-500 dark:text-gray-400 glass:uppercase glass:tracking-wider glass:font-semibold glass:text-glass-on-surface-variant">
+                  <p className="text-xs text-gray-500 dark:text-gray-400 glass:font-medium glass:text-glass-on-surface-variant">
                     Tracked spending
                   </p>
                   <p className="text-xl font-bold text-gray-800 dark:text-white glass:text-white tabular-nums mt-0.5">
@@ -357,7 +357,7 @@ const Accounts = () => {
                 {isCard && (
                   <>
                     <div className="glass-surface p-4 glass:p-5">
-                      <p className="text-xs text-gray-500 dark:text-gray-400 glass:uppercase glass:tracking-wider glass:font-semibold glass:text-glass-on-surface-variant">
+                      <p className="text-xs text-gray-500 dark:text-gray-400 glass:font-medium glass:text-glass-on-surface-variant">
                         Current cycle
                       </p>
                       <p className="text-xl font-bold text-gray-800 dark:text-white glass:text-white tabular-nums mt-0.5">
@@ -368,7 +368,7 @@ const Accounts = () => {
                       </p>
                     </div>
                     <div className="glass-surface p-4 glass:p-5">
-                      <p className="text-xs text-gray-500 dark:text-gray-400 glass:uppercase glass:tracking-wider glass:font-semibold glass:text-glass-on-surface-variant">
+                      <p className="text-xs text-gray-500 dark:text-gray-400 glass:font-medium glass:text-glass-on-surface-variant">
                         Previous cycle
                       </p>
                       <p className="text-xl font-bold text-gray-800 dark:text-white glass:text-white tabular-nums mt-0.5">
@@ -376,7 +376,7 @@ const Accounts = () => {
                       </p>
                     </div>
                     <div className="glass-surface p-4 glass:p-5">
-                      <p className="text-xs text-gray-500 dark:text-gray-400 glass:uppercase glass:tracking-wider glass:font-semibold glass:text-glass-on-surface-variant">
+                      <p className="text-xs text-gray-500 dark:text-gray-400 glass:font-medium glass:text-glass-on-surface-variant">
                         Statement remaining
                       </p>
                       <p className="text-xl font-bold text-gray-800 dark:text-white glass:text-white tabular-nums mt-0.5">
@@ -666,9 +666,9 @@ const Accounts = () => {
         onClose={busy ? () => {} : () => setEditingAccount(null)}
         className="relative z-50"
       >
-        <div className="fixed inset-0 glass-scrim" aria-hidden="true" />
+        <div className="fixed inset-0 glass-scrim fade-scrim" aria-hidden="true" />
         <div className="fixed inset-0 flex items-center justify-center p-4">
-          <DialogPanel className="max-w-md w-full glass-surface-elevated p-6">
+          <DialogPanel className="max-w-md w-full glass-surface-elevated spring-pop p-6">
             <DialogTitle className="text-xl font-bold text-gray-800 dark:text-white glass:text-white mb-4">
               Edit Account
             </DialogTitle>

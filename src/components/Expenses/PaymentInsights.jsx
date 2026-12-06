@@ -58,7 +58,7 @@ const monthlyFor = (rows, keyOf, key) => {
 
 const Stat = ({ label, value, hint }) => (
   <div className="glass-surface p-4 glass:p-5">
-    <p className="text-xs text-gray-500 dark:text-gray-400 glass:uppercase glass:tracking-wider glass:font-semibold glass:text-glass-on-surface-variant">
+    <p className="text-xs text-gray-500 dark:text-gray-400 glass:font-medium glass:text-glass-on-surface-variant">
       {label}
     </p>
     <p className="text-xl font-bold text-gray-800 dark:text-white glass:text-white tabular-nums mt-0.5">

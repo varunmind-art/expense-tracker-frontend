@@ -46,7 +46,7 @@ const AmortizationTable = ({ rows = [], planned = null, title = 'Amortization sc
   }
 
   return (
-    <div className="glass-surface-dense overflow-hidden">
+    <div className="glass-surface cv-auto overflow-hidden">
       <div className="p-6 pb-3 flex flex-wrap justify-between items-center gap-3">
         <div>
           <h2 className="text-lg font-semibold text-gray-800 dark:text-white glass:text-white">{title}</h2>

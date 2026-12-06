@@ -5,7 +5,7 @@ import { getChartTheme, GLASS_EXPENSE_COLORS } from '../../utils/chartTheme';
 
 const CLASSIC_COLORS = ['#FF6B6B', '#4ECDC4', '#45B7D1', '#96CEB4', '#FFEEAD', '#D4A5A5', '#9B59B6', '#E67E22', '#2ECC71', '#95A5A6'];
 
-const ExpenseChart = ({ expenses }) => {
+const ExpenseChart = ({ expenses, onSelectCategory }) => {
   const { isGlass, darkMode, glassPalette } = useTheme();
   const chartTheme = getChartTheme({ isGlass, darkMode, glassPalette });
   const palette = isGlass ? GLASS_EXPENSE_COLORS : CLASSIC_COLORS;
@@ -33,9 +33,16 @@ const ExpenseChart = ({ expenses }) => {
 
   return (
     <div className="glass-surface p-4 glass:p-5">
-      <h3 className="text-lg font-semibold text-gray-800 dark:text-white glass:text-white glass-text-shadow mb-4">
-        Expenses by Category
-      </h3>
+      <div className="flex items-baseline justify-between gap-2 mb-4">
+        <h3 className="text-lg font-semibold text-gray-800 dark:text-white glass:text-white glass-text-shadow">
+          Expenses by Category
+        </h3>
+        {onSelectCategory && (
+          <span className="text-xs text-gray-400 dark:text-gray-500 glass:text-glass-on-surface-variant">
+            Click a slice to inspect
+          </span>
+        )}
+      </div>
       <ResponsiveContainer width="100%" height={300}>
         <PieChart>
           <Pie
@@ -50,6 +57,10 @@ const ExpenseChart = ({ expenses }) => {
             stroke={chartTheme.sliceStroke}
             strokeWidth={isGlass ? 1.5 : 1}
             label={isGlass ? false : true}
+            onClick={(entry) => {
+              if (onSelectCategory && entry?.name) onSelectCategory(entry.name);
+            }}
+            className={onSelectCategory ? 'cursor-pointer' : undefined}
           >
             {data.map((entry, index) => (
               <Cell key={`cell-${index}`} fill={entry.color} />
