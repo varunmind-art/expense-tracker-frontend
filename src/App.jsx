@@ -31,8 +31,24 @@ const LoanForm = lazy(() => import('./components/Loans/LoanForm'));
 const LoanDetail = lazy(() => import('./components/Loans/LoanDetail'));
 
 const PageLoader = () => (
-  <div className="flex items-center justify-center py-16 text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant">
-    Loading...
+  <div
+    role="status"
+    aria-label="Loading page"
+    className="min-h-[60vh] space-y-6 animate-pulse"
+  >
+    <div className="flex items-center justify-between gap-4">
+      <div className="h-9 w-48 rounded-xl bg-gray-200 dark:bg-gray-700 glass:bg-white/10" />
+      <div className="h-9 w-28 rounded-xl bg-gray-200 dark:bg-gray-700 glass:bg-white/10" />
+    </div>
+    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="lg:col-span-2 h-56 rounded-2xl bg-gray-200/80 dark:bg-gray-800/80 glass:bg-white/[0.07]" />
+      <div className="h-56 rounded-2xl bg-gray-200/80 dark:bg-gray-800/80 glass:bg-white/[0.07]" />
+    </div>
+    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="h-24 rounded-2xl bg-gray-200/80 dark:bg-gray-800/80 glass:bg-white/[0.07]" />
+      <div className="h-24 rounded-2xl bg-gray-200/80 dark:bg-gray-800/80 glass:bg-white/[0.07]" />
+      <div className="h-24 rounded-2xl bg-gray-200/80 dark:bg-gray-800/80 glass:bg-white/[0.07]" />
+    </div>
   </div>
 );
 

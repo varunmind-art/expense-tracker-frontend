@@ -427,7 +427,7 @@ const ExpenseList = () => {
         typeTab={typeTab}
       />
 
-      <div className="glass-surface-dense overflow-hidden">
+      <div className="glass-surface-dense cv-auto overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full">
             <thead className="glass-table-head">

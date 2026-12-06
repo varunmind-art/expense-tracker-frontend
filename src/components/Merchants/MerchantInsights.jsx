@@ -435,7 +435,7 @@ const MerchantInsights = () => {
           <p className="text-sm text-gray-400 dark:text-gray-500 glass:text-glass-on-surface-variant">Add a merchant name to your expenses to see insights here.</p>
         </div>
       ) : (
-        <div className="glass-surface-dense overflow-hidden">
+        <div className="glass-surface-dense cv-auto overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead className="glass-table-head">
