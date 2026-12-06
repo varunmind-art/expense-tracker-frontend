@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
+import { Link } from 'react-router-dom';
 import api from '../../api/client';
 import toast from 'react-hot-toast';
 
@@ -119,7 +120,7 @@ const GmailIntegration = () => {
         Gmail Integration
       </h3>
       <p className="text-sm text-gray-600 dark:text-gray-400 glass:text-glass-on-surface-variant mb-4">
-        Connect your Gmail account to automatically import receipts and create expenses.
+        Connect your Gmail account to import all <span className="font-medium text-gray-800 dark:text-gray-200 glass:text-white">YES BANK - Transaction Alert</span> inbox emails into your Pending queue and sync recent receipts.
       </p>
       {isConnected ? (
         <div className="flex flex-wrap items-center gap-4">
@@ -135,6 +136,12 @@ const GmailIntegration = () => {
           >
             {isSyncing ? 'Syncing...' : 'Sync Now'}
           </button>
+          <Link
+            to="/pending"
+            className="px-4 py-2 text-sm font-medium glass-btn-ghost"
+          >
+            View Pending Queue
+          </Link>
           <button
             type="button"
             onClick={handleDisconnect}
