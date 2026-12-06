@@ -2,12 +2,11 @@ import { useState, useEffect } from 'react';
 import api from '../../api/client';
 import toast from 'react-hot-toast';
 import { formatIndianCurrency } from '../../utils/helpers';
-import { PAYMENT_MODE_LABELS } from '../Expenses/PaymentInsights';
+import { usePaymentModes } from '../../context/PaymentModesContext';
 import ConfirmDialog from '../Common/ConfirmDialog';
 
-const PAYMENT_MODES = Object.entries(PAYMENT_MODE_LABELS);
-
 const PendingList = () => {
+  const { paymentModes } = usePaymentModes();
   const [pending, setPending] = useState([]);
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -335,9 +334,9 @@ const PendingList = () => {
                         className="px-2.5 py-1.5 text-sm glass-input"
                       >
                         <option value="">Mode (optional)</option>
-                        {PAYMENT_MODES.map(([code, label]) => (
-                          <option key={code} value={code}>
-                            {label}
+                        {paymentModes.map((mode) => (
+                          <option key={mode.code} value={mode.code}>
+                            {mode.icon ? `${mode.icon} ` : ''}{mode.label}
                           </option>
                         ))}
                       </select>

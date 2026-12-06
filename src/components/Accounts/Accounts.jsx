@@ -1,9 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
+import { flushSync } from 'react-dom';
+import { useSearchParams } from 'react-router-dom';
 import { Dialog, DialogPanel, DialogTitle } from '@headlessui/react';
 import api from '../../api/client';
 import toast from 'react-hot-toast';
 import { formatIndianCurrency } from '../../utils/helpers';
+import { runViewTransition } from '../../utils/viewTransitions';
 import ConfirmDialog from '../Common/ConfirmDialog';
+import PaymentModesManager from './PaymentModesManager';
 
 /**
  * Payment accounts: tracked spending per funding account, and for a credit card
@@ -13,6 +17,8 @@ import ConfirmDialog from '../Common/ConfirmDialog';
  * bank-confirmed balance, and bill payments are settlements — not expenses.
  */
 const Accounts = () => {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeTab = searchParams.get('tab') === 'modes' ? 'modes' : 'accounts';
   const [accounts, setAccounts] = useState([]);
   const [selectedId, setSelectedId] = useState('');
   const [overview, setOverview] = useState(null);
@@ -215,13 +221,18 @@ const Accounts = () => {
     }
   };
 
-  if (loading) {
-    return (
-      <div className="text-center py-10 text-gray-600 dark:text-gray-300 glass:text-glass-on-surface-variant">
-        Loading...
-      </div>
-    );
-  }
+  const switchTab = (tab) => {
+    if (tab === activeTab) return;
+    runViewTransition(() => {
+      flushSync(() => {
+        if (tab === 'modes') {
+          setSearchParams({ tab: 'modes' }, { replace: true });
+        } else {
+          setSearchParams({}, { replace: true });
+        }
+      });
+    });
+  };
 
   const isCard = overview?.type === 'CREDIT_CARD';
   const inputClass = 'w-full px-3 py-2 text-sm glass-input';
@@ -229,14 +240,53 @@ const Accounts = () => {
 
   return (
     <div>
-      <h1 className="page-title text-gray-800 dark:text-white glass:text-white glass-text-shadow mb-1">
-        Payment Accounts
-      </h1>
-      <p className="text-sm text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant mb-6">
-        Spending tracked by funding account. These are figures recorded in this app — not bank balances.
-      </p>
+      <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
+        <div>
+          <h1 className="page-title text-gray-800 dark:text-white glass:text-white glass-text-shadow mb-1">
+            Payment Accounts & Modes
+          </h1>
+          <p className="text-sm text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant">
+            {activeTab === 'modes'
+              ? 'Add, rename, restyle, or remove the payment modes available across your expenses and analytics.'
+              : 'Spending tracked by funding account. These are figures recorded in this app — not bank balances.'}
+          </p>
+        </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div
+          role="tablist"
+          aria-label="Accounts and payment modes"
+          className="inline-flex rounded-lg border dark:border-gray-700 glass:border-white/20 glass:bg-white/5 glass:rounded-xl overflow-hidden shrink-0"
+        >
+          {[
+            ['accounts', 'Funding accounts'],
+            ['modes', 'Payment modes'],
+          ].map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              aria-selected={activeTab === key}
+              onClick={() => switchTab(key)}
+              className={`px-4 py-2 text-sm font-medium transition-colors ${
+                activeTab === key
+                  ? 'bg-blue-600 text-white glass:bg-white glass:text-[#2f3131]'
+                  : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 glass:bg-transparent glass:text-white/80 glass:hover:bg-white/10 glass:hover:text-white'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {activeTab === 'modes' ? (
+        <PaymentModesManager />
+      ) : loading ? (
+        <div className="text-center py-10 text-gray-600 dark:text-gray-300 glass:text-glass-on-surface-variant">
+          Loading...
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="glass-surface p-4 glass:p-5">
           <h2 className="font-semibold text-gray-800 dark:text-white glass:text-white mb-3">Accounts</h2>
           {accounts.length === 0 && (
@@ -659,6 +709,7 @@ const Accounts = () => {
           )}
         </div>
       </div>
+      )}
 
       {/* Edit Account Dialog */}
       <Dialog

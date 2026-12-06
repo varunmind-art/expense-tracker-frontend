@@ -15,20 +15,9 @@ import {
 import api from '../../api/client';
 import { formatIndianCurrency } from '../../utils/helpers';
 import { useTheme } from '../../context/ThemeContext';
+import { usePaymentModes } from '../../context/PaymentModesContext';
 import { getChartTheme, GLASS_EXPENSE_COLORS } from '../../utils/chartTheme';
 
-// eslint-disable-next-line react-refresh/only-export-components
-export const PAYMENT_MODE_LABELS = {
-  UPI: 'UPI',
-  CARD: 'Credit Card (direct)',
-  DEBIT_CARD: 'Debit Card',
-  BANK_TRANSFER: 'Bank Transfer',
-  CASH: 'Cash',
-  WALLET: 'Wallet',
-  OTHER: 'Other',
-};
-
-const modeLabel = (code) => PAYMENT_MODE_LABELS[code] || 'Unspecified';
 const CHART_COLORS = ['#2563eb', '#16a34a', '#f59e0b', '#dc2626', '#7c3aed', '#0891b2', '#6b7280'];
 
 /** Groups rows into {key, label, paise, count}. */
@@ -80,6 +69,7 @@ const Stat = ({ label, value, hint }) => (
  */
 const PaymentInsights = ({ expenses, accounts, onEdit }) => {
   const { isGlass, darkMode, glassPalette } = useTheme();
+  const { getModeDisplay } = usePaymentModes();
   const chartTheme = getChartTheme({ isGlass, darkMode, glassPalette });
   const seriesColors = isGlass ? GLASS_EXPENSE_COLORS : CHART_COLORS;
   const [view, setView] = useState('mode');
@@ -92,6 +82,11 @@ const PaymentInsights = ({ expenses, accounts, onEdit }) => {
       .catch(() => setPaymentAccounts([]));
   }, []);
 
+  const modeLabel = useCallback(
+    (code) => (code ? getModeDisplay(code).label : 'Unspecified'),
+    [getModeDisplay]
+  );
+
   const accountName = useMemo(() => {
     const map = new Map(accounts.map((a) => [a.id, a.name]));
     return (id) => (id ? map.get(id) || 'Unknown account' : 'Unspecified');
@@ -103,7 +98,7 @@ const PaymentInsights = ({ expenses, accounts, onEdit }) => {
   );
   const labelOf = useCallback(
     (key) => (view === 'mode' ? modeLabel(key) : accountName(key)),
-    [view, accountName]
+    [view, modeLabel, accountName]
   );
 
   const groups = useMemo(() => groupBy(expenses, keyOf, labelOf), [expenses, keyOf, labelOf]);

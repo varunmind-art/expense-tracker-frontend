@@ -67,5 +67,5 @@ test('computePaymentBreakdown handles empty arrays and unknown channels safely',
 
   assert.equal(getChannelMeta('UPI').label, 'UPI');
   assert.equal(getChannelMeta('').label, 'Unspecified');
-  assert.equal(getChannelMeta('CRYPTO_UNKNOWN').label, 'Other');
+  assert.equal(getChannelMeta('CRYPTO_UNKNOWN').label, 'Crypto Unknown');
 });

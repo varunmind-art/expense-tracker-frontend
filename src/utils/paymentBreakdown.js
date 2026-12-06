@@ -1,6 +1,7 @@
 /**
  * Pure paise-exact payment method & funding account breakdown analytics for Dashboard.
  */
+import { buildPaymentModeMap, resolveModeDisplay } from './paymentModes.js';
 
 export const PAYMENT_CHANNEL_META = Object.freeze({
   UPI: {
@@ -79,9 +80,12 @@ const ACCOUNT_PALETTE = [
   { color: '#fb7185', classicColor: '#e11d48' },
 ];
 
-export function getChannelMeta(code) {
+export function getChannelMeta(code, paymentModes = null) {
   if (!code) return PAYMENT_CHANNEL_META.UNSPECIFIED;
-  return PAYMENT_CHANNEL_META[code] || PAYMENT_CHANNEL_META.OTHER;
+  if (paymentModes) {
+    return resolveModeDisplay(code, paymentModes);
+  }
+  return PAYMENT_CHANNEL_META[code] || resolveModeDisplay(code);
 }
 
 /**
@@ -90,10 +94,12 @@ export function getChannelMeta(code) {
  * @param {Array} expenses - Expenses in the active period
  * @param {Array} accounts - User's funding accounts ({ id, name, type, institution, last4 })
  * @param {'channel'|'account'} mode - Grouping dimension
+ * @param {Array} [paymentModes] - Optional user-configured payment modes
  */
-export function computePaymentBreakdown(expenses = [], accounts = [], mode = 'channel') {
+export function computePaymentBreakdown(expenses = [], accounts = [], mode = 'channel', paymentModes = null) {
   const rows = Array.isArray(expenses) ? expenses : [];
   const accountMap = new Map((Array.isArray(accounts) ? accounts : []).map((a) => [a.id, a]));
+  const modeMap = buildPaymentModeMap(paymentModes);
 
   const buckets = new Map();
   let totalPaise = 0;
@@ -115,10 +121,13 @@ export function computePaymentBreakdown(expenses = [], accounts = [], mode = 'ch
     if (isTagged) taggedCount += 1;
 
     // Digital vs cash & credit card analytics always reflect the underlying transaction
-    if (channel === 'CASH') {
-      cashPaise += paise;
-    } else if (channel && PAYMENT_CHANNEL_META[channel]?.isDigital) {
-      digitalPaise += paise;
+    if (channel) {
+      const channelMeta = resolveModeDisplay(channel, modeMap);
+      if (channelMeta.isDigital === false) {
+        cashPaise += paise;
+      } else {
+        digitalPaise += paise;
+      }
     }
 
     if (channel === 'CARD' || account?.type === 'CREDIT_CARD') {
@@ -159,7 +168,7 @@ export function computePaymentBreakdown(expenses = [], accounts = [], mode = 'ch
           };
         }
       } else {
-        const meta = getChannelMeta(channel);
+        const meta = resolveModeDisplay(channel, modeMap);
         bucket = {
           key,
           rawKey: channel,

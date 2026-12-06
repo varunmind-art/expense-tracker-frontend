@@ -5,13 +5,16 @@ import App from './App.jsx'
 import './index.css'
 import { AuthProvider } from './context/AuthContext'
 import { ThemeProvider } from './context/ThemeContext'
+import { PaymentModesProvider } from './context/PaymentModesContext'
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <BrowserRouter>
       <ThemeProvider>
         <AuthProvider>
-          <App />
+          <PaymentModesProvider>
+            <App />
+          </PaymentModesProvider>
         </AuthProvider>
       </ThemeProvider>
     </BrowserRouter>
