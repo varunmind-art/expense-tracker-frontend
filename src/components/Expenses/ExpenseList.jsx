@@ -20,16 +20,21 @@ import {
 const ExpenseList = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const paramMerchant = searchParams.get('merchant') || '';
+  const paramCategory = searchParams.get('category') || '';
   const paramNew = searchParams.get('new');
+  const paramAmount = searchParams.get('amount') || '';
+  const paramNote = searchParams.get('note') || '';
+  const paramType = searchParams.get('type') || '';
   const [prevParamMerchant, setPrevParamMerchant] = useState(paramMerchant);
-  const [prevParamNew, setPrevParamNew] = useState(null);
+  const [prevParamCategory, setPrevParamCategory] = useState(paramCategory);
+  const [prevNewSignature, setPrevNewSignature] = useState(null);
   const [expenses, setExpenses] = useState([]);
   const [categories, setCategories] = useState([]);
   const [merchantList, setMerchantList] = useState([]); // ⭐
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
-  const [filterCategory, setFilterCategory] = useState('');
-  const [filterMerchant, setFilterMerchant] = useState(paramMerchant); // ⭐
+  const [filterCategory, setFilterCategory] = useState(paramCategory);
+  const [filterMerchant, setFilterMerchant] = useState(paramNew === '1' ? '' : paramMerchant); // ⭐
   const [sortBy, setSortBy] = useState('date');
   const [sortOrder, setSortOrder] = useState('desc');
   const [showForm, setShowForm] = useState(false);
@@ -43,15 +48,33 @@ const ExpenseList = () => {
   const [view, setView] = useState('transactions');
   const [filterYear, setFilterYear] = useState('');
 
-  if (paramMerchant !== prevParamMerchant) {
+  if (paramNew !== '1' && paramMerchant !== prevParamMerchant) {
     setPrevParamMerchant(paramMerchant);
     if (paramMerchant) setFilterMerchant(paramMerchant);
   }
 
-  if (paramNew !== prevParamNew) {
-    setPrevParamNew(paramNew);
-    if (paramNew === '1') {
-      setEditingExpense(null);
+  if (paramCategory !== prevParamCategory) {
+    setPrevParamCategory(paramCategory);
+    if (paramCategory) setFilterCategory(paramCategory);
+  }
+
+  const newSignature =
+    paramNew === '1' ? `${paramAmount}|${paramNote}|${paramMerchant}|${paramType}` : null;
+
+  if (newSignature !== prevNewSignature) {
+    setPrevNewSignature(newSignature);
+    if (newSignature !== null) {
+      const hasPrefill = Boolean(paramAmount || paramNote || paramMerchant || paramType);
+      setEditingExpense(
+        hasPrefill
+          ? {
+              amount: paramAmount,
+              note: paramNote,
+              merchant: paramMerchant,
+              type: paramType === 'SAVINGS' ? 'SAVINGS' : 'EXPENSE',
+            }
+          : null
+      );
       setShowForm(true);
     }
   }
@@ -60,6 +83,10 @@ const ExpenseList = () => {
     if (paramNew === '1') {
       const next = new URLSearchParams(searchParams);
       next.delete('new');
+      next.delete('amount');
+      next.delete('note');
+      next.delete('type');
+      next.delete('merchant');
       setSearchParams(next, { replace: true });
     }
   }, [paramNew, searchParams, setSearchParams]);
@@ -102,7 +129,7 @@ const ExpenseList = () => {
   const handleSubmit = async (data) => {
     setSubmitting(true);
     try {
-      if (editingExpense) {
+      if (editingExpense?.id) {
         const res = await api.put(`/expenses/${editingExpense.id}`, data);
         setExpenses((prev) => prev.map((e) => (e.id === res.data.id ? res.data : e)));
         toast.success('Updated');

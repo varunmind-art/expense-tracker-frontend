@@ -149,6 +149,42 @@
       linear-gradient(155deg, #060e20 0%, #0b1326 48%, #0c1b2a 100%);
   }
 
+  /* Live Energy Canvas breathing aura (mood-reactive when Live Pulse is on) */
+  html.glass .atmospheric-canvas::before {
+    content: "";
+    position: absolute;
+    inset: -12%;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 700ms ease, background 700ms ease;
+    background:
+      radial-gradient(ellipse 46% 42% at 68% 26%, rgba(129, 140, 248, 0.24) 0%, transparent 65%),
+      radial-gradient(ellipse 42% 38% at 28% 72%, rgba(192, 132, 252, 0.20) 0%, transparent 65%);
+  }
+
+  html.glass[data-live-pulse="on"] .atmospheric-canvas::before {
+    opacity: 0.78;
+    animation: energy-breathe 18s ease-in-out infinite;
+  }
+
+  html.glass[data-live-pulse="on"][data-energy-mood="serene"] .atmospheric-canvas::before {
+    background:
+      radial-gradient(ellipse 48% 44% at 72% 24%, rgba(52, 211, 153, 0.26) 0%, transparent 65%),
+      radial-gradient(ellipse 46% 40% at 24% 76%, rgba(56, 189, 248, 0.22) 0%, transparent 65%);
+  }
+
+  html.glass[data-live-pulse="on"][data-energy-mood="balanced"] .atmospheric-canvas::before {
+    background:
+      radial-gradient(ellipse 48% 44% at 68% 24%, rgba(129, 140, 248, 0.26) 0%, transparent 65%),
+      radial-gradient(ellipse 46% 40% at 26% 74%, rgba(192, 132, 252, 0.22) 0%, transparent 65%);
+  }
+
+  html.glass[data-live-pulse="on"][data-energy-mood="alert"] .atmospheric-canvas::before {
+    background:
+      radial-gradient(ellipse 50% 42% at 74% 22%, rgba(251, 191, 36, 0.24) 0%, transparent 64%),
+      radial-gradient(ellipse 46% 42% at 24% 78%, rgba(251, 113, 133, 0.22) 0%, transparent 64%);
+  }
+
   /* Subtle tactile grain overlay per Atmospheric Glass Elevation spec */
   .atmospheric-canvas::after {
     content: "";
@@ -285,8 +321,8 @@
       opacity: 0;
       transition: opacity 220ms ease;
       background: radial-gradient(
-        420px circle at var(--halo-x, 50%) var(--halo-y, 0%),
-        rgba(59, 130, 246, 0.14),
+        400px circle at var(--halo-x, 50%) var(--halo-y, 0%),
+        rgba(59, 130, 246, 0.06),
         transparent 68%
       );
     }
@@ -294,8 +330,8 @@
     html.dark .glass-surface::before,
     html.dark .glass-surface-dense::before {
       background: radial-gradient(
-        420px circle at var(--halo-x, 50%) var(--halo-y, 0%),
-        rgba(96, 165, 250, 0.18),
+        400px circle at var(--halo-x, 50%) var(--halo-y, 0%),
+        rgba(96, 165, 250, 0.08),
         transparent 68%
       );
     }
@@ -305,9 +341,9 @@
     html.glass[data-glass-palette="aurora"] .glass-surface::before,
     html.glass[data-glass-palette="aurora"] .glass-surface-dense::before {
       background: radial-gradient(
-        440px circle at var(--halo-x, 50%) var(--halo-y, 0%),
-        rgba(233, 213, 255, 0.26),
-        rgba(244, 114, 182, 0.12) 42%,
+        420px circle at var(--halo-x, 50%) var(--halo-y, 0%),
+        rgba(233, 213, 255, 0.11),
+        rgba(244, 114, 182, 0.05) 42%,
         transparent 70%
       );
     }
@@ -315,9 +351,9 @@
     html.glass[data-glass-palette="fintech"] .glass-surface::before,
     html.glass[data-glass-palette="fintech"] .glass-surface-dense::before {
       background: radial-gradient(
-        440px circle at var(--halo-x, 50%) var(--halo-y, 0%),
-        rgba(167, 243, 208, 0.24),
-        rgba(56, 189, 248, 0.13) 42%,
+        420px circle at var(--halo-x, 50%) var(--halo-y, 0%),
+        rgba(167, 243, 208, 0.10),
+        rgba(56, 189, 248, 0.05) 42%,
         transparent 70%
       );
     }
@@ -688,6 +724,89 @@
   }
 }
 
+@keyframes energy-breathe {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.72;
+  }
+  50% {
+    transform: translate3d(2.5%, -2%, 0) scale(1.06);
+    opacity: 0.96;
+  }
+}
+
+@keyframes energy-sweep {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(200%);
+  }
+}
+
+/* AI-era hairline shimmer for live calculations & Inbox Zero state */
+.energy-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+.energy-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    110deg,
+    transparent 20%,
+    rgba(99, 102, 241, 0.16) 45%,
+    rgba(255, 255, 255, 0.24) 50%,
+    rgba(52, 211, 153, 0.14) 55%,
+    transparent 80%
+  );
+  animation: energy-sweep 2.2s ease-in-out infinite;
+}
+
+/* Native CSS scroll-snap swipe-to-act rail on mobile/touch for Pending cards */
+.swipe-card-rail {
+  display: block;
+}
+
+.swipe-card-action {
+  display: none;
+}
+
+@media (max-width: 767px), (pointer: coarse) {
+  .swipe-card-rail {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    gap: 0.5rem;
+    align-items: stretch;
+  }
+
+  .swipe-card-rail::-webkit-scrollbar {
+    display: none;
+  }
+
+  .swipe-card-main {
+    flex: 0 0 100%;
+    scroll-snap-align: center;
+  }
+
+  .swipe-card-action {
+    display: flex;
+    flex: 0 0 6.5rem;
+    scroll-snap-align: start;
+    align-items: center;
+    justify-content: center;
+    border-radius: 1rem;
+    font-weight: 600;
+    font-size: 0.875rem;
+  }
+}
+
 /* Same-Document View Transitions API choreography */
 ::view-transition-group(*) {
   animation-duration: 220ms;
@@ -702,6 +821,11 @@
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+
+  html.glass[data-live-pulse="on"] .atmospheric-canvas::before,
+  .energy-shimmer::after {
+    animation: none !important;
   }
 
   ::view-transition-group(*),

@@ -11,6 +11,7 @@ import Navbar from './components/Layout/Navbar';
 import MobileDock from './components/Layout/MobileDock';
 import ErrorBoundary from './components/Common/ErrorBoundary';
 import OfflineBanner from './components/Common/OfflineBanner';
+import CommandPalette from './components/Common/CommandPalette';
 import { useCardHalo } from './hooks/useCardHalo';
 
 // Route-level code splitting keeps the initial bundle small while lazily
@@ -115,6 +116,7 @@ function App() {
             </Suspense>
           </main>
           {token && <MobileDock />}
+          {token && <CommandPalette />}
         </div>
       </div>
     </ErrorBoundary>

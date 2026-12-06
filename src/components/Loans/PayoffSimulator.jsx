@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import api from '../../api/client';
 import toast from 'react-hot-toast';
 import { formatIndianCurrency } from '../../utils/helpers';
+import { useAnimatedNumber } from '../../hooks/useAnimatedNumber';
 import { BUTTON, CARD, INPUT, LABEL, formatDate, formatMonths, formatPercent } from '../../utils/loans';
 
 const Stat = ({ label, value, tone = '' }) => (
@@ -73,6 +74,11 @@ const PayoffSimulator = ({ loan, summary, onRecord }) => {
 
   const prepayment = result?.prepayment;
   const rateChange = result?.rateChange;
+  const animatedInterestSaved = useAnimatedNumber(prepayment?.interestSaved || 0);
+  const baselineMonths = Number(prepayment?.baseline?.months || 0);
+  const scenarioMonths = Number(prepayment?.scenario?.months || 0);
+  const scenarioBarPct =
+    baselineMonths > 0 ? Math.max(4, Math.min(100, (scenarioMonths / baselineMonths) * 100)) : 100;
 
   return (
     <div className="space-y-4">
@@ -181,21 +187,63 @@ const PayoffSimulator = ({ loan, summary, onRecord }) => {
       </div>
 
       {loading && (
-        <div className={CARD}>
-          <p className="text-sm text-gray-500 dark:text-gray-400">Calculating...</p>
+        <div className={`${CARD} energy-shimmer`}>
+          <p className="text-sm text-gray-500 dark:text-gray-400 glass:text-glass-on-surface">
+            Simulating payoff trajectory…
+          </p>
         </div>
       )}
 
       {!loading && prepayment && (hasExtra || hasMonthly) && (
-        <div className={CARD}>
-          <h3 className="text-lg font-semibold text-gray-800 dark:text-white mb-4">
-            Prepayment result
-          </h3>
+        <div className={`${CARD} spring-pop`}>
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <h3 className="text-lg font-semibold text-gray-800 dark:text-white glass:text-white">
+              Prepayment result
+            </h3>
+            {(prepayment.interestSaved > 0 || prepayment.monthsSaved > 0) && (
+              <span className="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200 glass:bg-emerald-400/20 glass:text-emerald-200 glass:border glass:border-emerald-300/35 tabular-nums">
+                Save {formatIndianCurrency(animatedInterestSaved)}
+                {prepayment.monthsSaved > 0 ? ` · finish ${formatMonths(prepayment.monthsSaved)} sooner` : ''}
+              </span>
+            )}
+          </div>
+
+          {/* Visual Timeline Comparison Bar */}
+          {baselineMonths > 0 && (
+            <div className="mb-5 p-3.5 rounded-xl bg-gray-50 dark:bg-gray-700/40 glass:bg-white/[0.06] glass:border glass:border-white/15 space-y-2.5">
+              <div>
+                <div className="flex justify-between text-xs text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant mb-1 tabular-nums">
+                  <span>Current path</span>
+                  <span>
+                    {formatMonths(baselineMonths)} · payoff {formatDate(prepayment.baseline.payoffDate)}
+                  </span>
+                </div>
+                <div className="w-full h-3 rounded-full bg-gray-200 dark:bg-gray-600 glass:bg-white/15 overflow-hidden">
+                  <div className="h-full w-full rounded-full bg-gray-400 dark:bg-gray-500 glass:bg-white/35" />
+                </div>
+              </div>
+              <div>
+                <div className="flex justify-between text-xs font-medium text-emerald-700 dark:text-emerald-300 glass:text-emerald-200 mb-1 tabular-nums">
+                  <span>With prepayment</span>
+                  <span>
+                    {formatMonths(scenarioMonths)} · payoff {formatDate(prepayment.newPayoffDate)}
+                  </span>
+                </div>
+                <div className="w-full h-3 rounded-full bg-gray-200 dark:bg-gray-600 glass:bg-white/10 overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-emerald-500 glass:bg-gradient-to-r glass:from-sky-400 glass:to-emerald-400 transition-[width] duration-500"
+                    style={{ width: `${scenarioBarPct}%` }}
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 mb-4">
             <Stat
               label="Interest saved"
-              value={formatIndianCurrency(prepayment.interestSaved)}
-              tone="text-green-600 dark:text-green-400"
+              value={formatIndianCurrency(animatedInterestSaved)}
+              tone="text-green-600 dark:text-green-400 glass:text-emerald-300"
             />
             <Stat label="Tenure reduced" value={formatMonths(prepayment.monthsSaved)} />
             <Stat label="New payoff date" value={formatDate(prepayment.newPayoffDate)} />

@@ -6,6 +6,8 @@ import toast from 'react-hot-toast';
 
 const buildInitialFormData = (initialData, categories) => {
   if (initialData) {
+    const requestedType = initialData.type || 'EXPENSE';
+    const matchingCat = categories.find((c) => (c.type || 'EXPENSE') === requestedType) || categories[0];
     return {
       amount: initialData.amount || '',
       date: initialData.date
@@ -13,9 +15,9 @@ const buildInitialFormData = (initialData, categories) => {
         : new Date().toISOString().split('T')[0],
       note: initialData.note || '',
       merchant: initialData.merchant || '',
-      categoryId: initialData.categoryId || '',
+      categoryId: initialData.categoryId || (matchingCat ? matchingCat.id : ''),
       receiptUrl: initialData.receiptUrl || '',
-      type: initialData.type || 'EXPENSE',
+      type: requestedType,
       accountId: initialData.accountId || '',
       paymentChannel: initialData.paymentChannel || '',
     };
@@ -132,7 +134,7 @@ const ExpenseFormBody = ({ onClose, onSubmit, initialData, categories, accounts 
     <div className="fixed inset-0 glass-scrim fade-scrim flex items-center justify-center z-50 p-4 overflow-y-auto">
       <div className="glass-surface-elevated spring-pop max-w-md w-full p-6 my-8">
         <h2 className="text-2xl font-bold text-gray-800 dark:text-white glass:text-white mb-4">
-          {initialData ? 'Edit Entry' : isSavings ? 'Add Savings' : 'Add Expense'}
+          {initialData?.id ? 'Edit Entry' : isSavings ? 'Add Savings' : 'Add Expense'}
         </h2>
 
         {/* Type Toggle */}

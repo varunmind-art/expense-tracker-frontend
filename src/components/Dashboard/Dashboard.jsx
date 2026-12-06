@@ -10,12 +10,17 @@ import BudgetProgress from './BudgetProgress';
 import MonthlyFlowCard from './MonthlyFlowCard';
 import SavingsRateRing from './SavingsRateRing';
 import SavingsBreakdown from './SavingsBreakdown';
+import CategoryTransactionsDrawer from './CategoryTransactionsDrawer';
 import ExpenseForm from '../Expenses/ExpenseForm';
 import { formatIndianCurrency } from '../../utils/helpers';
 import { resolveWindow } from '../../utils/dateWindow.js';
 import { runViewTransition } from '../../utils/viewTransitions';
+import { resolveEnergyMood } from '../../utils/energyState';
+import { useTheme } from '../../context/ThemeContext';
+import { useAnimatedNumber } from '../../hooks/useAnimatedNumber';
 
 const Dashboard = () => {
+  const { setEnergyMood } = useTheme();
   const [expenses, setExpenses] = useState([]);
   const [budgets, setBudgets] = useState([]);
   const [categories, setCategories] = useState([]);
@@ -26,13 +31,9 @@ const Dashboard = () => {
   const [showForm, setShowForm] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [selectedCategory, setSelectedCategory] = useState(null);
 
-  // P0-6B: ONE window for the whole dashboard. Previously the month label was
-  // computed twice and differently (once from the filter's start date for
-  // /dashboard/summary, once from `now` for TopMerchants), so on a week that
-  // straddled a month boundary the cards, the merchant card and the charts could
-  // each show a different period. `dateWindow` is named to avoid shadowing the
-  // global `window` object.
+  // P0-6B: ONE window for the whole dashboard.
   const dateWindow = useMemo(() => resolveWindow(filter), [filter]);
 
   useEffect(() => {
@@ -40,8 +41,6 @@ const Dashboard = () => {
     (async () => {
       try {
         if (!dateWindow) {
-          // An unresolvable period is reported rather than silently fetching a
-          // different range than the user selected.
           toast.error('Invalid date range');
           setLoading(false);
           return;
@@ -80,13 +79,26 @@ const Dashboard = () => {
     return () => { cancelled = true; };
   }, [dateWindow, refreshKey]);
 
+  // Sync Living Energy Canvas mood with monthly financial health
+  useEffect(() => {
+    setEnergyMood(resolveEnergyMood(summary));
+    return () => setEnergyMood('neutral');
+  }, [summary, setEnergyMood]);
+
+  const totalSpent = expenses.reduce((sum, e) => sum + parseFloat(e.amount || 0), 0);
+  const categoryCount = new Set(expenses.map((e) => e.categoryId)).size;
+
+  const animatedTotalSpent = useAnimatedNumber(totalSpent);
+  const animatedTxCount = useAnimatedNumber(expenses.length);
+  const animatedCategoryCount = useAnimatedNumber(categoryCount);
+
   const handleAddExpense = async (data) => {
     setSubmitting(true);
     try {
       await api.post('/expenses', data);
       toast.success(data.type === 'SAVINGS' ? 'Savings logged!' : 'Expense added!');
       setShowForm(false);
-      setRefreshKey((k) => k + 1); // forces refresh of dashboard + TopMerchants
+      setRefreshKey((k) => k + 1);
     } catch (error) {
       toast.error(error.response?.data?.error || 'Failed to add');
     } finally {
@@ -101,8 +113,6 @@ const Dashboard = () => {
       </div>
     );
   }
-
-  const totalSpent = expenses.reduce((sum, e) => sum + parseFloat(e.amount || 0), 0);
 
   const handlePeriodChange = (nextFilter) => {
     runViewTransition(() => {
@@ -149,7 +159,7 @@ const Dashboard = () => {
             Total spent
           </p>
           <p className="kpi-hero text-gray-800 dark:text-white glass:text-white mt-1 glass-text-shadow">
-            {formatIndianCurrency(totalSpent)}
+            {formatIndianCurrency(animatedTotalSpent)}
           </p>
         </div>
         <div className="glass-surface cq-card p-4 glass:p-5">
@@ -157,7 +167,7 @@ const Dashboard = () => {
             Transactions
           </p>
           <p className="kpi-hero text-gray-800 dark:text-white glass:text-white mt-1 glass-text-shadow">
-            {expenses.length}
+            {Math.round(animatedTxCount)}
           </p>
         </div>
         <div className="glass-surface cq-card p-4 glass:p-5">
@@ -165,19 +175,18 @@ const Dashboard = () => {
             Categories used
           </p>
           <p className="kpi-hero text-gray-800 dark:text-white glass:text-white mt-1 glass-text-shadow">
-            {new Set(expenses.map((e) => e.categoryId)).size}
+            {Math.round(animatedCategoryCount)}
           </p>
         </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <ExpenseChart expenses={expenses} />
+        <ExpenseChart expenses={expenses} onSelectCategory={setSelectedCategory} />
         <TrendChart expenses={expenses} />
       </div>
 
-      {/* ⭐ NEW: Top Merchants alongside Top Categories */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <TopCategories expenses={expenses} />
+        <TopCategories expenses={expenses} onSelectCategory={setSelectedCategory} />
         <TopMerchants key={refreshKey} month={dateWindow.monthLabel} />
       </div>
 
@@ -185,6 +194,13 @@ const Dashboard = () => {
         <BudgetProgress expenses={expenses} budgets={budgets} window={dateWindow} />
         <SavingsBreakdown summary={summary} />
       </div>
+
+      <CategoryTransactionsDrawer
+        categoryName={selectedCategory}
+        expenses={expenses}
+        periodLabel={dateWindow?.label || ''}
+        onClose={() => setSelectedCategory(null)}
+      />
 
       <ExpenseForm
         isOpen={showForm}

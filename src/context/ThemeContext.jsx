@@ -29,6 +29,11 @@ export const ThemeProvider = ({ children }) => {
   const [glassPalette, setGlassPaletteState] = useState(() =>
     normalizeGlassPalette(readStorage('glassPalette'))
   );
+  const [livePulse, setLivePulseState] = useState(() => {
+    const stored = readStorage('livePulse');
+    return stored === null ? true : stored === 'true';
+  });
+  const [energyMood, setEnergyMood] = useState('neutral');
 
   const docState = getThemeDocumentState(theme, glassPalette);
 
@@ -37,6 +42,8 @@ export const ThemeProvider = ({ children }) => {
     root.classList.toggle('dark', docState.isDark);
     root.classList.toggle('glass', docState.isGlass);
     root.dataset.glassPalette = docState.glassPalette;
+    root.dataset.livePulse = livePulse ? 'on' : 'off';
+    root.dataset.energyMood = energyMood;
 
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) {
@@ -45,11 +52,22 @@ export const ThemeProvider = ({ children }) => {
 
     writeStorage('theme', docState.theme);
     writeStorage('glassPalette', docState.glassPalette);
-  }, [docState.isDark, docState.isGlass, docState.glassPalette, docState.theme, docState.themeColor]);
+    writeStorage('livePulse', String(livePulse));
+  }, [
+    docState.isDark,
+    docState.isGlass,
+    docState.glassPalette,
+    docState.theme,
+    docState.themeColor,
+    livePulse,
+    energyMood,
+  ]);
 
   const setTheme = (nextTheme) => setThemeState(normalizeTheme(nextTheme));
   const setGlassPalette = (nextPalette) => setGlassPaletteState(normalizeGlassPalette(nextPalette));
   const toggleTheme = () => setThemeState((current) => getNextTheme(current));
+  const setLivePulse = (next) => setLivePulseState(Boolean(next));
+  const toggleLivePulse = () => setLivePulseState((current) => !current);
 
   return (
     <ThemeContext.Provider
@@ -61,6 +79,11 @@ export const ThemeProvider = ({ children }) => {
         glassPalette: docState.glassPalette,
         setGlassPalette,
         toggleTheme,
+        livePulse,
+        setLivePulse,
+        toggleLivePulse,
+        energyMood,
+        setEnergyMood,
       }}
     >
       {children}

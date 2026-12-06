@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router-dom';
-import { ChevronDownIcon, UserCircleIcon } from '@heroicons/react/24/outline';
+import { ChevronDownIcon, MagnifyingGlassIcon, UserCircleIcon } from '@heroicons/react/24/outline';
 import { useAuth } from '../../context/AuthContext';
 import api from '../../api/client';
 import ThemeToggle from '../Common/ThemeToggle';
+import { openCommandPalette } from '../../utils/quickAddParser';
 import { useScrollDirection } from '../../hooks/useScrollDirection';
 import { useViewNavigate } from '../../hooks/useViewNavigate';
 import {
@@ -260,6 +261,17 @@ const Navbar = () => {
             </nav>
 
             <div className="flex items-center space-x-2 sm:space-x-3 shrink-0">
+              <button
+                type="button"
+                onClick={openCommandPalette}
+                title="Command palette & quick add (⌘K)"
+                aria-label="Open command palette"
+                className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-medium text-gray-600 dark:text-gray-300 bg-gray-100/90 hover:bg-gray-200/80 dark:bg-gray-700/80 dark:hover:bg-gray-700 glass:bg-white/10 glass:text-white/80 glass:border glass:border-white/20 glass:hover:bg-white/20 glass:hover:text-white transition-colors"
+              >
+                <MagnifyingGlassIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                <span className="hidden 2xl:inline">Quick add</span>
+                <kbd className="text-[10px] opacity-75 font-sans">⌘K</kbd>
+              </button>
               <ThemeToggle />
               <button
                 ref={userBtnRef}

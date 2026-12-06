@@ -208,18 +208,39 @@ const PendingList = () => {
       </div>
 
       {pending.length === 0 ? (
-        <div className="glass-surface p-8 text-center text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant">
-          No pending imports.
+        <div className="glass-surface energy-shimmer p-10 text-center space-y-2">
+          <p className="text-2xl" aria-hidden="true">✨</p>
+          <p className="text-base font-semibold text-gray-800 dark:text-white glass:text-white">
+            All caught up — Pending Inbox Zero
+          </p>
+          <p className="text-sm text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant">
+            No pending Gmail receipt imports waiting for review.
+          </p>
         </div>
       ) : (
         <div className="space-y-4">
+          <p className="md:hidden text-xs text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant">
+            Tip: swipe any card horizontally to reveal quick Confirm or Reject actions.
+          </p>
           {pending.map((item) => {
             const amount = parseFloat(item.amount || 0);
             const selectedId =
               editingId === item.id ? editData.categoryId : resolvedCategoryId(item);
 
             return (
-              <div key={item.id} className="glass-surface p-4 glass:p-5">
+              <div key={item.id} className="swipe-card-rail">
+                {editingId !== item.id && (
+                  <button
+                    type="button"
+                    disabled={!selectedId || bulkBusy}
+                    onClick={() => handleConfirm(item)}
+                    className="swipe-card-action bg-emerald-600 text-white glass:bg-emerald-400 glass:text-[#06281c] disabled:opacity-40"
+                  >
+                    Confirm
+                  </button>
+                )}
+
+                <div className="swipe-card-main glass-surface p-4 glass:p-5">
                 {editingId === item.id ? (
                   <div className="space-y-3">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -347,6 +368,18 @@ const PendingList = () => {
                       </button>
                     </div>
                   </div>
+                )}
+                </div>
+
+                {editingId !== item.id && (
+                  <button
+                    type="button"
+                    disabled={bulkBusy}
+                    onClick={() => setRejectTarget(item)}
+                    className="swipe-card-action bg-rose-600 text-white glass:bg-rose-500/80 glass:text-white disabled:opacity-40"
+                  >
+                    Reject
+                  </button>
                 )}
               </div>
             );

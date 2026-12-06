@@ -23,7 +23,8 @@ const PALETTE_OPTIONS = [
 ];
 
 const ThemeToggle = ({ showLabels = false }) => {
-  const { theme, setTheme, isGlass, glassPalette, setGlassPalette } = useTheme();
+  const { theme, setTheme, isGlass, glassPalette, setGlassPalette, livePulse, toggleLivePulse } =
+    useTheme();
   const labelClass = showLabels ? 'inline' : 'hidden xl:inline';
   const paletteLabelClass = showLabels ? 'inline' : 'hidden 2xl:inline';
 
@@ -86,6 +87,29 @@ const ThemeToggle = ({ showLabels = false }) => {
               </button>
             );
           })}
+          <button
+            type="button"
+            onClick={toggleLivePulse}
+            aria-pressed={livePulse}
+            title={
+              livePulse
+                ? 'Live Energy Pulse on — backdrop shifts with your monthly health'
+                : 'Live Energy Pulse off — static backdrop'
+            }
+            className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-[11px] font-medium transition ${
+              livePulse
+                ? 'bg-emerald-400/20 text-emerald-200 ring-1 ring-emerald-300/35'
+                : 'text-white/55 hover:text-white'
+            }`}
+          >
+            <span
+              className={`h-2 w-2 rounded-full ${
+                livePulse ? 'bg-emerald-300 animate-pulse' : 'bg-white/40'
+              }`}
+              aria-hidden="true"
+            />
+            <span className={paletteLabelClass}>Pulse</span>
+          </button>
         </div>
       )}
     </div>
