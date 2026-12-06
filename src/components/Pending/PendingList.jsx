@@ -1,54 +1,98 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
+import { Link } from 'react-router-dom';
 import api from '../../api/client';
 import toast from 'react-hot-toast';
 import { formatIndianCurrency } from '../../utils/helpers';
 import { usePaymentModes } from '../../context/PaymentModesContext';
 import ConfirmDialog from '../Common/ConfirmDialog';
 
+const inferPendingDefaults = (items = [], accounts = []) => {
+  const modeMap = {};
+  const accountMap = {};
+
+  for (const item of items) {
+    const note = String(item?.note || '');
+    const hintMatch = note.match(/·\s*(UPI|CARD|DEBIT_CARD)\b/i);
+    if (hintMatch) {
+      modeMap[item.id] = hintMatch[1].toUpperCase();
+    } else if (item?.source === 'GMAIL_YESBANK') {
+      modeMap[item.id] = 'CARD';
+    }
+
+    const last4Match = note.match(/••(\d{4})\b/);
+    if (last4Match) {
+      const matched = accounts.find((a) => String(a.last4 || '').trim() === last4Match[1]);
+      if (matched) accountMap[item.id] = matched.id;
+    }
+  }
+
+  return { modeMap, accountMap };
+};
+
 const PendingList = () => {
   const { paymentModes } = usePaymentModes();
   const [pending, setPending] = useState([]);
   const [categories, setCategories] = useState([]);
+  const [accounts, setAccounts] = useState([]);
+  const [gmailConnected, setGmailConnected] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [syncing, setSyncing] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [editData, setEditData] = useState({});
   const [selectedCategoryIds, setSelectedCategoryIds] = useState({});
   const [selectedPaymentModes, setSelectedPaymentModes] = useState({});
+  const [selectedAccountIds, setSelectedAccountIds] = useState({});
   const [bulkBusy, setBulkBusy] = useState(false);
 
   const [rejectTarget, setRejectTarget] = useState(null);
   const [confirmRejectAll, setConfirmRejectAll] = useState(false);
 
-  const fetchData = async () => {
+  const fetchData = useCallback(async () => {
     try {
-      const [pendingRes, catRes] = await Promise.all([
+      const [pendingRes, catRes, accRes, gmailRes] = await Promise.all([
         api.get('/pending'),
         api.get('/categories'),
+        api.get('/accounts').catch(() => ({ data: [] })),
+        api.get('/auth/gmail/status').catch(() => ({ data: { connected: false } })),
       ]);
-      setPending(pendingRes.data);
-      setCategories(catRes.data);
+      const pendingItems = pendingRes.data || [];
+      const accountItems = accRes.data || [];
+      const { modeMap, accountMap } = inferPendingDefaults(pendingItems, accountItems);
+      setPending(pendingItems);
+      setCategories(catRes.data || []);
+      setAccounts(accountItems);
+      setGmailConnected(Boolean(gmailRes.data?.connected));
       setSelectedCategoryIds({});
-      setSelectedPaymentModes({});
+      setSelectedPaymentModes(modeMap);
+      setSelectedAccountIds(accountMap);
     } catch {
       toast.error('Failed to load pending imports');
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
       try {
-        const [pendingRes, catRes] = await Promise.all([
+        const [pendingRes, catRes, accRes, gmailRes] = await Promise.all([
           api.get('/pending'),
           api.get('/categories'),
+          api.get('/accounts').catch(() => ({ data: [] })),
+          api.get('/auth/gmail/status').catch(() => ({ data: { connected: false } })),
         ]);
         if (!cancelled) {
-          setPending(pendingRes.data);
-          setCategories(catRes.data);
+          const pendingItems = pendingRes.data || [];
+          const accountItems = accRes.data || [];
+          const { modeMap, accountMap } = inferPendingDefaults(pendingItems, accountItems);
+          setPending(pendingItems);
+          setCategories(catRes.data || []);
+          setAccounts(accountItems);
+          setGmailConnected(Boolean(gmailRes.data?.connected));
           setSelectedCategoryIds({});
-          setSelectedPaymentModes({});
+          setSelectedPaymentModes(modeMap);
+          setSelectedAccountIds(accountMap);
         }
       } catch {
         if (!cancelled) toast.error('Failed to load pending imports');
@@ -58,6 +102,19 @@ const PendingList = () => {
     })();
     return () => { cancelled = true; };
   }, []);
+
+  const handleSyncInbox = async () => {
+    setSyncing(true);
+    try {
+      const res = await api.post('/gmail/sync');
+      toast.success(res.data?.message || 'Gmail inbox synced!');
+      await fetchData();
+    } catch (error) {
+      toast.error(error.response?.data?.error || 'Failed to sync Gmail inbox.');
+    } finally {
+      setSyncing(false);
+    }
+  };
 
   const resolvedCategoryId = (item) => selectedCategoryIds[item.id] || item.categoryId || '';
 
@@ -71,6 +128,7 @@ const PendingList = () => {
       await api.post(`/pending/${item.id}/confirm`, {
         categoryId: finalCategoryId,
         paymentChannel: selectedPaymentModes[item.id] || undefined,
+        accountId: selectedAccountIds[item.id] || undefined,
       });
       toast.success('Expense created!');
       await fetchData();
@@ -94,6 +152,7 @@ const PendingList = () => {
           await api.post(`/pending/${item.id}/confirm`, {
             categoryId: resolvedCategoryId(item),
             paymentChannel: selectedPaymentModes[item.id] || undefined,
+            accountId: selectedAccountIds[item.id] || undefined,
           });
           confirmed += 1;
         } catch {
@@ -181,33 +240,57 @@ const PendingList = () => {
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
-        <h1 className="page-title text-gray-800 dark:text-white glass:text-white glass-text-shadow">
-          Pending Transactions
-        </h1>
-        {pending.length > 0 && (
-          <div className="flex flex-wrap gap-2">
+        <div>
+          <h1 className="page-title text-gray-800 dark:text-white glass:text-white glass-text-shadow">
+            Pending Transactions
+          </h1>
+          <p className="text-xs text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant mt-0.5">
+            YES BANK transaction alerts from your Gmail inbox appear here for review before posting.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {gmailConnected ? (
             <button
               type="button"
-              disabled={bulkBusy || readyCount === 0}
-              onClick={handleBulkConfirmReady}
-              className="px-4 py-2 rounded-lg bg-green-600 hover:bg-green-700 text-white text-sm font-semibold transition glass:bg-emerald-400 glass:hover:bg-emerald-300 glass:text-[#06281c] glass:rounded-[0.875rem] disabled:opacity-50"
+              disabled={syncing || bulkBusy}
+              onClick={handleSyncInbox}
+              className="px-4 py-2 text-sm font-semibold glass-btn-primary disabled:opacity-50"
             >
-              {bulkBusy ? 'Working...' : `Confirm Ready (${readyCount})`}
+              {syncing ? 'Syncing Inbox...' : 'Sync Gmail Inbox'}
             </button>
-            <button
-              type="button"
-              disabled={bulkBusy}
-              onClick={() => setConfirmRejectAll(true)}
-              className="px-4 py-2 rounded-lg border border-red-300 dark:border-red-700 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 glass:bg-rose-500/15 glass:border-rose-400/35 glass:text-rose-200 glass:hover:bg-rose-500/25 glass:rounded-[0.875rem] text-sm font-medium transition disabled:opacity-50"
+          ) : gmailConnected === false ? (
+            <Link
+              to="/settings"
+              className="px-4 py-2 text-sm font-medium glass-btn-ghost"
             >
-              Reject All ({pending.length})
-            </button>
-          </div>
-        )}
+              Connect Gmail in Settings
+            </Link>
+          ) : null}
+          {pending.length > 0 && (
+            <>
+              <button
+                type="button"
+                disabled={bulkBusy || syncing || readyCount === 0}
+                onClick={handleBulkConfirmReady}
+                className="px-4 py-2 rounded-lg bg-green-600 hover:bg-green-700 text-white text-sm font-semibold transition glass:bg-emerald-400 glass:hover:bg-emerald-300 glass:text-[#06281c] glass:rounded-[0.875rem] disabled:opacity-50"
+              >
+                {bulkBusy ? 'Working...' : `Confirm Ready (${readyCount})`}
+              </button>
+              <button
+                type="button"
+                disabled={bulkBusy || syncing}
+                onClick={() => setConfirmRejectAll(true)}
+                className="px-4 py-2 rounded-lg border border-red-300 dark:border-red-700 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 glass:bg-rose-500/15 glass:border-rose-400/35 glass:text-rose-200 glass:hover:bg-rose-500/25 glass:rounded-[0.875rem] text-sm font-medium transition disabled:opacity-50"
+              >
+                Reject All ({pending.length})
+              </button>
+            </>
+          )}
+        </div>
       </div>
 
       {pending.length === 0 ? (
-        <div className="glass-surface energy-shimmer p-10 text-center space-y-2">
+        <div className="glass-surface energy-shimmer p-10 text-center space-y-3">
           <p className="text-2xl" aria-hidden="true">✨</p>
           <p className="text-base font-semibold text-gray-800 dark:text-white glass:text-white">
             All caught up — Pending Inbox Zero
@@ -215,6 +298,18 @@ const PendingList = () => {
           <p className="text-sm text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant">
             No pending Gmail receipt imports waiting for review.
           </p>
+          {gmailConnected && (
+            <div className="pt-1">
+              <button
+                type="button"
+                disabled={syncing}
+                onClick={handleSyncInbox}
+                className="px-4 py-2 text-sm font-semibold glass-btn-primary disabled:opacity-50"
+              >
+                {syncing ? 'Syncing Inbox...' : 'Sync Gmail Inbox Now'}
+              </button>
+            </div>
+          )}
         </div>
       ) : (
         <div className="space-y-4">
@@ -340,6 +435,24 @@ const PendingList = () => {
                           </option>
                         ))}
                       </select>
+
+                      {accounts.length > 0 && (
+                        <select
+                          aria-label={`Funding account for ${item.merchant}`}
+                          value={selectedAccountIds[item.id] || ''}
+                          onChange={(e) =>
+                            setSelectedAccountIds((prev) => ({ ...prev, [item.id]: e.target.value }))
+                          }
+                          className="px-2.5 py-1.5 text-sm glass-input"
+                        >
+                          <option value="">Account (optional)</option>
+                          {accounts.map((acc) => (
+                            <option key={acc.id} value={acc.id}>
+                              {acc.name}{acc.last4 ? ` · ••${acc.last4}` : ''}
+                            </option>
+                          ))}
+                        </select>
+                      )}
 
                       <button
                         type="button"
