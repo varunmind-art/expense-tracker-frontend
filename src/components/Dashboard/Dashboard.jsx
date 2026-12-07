@@ -14,7 +14,11 @@ import CategoryTransactionsDrawer from './CategoryTransactionsDrawer';
 import PaymentMethodBreakdown from './PaymentMethodBreakdown';
 import ExpenseForm from '../Expenses/ExpenseForm';
 import { formatIndianCurrency } from '../../utils/helpers';
-import { resolveWindow } from '../../utils/dateWindow.js';
+import {
+  resolveWindow,
+  formatMonthDisplay,
+  buildDashboardMonthOptions,
+} from '../../utils/dateWindow.js';
 import { runViewTransition } from '../../utils/viewTransitions';
 import { resolveEnergyMood } from '../../utils/energyState';
 import { useTheme } from '../../context/ThemeContext';
@@ -26,6 +30,7 @@ const Dashboard = () => {
   const [budgets, setBudgets] = useState([]);
   const [categories, setCategories] = useState([]);
   const [accounts, setAccounts] = useState([]);
+  const [availableMonths, setAvailableMonths] = useState([]);
   const [summary, setSummary] = useState(null);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('this-month');
@@ -36,6 +41,28 @@ const Dashboard = () => {
 
   // P0-6B: ONE window for the whole dashboard.
   const dateWindow = useMemo(() => resolveWindow(filter), [filter]);
+  const monthOptions = useMemo(
+    () => buildDashboardMonthOptions(availableMonths),
+    [availableMonths]
+  );
+
+  // Load distinct months that have expenses/income for the period dropdown
+  useEffect(() => {
+    let cancelled = false;
+    api
+      .get('/dashboard/months')
+      .then((res) => {
+        if (!cancelled && Array.isArray(res.data?.months)) {
+          setAvailableMonths(res.data.months);
+        }
+      })
+      .catch(() => {
+        // Non-blocking fallback: quick views still work if endpoint unavailable
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [refreshKey]);
 
   useEffect(() => {
     let cancelled = false;
@@ -121,6 +148,13 @@ const Dashboard = () => {
     });
   };
 
+  const periodDisplayLabel =
+    dateWindow?.granularity === 'week'
+      ? 'This Week'
+      : dateWindow?.monthLabel
+        ? formatMonthDisplay(dateWindow.monthLabel)
+        : dateWindow?.label || '';
+
   return (
     <div className="dashboard-stage space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -134,9 +168,24 @@ const Dashboard = () => {
             aria-label="Dashboard period"
             className="px-3.5 py-2 text-sm font-medium glass-input touch-target"
           >
-            <option value="this-week">This Week</option>
-            <option value="this-month">This Month</option>
-            <option value="last-month">Last Month</option>
+            <optgroup label="Quick views">
+              <option value="this-week">This Week</option>
+              <option value="this-month">
+                This Month ({formatMonthDisplay(monthOptions.thisMonthLabel)})
+              </option>
+              <option value="last-month">
+                Last Month ({formatMonthDisplay(monthOptions.lastMonthLabel)})
+              </option>
+            </optgroup>
+            {monthOptions.otherMonths.length > 0 && (
+              <optgroup label="Months with data">
+                {monthOptions.otherMonths.map((monthKey) => (
+                  <option key={monthKey} value={monthKey}>
+                    {formatMonthDisplay(monthKey)}
+                  </option>
+                ))}
+              </optgroup>
+            )}
           </select>
           <button
             onClick={() => setShowForm(true)}
@@ -189,7 +238,7 @@ const Dashboard = () => {
       <PaymentMethodBreakdown
         expenses={expenses}
         accounts={accounts}
-        periodLabel={dateWindow?.label || ''}
+        periodLabel={periodDisplayLabel}
       />
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -205,7 +254,7 @@ const Dashboard = () => {
       <CategoryTransactionsDrawer
         categoryName={selectedCategory}
         expenses={expenses}
-        periodLabel={dateWindow?.label || ''}
+        periodLabel={periodDisplayLabel}
         onClose={() => setSelectedCategory(null)}
       />
 
