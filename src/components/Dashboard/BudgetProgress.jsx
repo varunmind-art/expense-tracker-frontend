@@ -1,5 +1,6 @@
 import { formatIndianCurrency } from '../../utils/helpers';
 import { computeBudgetProgress } from '../../utils/budgetProgress';
+import { formatMonthDisplay } from '../../utils/dateWindow.js';
 
 /**
  * P0-6B — rewritten to fix three defects:
@@ -21,11 +22,26 @@ import { computeBudgetProgress } from '../../utils/budgetProgress';
  * shown as a misleading under-count.
  */
 const BudgetProgress = ({ expenses, budgets, window: availableWindow }) => {
+  // When the user selects a specific month (This Month, Last Month, or any
+  // historical month with data), anchor monthly budgets to that selected month
+  // so category spend stacks up against the monthly budget for that period.
+  // Weekly/Yearly periods still enforce full coverage so partial ranges never under-count.
+  const reference =
+    availableWindow?.granularity === 'month' && availableWindow?.start
+      ? availableWindow.start
+      : undefined;
+
   const { rows, summary } = computeBudgetProgress({
     budgets,
     records: expenses,
     availableWindow,
+    reference,
   });
+
+  const periodSubtitle =
+    availableWindow?.granularity === 'month' && availableWindow?.monthLabel
+      ? formatMonthDisplay(availableWindow.monthLabel)
+      : null;
 
   if (rows.length === 0) {
     return (
@@ -38,9 +54,16 @@ const BudgetProgress = ({ expenses, budgets, window: availableWindow }) => {
   return (
     <div className="glass-surface p-4 glass:p-5">
       <div className="flex items-baseline justify-between mb-4">
-        <h3 className="text-lg font-semibold text-gray-800 dark:text-white glass:text-white glass-text-shadow">
-          Budget Progress
-        </h3>
+        <div className="flex items-baseline gap-2">
+          <h3 className="text-lg font-semibold text-gray-800 dark:text-white glass:text-white glass-text-shadow">
+            Budget Progress
+          </h3>
+          {periodSubtitle && (
+            <span className="text-xs text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant">
+              {periodSubtitle}
+            </span>
+          )}
+        </div>
         {summary.totalPercentage !== null && (
           <span
             className={`text-sm font-medium tabular-nums ${
@@ -72,7 +95,7 @@ const BudgetProgress = ({ expenses, budgets, window: availableWindow }) => {
                     availableWindow ? ` (${availableWindow.label})` : ''
                   }`}
                 >
-                  — needs {row.periodLabel}
+                  — needs {formatMonthDisplay(row.periodLabel)}
                 </span>
               ) : (
                 <span
@@ -106,7 +129,7 @@ const BudgetProgress = ({ expenses, budgets, window: availableWindow }) => {
             {row.spent !== null && (
               <div className="flex justify-between text-xs mt-0.5">
                 <span className="text-gray-400 dark:text-gray-500 glass:text-glass-on-surface-variant">
-                  {row.periodLabel}
+                  {formatMonthDisplay(row.periodLabel)}
                 </span>
                 <span
                   className={`tabular-nums ${
