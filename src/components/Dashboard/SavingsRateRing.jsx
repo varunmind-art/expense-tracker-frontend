@@ -1,4 +1,5 @@
 import { formatIndianCurrency } from '../../utils/helpers';
+import { formatMonthDisplay } from '../../utils/dateWindow.js';
 import { useTheme } from '../../context/ThemeContext';
 
 const SavingsRateRing = ({ summary }) => {
@@ -68,7 +69,7 @@ const SavingsRateRing = ({ summary }) => {
         <span className="font-semibold text-gray-800 dark:text-white glass:text-white tabular-nums">
           {formatIndianCurrency(saved)}
         </span>{' '}
-        this month
+        {summary?.month ? `in ${formatMonthDisplay(summary.month)}` : 'this month'}
       </p>
     </div>
   );

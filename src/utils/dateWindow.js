@@ -49,12 +49,61 @@ export const appLocalMonthLabel = (instant, offsetMinutes = APP_UTC_OFFSET_MINUT
   return `${local.getUTCFullYear()}-${pad(local.getUTCMonth() + 1)}`;
 };
 
+const MONTH_SHORT_NAMES = Object.freeze([
+  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+]);
+
 export const parseMonthLabel = (label) => {
   const match = /^(\d{4})-(\d{2})$/.exec(String(label || '').trim());
   if (!match) return null;
   const month = Number(match[2]);
   if (month < 1 || month > 12) return null;
   return { year: Number(match[1]), monthIndex: month - 1 };
+};
+
+/** Format "2026-10" -> "Oct 2026" without any host-timezone shift. */
+export const formatMonthDisplay = (label) => {
+  const parsed = parseMonthLabel(label);
+  if (!parsed) return String(label || '');
+  return `${MONTH_SHORT_NAMES[parsed.monthIndex]} ${parsed.year}`;
+};
+
+/**
+ * Partition backend-reported data months into the quick-view anchors
+ * (`thisMonthLabel`, `lastMonthLabel`) and every other month with data,
+ * deduplicated and sorted newest-first.
+ */
+export const buildDashboardMonthOptions = (
+  availableMonths = [],
+  options = {},
+  offsetMinutes = APP_UTC_OFFSET_MINUTES
+) => {
+  const now = options.now ? new Date(options.now) : new Date();
+  const validNow = Number.isNaN(now.getTime()) ? new Date() : now;
+  const thisMonthLabel = appLocalMonthLabel(validNow, offsetMinutes);
+  const current = monthWindow(thisMonthLabel, offsetMinutes);
+  const lastMonthLabel = previousMonthWindow(current, offsetMinutes).monthLabel;
+
+  const unique = new Set();
+  if (Array.isArray(availableMonths)) {
+    for (const raw of availableMonths) {
+      const parsed = parseMonthLabel(raw);
+      if (parsed) {
+        unique.add(`${parsed.year}-${pad(parsed.monthIndex + 1)}`);
+      }
+    }
+  }
+
+  const allMonths = [...unique].sort((a, b) => (a < b ? 1 : a > b ? -1 : 0));
+  const otherMonths = allMonths.filter((m) => m !== thisMonthLabel && m !== lastMonthLabel);
+
+  return {
+    thisMonthLabel,
+    lastMonthLabel,
+    otherMonths,
+    allMonths,
+  };
 };
 
 /** Half-open month window [start, end) in application-local time. */
@@ -138,6 +187,11 @@ export const resolveWindow = (filter, options = {}, offsetMinutes = APP_UTC_OFFS
       start,
       end,
     };
+  }
+
+  // Explicit "YYYY-MM" month selector (e.g. "2026-09")
+  if (parseMonthLabel(filter)) {
+    return monthWindow(filter, offsetMinutes);
   }
 
   // Default: the current month.

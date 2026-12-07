@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { formatIndianCurrency } from '../../utils/helpers';
+import { formatMonthDisplay } from '../../utils/dateWindow.js';
 import { computeSafeToSpend } from '../../utils/energyState';
 import { useAnimatedNumber } from '../../hooks/useAnimatedNumber';
 import { useViewNavigate } from '../../hooks/useViewNavigate';
@@ -76,7 +77,7 @@ const MonthlyFlowCard = ({ summary }) => {
                 Monthly flow
               </h2>
               <p className="text-xs text-gray-500 dark:text-gray-400 glass:font-medium glass:text-glass-on-surface-variant">
-                {summary?.month || 'Current month'}
+                {summary?.month ? formatMonthDisplay(summary.month) : 'Current month'}
               </p>
             </div>
             <div className="text-right">
