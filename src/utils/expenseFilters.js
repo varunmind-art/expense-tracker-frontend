@@ -113,6 +113,7 @@ export const filterExpenses = (expenses = [], filters = {}) => {
     year = '',
     accountId = '',
     channel = '',
+    tagId = '',
   } = filters || {};
 
   const needle = String(search || '').toLowerCase();
@@ -130,6 +131,13 @@ export const filterExpenses = (expenses = [], filters = {}) => {
     // Funding account and payment channel are separate from the category.
     if (accountId && expense.accountId !== accountId) return false;
     if (channel && String(expense.paymentChannel || '').toUpperCase() !== channel) return false;
+
+    if (tagId) {
+      const hasTag =
+        Array.isArray(expense.tags) &&
+        expense.tags.some((t) => t?.tagId === tagId || t?.tag?.id === tagId || t?.id === tagId);
+      if (!hasTag) return false;
+    }
 
     if (needle) {
       const matches =
@@ -199,8 +207,8 @@ export const summarizeTransactions = (rows = []) => {
 /** True when any filter other than sorting/type is narrowing the list. */
 export const hasActiveFilters = (filters = {}) => {
   const {
-    search = '', categoryId = '', merchant = '', month = '', year = '', accountId = '', channel = '',
+    search = '', categoryId = '', merchant = '', month = '', year = '', accountId = '', channel = '', tagId = '',
   } = filters || {};
   return Boolean(search) || Boolean(categoryId) || Boolean(merchant) || Boolean(month) ||
-    Boolean(year) || Boolean(accountId) || Boolean(channel);
+    Boolean(year) || Boolean(accountId) || Boolean(channel) || Boolean(tagId);
 };

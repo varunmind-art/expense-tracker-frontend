@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import api from '../../api/client';
 import toast from 'react-hot-toast';
 import { usePaymentModes } from '../../context/PaymentModesContext';
+import { extractExpenseTags } from '../../utils/phase2';
 
 const buildInitialFormData = (initialData, categories) => {
   if (initialData) {
@@ -21,6 +22,8 @@ const buildInitialFormData = (initialData, categories) => {
       type: requestedType,
       accountId: initialData.accountId || '',
       paymentChannel: initialData.paymentChannel || '',
+      goalId: initialData.goalId || '',
+      tagIds: extractExpenseTags(initialData).map((t) => t.id),
     };
   }
   const firstCat = categories[0];
@@ -34,39 +37,159 @@ const buildInitialFormData = (initialData, categories) => {
     type: firstCat?.type || 'EXPENSE',
     accountId: '',
     paymentChannel: '',
+    goalId: '',
+    tagIds: [],
   };
 };
 
 const ExpenseFormBody = ({ onClose, onSubmit, initialData, categories, accounts = [], isLoading }) => {
   const { paymentModes, getModeDisplay } = usePaymentModes();
   const [formData, setFormData] = useState(() => buildInitialFormData(initialData, categories));
+  const isEditing = Boolean(initialData?.id);
 
   // ⭐ Managed merchant list
   const [managedMerchants, setManagedMerchants] = useState([]);
   const [isAddingNew, setIsAddingNew] = useState(false);
   const [newMerchantName, setNewMerchantName] = useState('');
 
+  const [userTouchedCategory, setUserTouchedCategory] = useState(false);
+  const [userTouchedChannel, setUserTouchedChannel] = useState(false);
+  const [suggestion, setSuggestion] = useState(null);
+  const [suggestionDismissed, setSuggestionDismissed] = useState(false);
+
+  const [availableTags, setAvailableTags] = useState([]);
+  const [newTagInput, setNewTagInput] = useState('');
+  const [creatingTag, setCreatingTag] = useState(false);
+  const [goals, setGoals] = useState([]);
+
   const selectedCategory = categories.find((c) => c.id === formData.categoryId);
 
-  // Load managed merchants when form opens
+  // Load managed merchants, tags, and goals when form opens
   useEffect(() => {
     let cancelled = false;
-    api.get('/merchant-list')
-      .then((res) => {
-        if (!cancelled) setManagedMerchants(res.data || []);
-      })
-      .catch(() => {});
+    Promise.all([
+      api.get('/merchant-list').catch(() => ({ data: [] })),
+      api.get('/tags').catch(() => ({ data: [] })),
+      api.get('/goals').catch(() => ({ data: { goals: [] } })),
+    ]).then(([merRes, tagRes, goalRes]) => {
+      if (cancelled) return;
+      setManagedMerchants(merRes.data || []);
+      setAvailableTags(tagRes.data || []);
+      setGoals((goalRes.data?.goals || []).filter((g) => g.status !== 'PAUSED'));
+    });
     return () => { cancelled = true; };
   }, []);
 
+  const activeMerchantText = (isAddingNew ? newMerchantName : formData.merchant).trim();
+  const activeNoteText = formData.note.trim();
+
+  // Live auto-categorization suggestion when creating a new entry
+  useEffect(() => {
+    if (isEditing) return undefined;
+    let cancelled = false;
+    const timer = window.setTimeout(async () => {
+      if (!activeMerchantText && !activeNoteText) {
+        if (!cancelled) setSuggestion(null);
+        return;
+      }
+      try {
+        const res = await api.post('/categorization-rules/suggest', {
+          merchant: activeMerchantText || undefined,
+          note: activeNoteText || undefined,
+          amount: formData.amount ? parseFloat(formData.amount) : undefined,
+        });
+        if (cancelled) return;
+        const data = res.data;
+        if (!data?.matched) {
+          setSuggestion(null);
+          return;
+        }
+        setSuggestion(data);
+        setSuggestionDismissed(false);
+
+        setFormData((prev) => {
+          let next = prev;
+          if (!userTouchedCategory && data.categoryId) {
+            const matchedCat = categories.find((c) => c.id === data.categoryId);
+            if (matchedCat) {
+              next = {
+                ...next,
+                categoryId: matchedCat.id,
+                type:
+                  data.entryType === 'SAVINGS'
+                    ? 'SAVINGS'
+                    : matchedCat.type || 'EXPENSE',
+              };
+            }
+          }
+          if (!userTouchedChannel && data.paymentChannel) {
+            next = {
+              ...next,
+              paymentChannel: data.paymentChannel,
+            };
+          }
+          return next;
+        });
+      } catch {
+        // Ignore non-blocking suggestion errors
+      }
+    }, 250);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [
+    isEditing,
+    activeMerchantText,
+    activeNoteText,
+    formData.amount,
+    categories,
+    userTouchedCategory,
+    userTouchedChannel,
+  ]);
+
+  const handleApplySuggestion = () => {
+    if (!suggestion?.matched) return;
+    setFormData((prev) => {
+      let next = prev;
+      if (suggestion.categoryId) {
+        const matchedCat = categories.find((c) => c.id === suggestion.categoryId);
+        if (matchedCat) {
+          next = {
+            ...next,
+            categoryId: matchedCat.id,
+            type:
+              suggestion.entryType === 'SAVINGS'
+                ? 'SAVINGS'
+                : matchedCat.type || 'EXPENSE',
+          };
+        }
+      }
+      if (suggestion.paymentChannel) {
+        next = {
+          ...next,
+          paymentChannel: suggestion.paymentChannel,
+        };
+      }
+      return next;
+    });
+    setUserTouchedCategory(false);
+    setUserTouchedChannel(false);
+  };
+
   const handleChange = (e) => {
     const { name, value } = e.target;
+    if (name === 'paymentChannel') {
+      setUserTouchedChannel(true);
+    }
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
   const handleCategoryChange = (e) => {
     const newCategoryId = e.target.value;
     const cat = categories.find((c) => c.id === newCategoryId);
+    setUserTouchedCategory(true);
     setFormData((prev) => ({
       ...prev,
       categoryId: newCategoryId,
@@ -97,6 +220,35 @@ const ExpenseFormBody = ({ onClose, onSubmit, initialData, categories, accounts 
     setIsAddingNew(false);
   };
 
+  const handleToggleTag = (tagId) => {
+    setFormData((prev) => ({
+      ...prev,
+      tagIds: prev.tagIds.includes(tagId)
+        ? prev.tagIds.filter((id) => id !== tagId)
+        : [...prev.tagIds, tagId],
+    }));
+  };
+
+  const handleQuickCreateTag = async () => {
+    const clean = newTagInput.trim().replace(/^#+/, '');
+    if (!clean) return;
+    setCreatingTag(true);
+    try {
+      const res = await api.post('/tags', { name: clean });
+      const created = res.data;
+      setAvailableTags((prev) => [...prev, created].sort((a, b) => a.name.localeCompare(b.name)));
+      setFormData((prev) => ({
+        ...prev,
+        tagIds: prev.tagIds.includes(created.id) ? prev.tagIds : [...prev.tagIds, created.id],
+      }));
+      setNewTagInput('');
+    } catch (error) {
+      toast.error(error.response?.data?.error || 'Could not create tag');
+    } finally {
+      setCreatingTag(false);
+    }
+  };
+
   const handleSubmit = (e) => {
     e.preventDefault();
 
@@ -121,7 +273,13 @@ const ExpenseFormBody = ({ onClose, onSubmit, initialData, categories, accounts 
       toast.error('Please select a category.');
       return;
     }
-    onSubmit({ ...formData, merchant: finalMerchant, amount: parseFloat(formData.amount) });
+    onSubmit({
+      ...formData,
+      merchant: finalMerchant,
+      amount: parseFloat(formData.amount),
+      goalId: formData.type === 'SAVINGS' && formData.goalId ? formData.goalId : null,
+      tagIds: formData.tagIds || [],
+    });
   };
 
   const isSavings = formData.type === 'SAVINGS';
@@ -295,6 +453,47 @@ const ExpenseFormBody = ({ onClose, onSubmit, initialData, categories, accounts 
                 </Link>
               </p>
             )}
+
+            {!isEditing && suggestion?.matched && !suggestionDismissed && (
+              <div className="mt-2 glass-subcard px-3 py-2 flex items-center justify-between gap-2 text-xs">
+                <span className="text-gray-700 dark:text-gray-200 glass:text-white truncate">
+                  ✨ Auto-matched via{' '}
+                  <strong>
+                    {suggestion.matchedBy === 'USER_RULE'
+                      ? 'Rule'
+                      : suggestion.matchedBy === 'MERCHANT_DEFAULT'
+                        ? 'Learned Merchant'
+                        : 'Learned Rule'}
+                  </strong>
+                  :{' '}
+                  {suggestion.category
+                    ? `${suggestion.category.icon || ''} ${suggestion.category.name}`.trim()
+                    : 'Mode'}
+                  {suggestion.paymentChannel
+                    ? ` · ${getModeDisplay(suggestion.paymentChannel).label}`
+                    : ''}
+                </span>
+                <div className="flex items-center gap-2 shrink-0">
+                  {(userTouchedCategory || userTouchedChannel) && (
+                    <button
+                      type="button"
+                      onClick={handleApplySuggestion}
+                      className="font-semibold text-blue-600 dark:text-blue-400 glass:text-glass-secondary hover:underline"
+                    >
+                      Apply
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setSuggestionDismissed(true)}
+                    aria-label="Dismiss suggestion"
+                    className="text-gray-400 hover:text-gray-700 dark:hover:text-white glass:text-white/60 glass:hover:text-white"
+                  >
+                    ✕
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
 
           <div className="mb-4">
@@ -364,6 +563,75 @@ const ExpenseFormBody = ({ onClose, onSubmit, initialData, categories, accounts 
               </select>
             </div>
           )}
+
+          {isSavings && goals.length > 0 && (
+            <div className="mb-4">
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 glass:text-glass-on-surface mb-2">
+                Link to Sinking Fund / Goal (optional)
+              </label>
+              <select
+                name="goalId"
+                value={formData.goalId}
+                onChange={handleChange}
+                className="w-full px-4 py-2 glass-input"
+              >
+                <option value="">Not linked to a goal</option>
+                {goals.map((g) => (
+                  <option key={g.id} value={g.id}>
+                    {g.icon} {g.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
+          <div className="mb-4">
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 glass:text-glass-on-surface mb-2">
+              Tags <span className="text-xs text-gray-500 glass:text-glass-on-surface-variant">(optional)</span>
+            </label>
+            <div className="flex flex-wrap gap-1.5 mb-2">
+              {availableTags.map((tag) => {
+                const active = formData.tagIds.includes(tag.id);
+                return (
+                  <button
+                    key={tag.id}
+                    type="button"
+                    onClick={() => handleToggleTag(tag.id)}
+                    className={`px-2.5 py-1 rounded-full text-xs font-medium transition ${
+                      active
+                        ? 'bg-indigo-600 text-white glass:bg-indigo-400/80 glass:text-[#0b1026]'
+                        : 'bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-200 glass:bg-white/10 glass:text-white/80 glass:border glass:border-white/15'
+                    }`}
+                  >
+                    #{tag.name}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="flex gap-2">
+              <input
+                type="text"
+                placeholder="New #tag (e.g. GoaTrip, Tax80C)"
+                value={newTagInput}
+                onChange={(e) => setNewTagInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleQuickCreateTag();
+                  }
+                }}
+                className="flex-1 px-3 py-1.5 text-xs glass-input"
+              />
+              <button
+                type="button"
+                disabled={creatingTag || !newTagInput.trim()}
+                onClick={handleQuickCreateTag}
+                className="px-3 py-1.5 text-xs glass-btn-ghost disabled:opacity-40"
+              >
+                {creatingTag ? '...' : '+ Tag'}
+              </button>
+            </div>
+          </div>
 
           <div className="flex justify-end space-x-3 pt-1">
             <button

@@ -12,6 +12,11 @@ export const PRIMARY_NAV_LINKS = Object.freeze([
 ]);
 
 export const SECONDARY_NAV_LINKS = Object.freeze([
+  { name: 'Copilot', path: '/copilot', description: 'Ask Your Money & loan what-if simulator' },
+  { name: 'Net Worth', path: '/net-worth', description: 'Assets, MF/EPF/FD & CAMS CAS import' },
+  { name: 'Goals', path: '/goals', description: 'Sinking funds & savings targets' },
+  { name: 'Bill Calendar', path: '/bills', description: 'Upcoming EMIs, card bills & subscription radar' },
+  { name: 'Auto-Rules', path: '/rules', description: 'Smart categorization rules & merchant defaults' },
   { name: 'Income', path: '/income', description: 'Salary, dividends & monthly inflows' },
   { name: 'Recurring', path: '/recurring', description: 'Automated SIPs, rent & subscriptions' },
   { name: 'Merchants', path: '/merchants', description: 'Brand spend, aliases & frequency' },

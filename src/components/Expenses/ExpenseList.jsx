@@ -6,7 +6,10 @@ import toast from 'react-hot-toast';
 import ExpenseForm from './ExpenseForm';
 import ExpenseTrendChart from './ExpenseTrendChart';
 import PaymentInsights from './PaymentInsights';
+import SplitExpenseModal from './SplitExpenseModal';
+import QuickEntryBar from './QuickEntryBar';
 import { formatIndianCurrency } from '../../utils/helpers';
+import { extractExpenseTags } from '../../utils/phase2';
 import { usePaymentModes } from '../../context/PaymentModesContext';
 import { runViewTransition } from '../../utils/viewTransitions';
 import {
@@ -53,6 +56,10 @@ const ExpenseList = () => {
   const [filterAccount, setFilterAccount] = useState(paramAccount);
   const [filterChannel, setFilterChannel] = useState(paramChannel);
   const [accounts, setAccounts] = useState([]);
+  const [tags, setTags] = useState([]);
+  const [filterTag, setFilterTag] = useState('');
+  const [newTagInput, setNewTagInput] = useState('');
+  const [splittingExpense, setSplittingExpense] = useState(null);
   const [view, setView] = useState(paramView === 'insights' ? 'insights' : 'transactions');
   const [filterYear, setFilterYear] = useState('');
 
@@ -120,17 +127,19 @@ const ExpenseList = () => {
     let cancelled = false;
     (async () => {
       try {
-        const [expRes, catRes, merRes, accRes] = await Promise.all([
+        const [expRes, catRes, merRes, accRes, tagRes] = await Promise.all([
           api.get('/expenses'),
           api.get('/categories'),
           api.get('/merchants'),
           api.get('/accounts').catch(() => ({ data: [] })),
+          api.get('/tags').catch(() => ({ data: [] })),
         ]);
         if (cancelled) return;
         setExpenses(expRes.data);
         setCategories(catRes.data);
         setMerchantList(merRes.data || []);
         setAccounts(accRes.data || []);
+        setTags(tagRes.data || []);
       } catch {
         if (!cancelled) toast.error('Failed to load data');
       } finally {
@@ -163,8 +172,9 @@ const ExpenseList = () => {
         setExpenses((prev) => [res.data, ...prev]);
         toast.success(data.type === 'SAVINGS' ? 'Savings added!' : 'Expense added!');
       }
-      // Refresh merchant list
+      // Refresh merchant & tag lists
       api.get('/merchants').then((r) => setMerchantList(r.data || []));
+      api.get('/tags').then((r) => setTags(r.data || [])).catch(() => {});
       setShowForm(false);
       setEditingExpense(null);
     } catch (error) {
@@ -202,6 +212,7 @@ const ExpenseList = () => {
     year: filterYear,
     accountId: filterAccount,
     channel: filterChannel,
+    tagId: filterTag,
   };
 
   // Memoised on the primitive filters so the derived arrays keep a stable
@@ -210,7 +221,7 @@ const ExpenseList = () => {
   const filtered = useMemo(
     () => filterExpenses(expenses, activeFilters),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [expenses, typeTab, search, filterCategory, filterMerchant, filterMonth, filterYear, filterAccount, filterChannel]
+    [expenses, typeTab, search, filterCategory, filterMerchant, filterMonth, filterYear, filterAccount, filterChannel, filterTag]
   );
   const sorted = useMemo(
     () => sortExpenses(filtered, { sortBy, sortOrder }),
@@ -233,6 +244,27 @@ const ExpenseList = () => {
     setSearch('');
     setFilterAccount('');
     setFilterChannel('');
+    setFilterTag('');
+  };
+
+  const handleQuickCreateTag = async (e) => {
+    e.preventDefault();
+    const clean = newTagInput.trim().replace(/^#+/, '');
+    if (!clean) return;
+    try {
+      const res = await api.post('/tags', { name: clean });
+      setTags((prev) => [...prev, res.data].sort((a, b) => a.name.localeCompare(b.name)));
+      setNewTagInput('');
+      toast.success(`#${res.data.name} created`);
+    } catch (error) {
+      toast.error(error.response?.data?.error || 'Failed to create tag');
+    }
+  };
+
+  const handleSplitsSaved = (expenseId, updatedSplits) => {
+    setExpenses((prev) =>
+      prev.map((item) => (item.id === expenseId ? { ...item, splits: updatedSplits } : item))
+    );
   };
 
   if (loading) {
@@ -260,6 +292,15 @@ const ExpenseList = () => {
           + Add
         </button>
       </div>
+
+      <QuickEntryBar
+        className="mb-5"
+        onCreated={(created) => setExpenses((prev) => [created, ...prev])}
+        onPrefillEdit={(parsed) => {
+          setEditingExpense(parsed);
+          setShowForm(true);
+        }}
+      />
 
       <div className="inline-flex rounded-lg overflow-hidden border dark:border-gray-600 glass:border-white/20 glass:bg-white/5 glass:rounded-xl mb-4 w-fit">
         {[
@@ -406,6 +447,52 @@ const ExpenseList = () => {
         >
           Export CSV
         </button>
+
+        {/* Custom Tags filter pills */}
+        <div className="w-full flex flex-wrap items-center gap-2 pt-2 border-t border-gray-200/70 dark:border-gray-700 glass:border-white/10">
+          <span className="text-xs font-medium text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant">
+            Tags:
+          </span>
+          <button
+            type="button"
+            onClick={() => setFilterTag('')}
+            className={`px-2.5 py-1 rounded-full text-xs font-medium transition ${
+              !filterTag
+                ? 'bg-gray-800 text-white dark:bg-white dark:text-gray-900 glass:bg-white glass:text-[#2f3131]'
+                : 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300 glass:bg-white/10 glass:text-white/75'
+            }`}
+          >
+            All
+          </button>
+          {tags.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setFilterTag((prev) => (prev === t.id ? '' : t.id))}
+              className={`px-2.5 py-1 rounded-full text-xs font-medium transition ${
+                filterTag === t.id
+                  ? 'bg-indigo-600 text-white glass:bg-indigo-400 glass:text-[#0b1026]'
+                  : 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-900/50 dark:text-indigo-200 glass:bg-white/10 glass:text-indigo-200 glass:border glass:border-white/15'
+              }`}
+            >
+              #{t.name}
+            </button>
+          ))}
+          <form onSubmit={handleQuickCreateTag} className="inline-flex items-center gap-1 ml-auto">
+            <input
+              type="text"
+              placeholder="+ New #tag"
+              value={newTagInput}
+              onChange={(e) => setNewTagInput(e.target.value)}
+              className="px-2.5 py-1 text-xs glass-input w-28"
+            />
+            {newTagInput.trim() && (
+              <button type="submit" className="px-2 py-1 text-xs glass-btn-ghost">
+                Add
+              </button>
+            )}
+          </form>
+        </div>
       </div>
 
       <div className="snap-rail md:grid-cols-3 md:gap-3 mb-4">
@@ -503,7 +590,31 @@ const ExpenseList = () => {
                         )}
                       </td>
                       <td className="px-4 py-3 text-sm text-gray-700 dark:text-gray-300 glass:text-glass-on-surface whitespace-nowrap">
-                        {e.category?.icon} {e.category?.name}
+                        <div>{e.category?.icon} {e.category?.name}</div>
+                        {Array.isArray(e.splits) && e.splits.length > 0 && (() => {
+                          const owed = e.splits
+                            .filter((s) => s.isReimbursable && !s.isSettled)
+                            .reduce((sum, s) => sum + Number(s.amount || 0), 0);
+                          return (
+                            <div className="flex flex-wrap gap-1 mt-1">
+                              <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-medium bg-purple-100 text-purple-700 dark:bg-purple-900/50 dark:text-purple-200 glass:bg-purple-400/20 glass:text-purple-200">
+                                ✂️ {e.splits.length} splits
+                              </span>
+                              {owed > 0 && (
+                                <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-medium bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-200 glass:bg-amber-400/20 glass:text-amber-200 tabular-nums">
+                                  Owed {formatIndianCurrency(owed)}
+                                </span>
+                              )}
+                            </div>
+                          );
+                        })()}
+                        {e.goal && (
+                          <div className="mt-1">
+                            <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-medium bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-200 glass:bg-emerald-400/20 glass:text-emerald-200">
+                              {e.goal.icon || '🎯'} {e.goal.name}
+                            </span>
+                          </div>
+                        )}
                       </td>
                       <td className="px-4 py-3 text-sm text-gray-700 dark:text-gray-300 glass:text-glass-on-surface">
                         {e.merchant ? (
@@ -554,7 +665,25 @@ const ExpenseList = () => {
                         })()}
                       </td>
                       <td className="px-4 py-3 text-sm text-gray-700 dark:text-gray-300 glass:text-glass-on-surface-variant min-w-[140px]">
-                        {e.note || '-'}
+                        <div>{e.note || '-'}</div>
+                        {(() => {
+                          const rowTags = extractExpenseTags(e);
+                          if (rowTags.length === 0) return null;
+                          return (
+                            <div className="flex flex-wrap gap-1 mt-1">
+                              {rowTags.map((tag) => (
+                                <button
+                                  key={tag.id}
+                                  type="button"
+                                  onClick={() => setFilterTag(tag.id)}
+                                  className="px-1.5 py-0.5 rounded-full text-[11px] font-medium bg-indigo-50 text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-200 glass:bg-white/10 glass:text-indigo-200 hover:opacity-80"
+                                >
+                                  #{tag.name}
+                                </button>
+                              ))}
+                            </div>
+                          );
+                        })()}
                       </td>
                       <td className={`px-4 py-3 text-sm font-semibold text-right tabular-nums whitespace-nowrap ${
                         isSav ? 'text-green-600 dark:text-green-400 glass:text-emerald-300' : 'text-gray-800 dark:text-white glass:text-white'
@@ -563,6 +692,14 @@ const ExpenseList = () => {
                       </td>
                       <td className="px-4 py-3 text-center whitespace-nowrap">
                         <div className="inline-flex items-center gap-3">
+                          {!isSav && (
+                            <button
+                              onClick={() => setSplittingExpense(e)}
+                              className="text-purple-600 dark:text-purple-300 glass:text-purple-300 hover:underline text-sm"
+                            >
+                              {Array.isArray(e.splits) && e.splits.length > 0 ? 'Splits' : 'Split'}
+                            </button>
+                          )}
                           <button
                             onClick={() => { setEditingExpense(e); setShowForm(true); }}
                             className="text-blue-600 dark:text-blue-400 glass:text-glass-secondary hover:underline text-sm"
@@ -597,6 +734,13 @@ const ExpenseList = () => {
         categories={categories}
         accounts={accounts}
         isLoading={submitting}
+      />
+
+      <SplitExpenseModal
+        expense={splittingExpense}
+        categories={categories}
+        onClose={() => setSplittingExpense(null)}
+        onSaved={handleSplitsSaved}
       />
     </div>
   );
