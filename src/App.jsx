@@ -29,6 +29,11 @@ const MerchantInsights = lazy(() => import('./components/Merchants/MerchantInsig
 const LoansList = lazy(() => import('./components/Loans/LoansList'));
 const LoanForm = lazy(() => import('./components/Loans/LoanForm'));
 const LoanDetail = lazy(() => import('./components/Loans/LoanDetail'));
+const BillCalendarPage = lazy(() => import('./components/Bills/BillCalendarPage'));
+const CategorizationRulesPage = lazy(() => import('./components/Rules/CategorizationRulesPage'));
+const GoalsPage = lazy(() => import('./components/Goals/GoalsPage'));
+const CopilotPage = lazy(() => import('./components/Copilot/CopilotPage'));
+const NetWorthPage = lazy(() => import('./components/NetWorth/NetWorthPage'));
 
 const PageLoader = () => (
   <div
@@ -133,6 +138,11 @@ function App() {
                 <Route path="/loans/new" element={token ? <LoanForm /> : <Navigate to="/login" />} />
                 <Route path="/loans/:id" element={token ? <LoanDetail /> : <Navigate to="/login" />} />
                 <Route path="/loans/:id/edit" element={token ? <LoanForm /> : <Navigate to="/login" />} />
+                <Route path="/bills" element={token ? <BillCalendarPage /> : <Navigate to="/login" />} />
+                <Route path="/rules" element={token ? <CategorizationRulesPage /> : <Navigate to="/login" />} />
+                <Route path="/goals" element={token ? <GoalsPage /> : <Navigate to="/login" />} />
+                <Route path="/copilot" element={token ? <CopilotPage /> : <Navigate to="/login" />} />
+                <Route path="/net-worth" element={token ? <NetWorthPage /> : <Navigate to="/login" />} />
                 <Route path="*" element={token ? <NotFound /> : <Navigate to="/login" replace />} />
               </Routes>
             </Suspense>

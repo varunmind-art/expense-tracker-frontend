@@ -13,7 +13,7 @@ export default defineConfig({
           {
             urlPattern: ({ url, request }) =>
               request.method === 'GET' &&
-              /^\/api\/(categories|accounts|payment-accounts|expenses|incomes|budgets|loans|merchants|merchant-list|recurring-rules|dashboard|pending)/.test(
+              /^\/api\/(categories|accounts|payment-accounts|expenses|incomes|budgets|loans|merchants|merchant-list|recurring-rules|dashboard|pending|insights|bills|categorization-rules|tags|watchlists|goals|net-worth|assets|splits)/.test(
                 url.pathname
               ),
             handler: 'NetworkFirst',

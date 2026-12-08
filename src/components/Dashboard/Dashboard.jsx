@@ -8,11 +8,15 @@ import TopCategories from './TopCategories';
 import TopMerchants from './TopMerchants';
 import BudgetProgress from './BudgetProgress';
 import MonthlyFlowCard from './MonthlyFlowCard';
+import SafeToSpendRunway from './SafeToSpendRunway';
+import SubscriptionRadarWidget from './SubscriptionRadarWidget';
+import WatchlistWidget from './WatchlistWidget';
 import SavingsRateRing from './SavingsRateRing';
 import SavingsBreakdown from './SavingsBreakdown';
 import CategoryTransactionsDrawer from './CategoryTransactionsDrawer';
 import PaymentMethodBreakdown from './PaymentMethodBreakdown';
 import ExpenseForm from '../Expenses/ExpenseForm';
+import QuickEntryBar from '../Expenses/QuickEntryBar';
 import { formatIndianCurrency } from '../../utils/helpers';
 import {
   resolveWindow,
@@ -32,6 +36,8 @@ const Dashboard = () => {
   const [accounts, setAccounts] = useState([]);
   const [availableMonths, setAvailableMonths] = useState([]);
   const [summary, setSummary] = useState(null);
+  const [cashflow, setCashflow] = useState(null);
+  const [subscriptionRadar, setSubscriptionRadar] = useState(null);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('this-month');
   const [showForm, setShowForm] = useState(false);
@@ -78,7 +84,7 @@ const Dashboard = () => {
         const endDate = dateWindow.end;
         const monthStr = dateWindow.monthLabel;
 
-        const [expRes, budRes, catRes, sumRes, accRes] = await Promise.all([
+        const [expRes, budRes, catRes, sumRes, accRes, cashflowRes, radarRes] = await Promise.all([
           api.get('/expenses', {
             params: {
               startDate: startDate.toISOString(),
@@ -90,6 +96,10 @@ const Dashboard = () => {
           api.get('/categories'),
           api.get('/dashboard/summary', { params: { month: monthStr } }),
           api.get('/accounts').catch(() => ({ data: [] })),
+          api
+            .get('/insights/cashflow', { params: { month: monthStr, horizonDays: 90 } })
+            .catch(() => ({ data: null })),
+          api.get('/insights/subscriptions').catch(() => ({ data: null })),
         ]);
         if (cancelled) return;
         setExpenses(expRes.data);
@@ -97,6 +107,8 @@ const Dashboard = () => {
         setCategories(catRes.data);
         setSummary(sumRes.data);
         setAccounts(accRes.data || []);
+        setCashflow(cashflowRes.data || null);
+        setSubscriptionRadar(radarRes.data || null);
       } catch (error) {
         console.error(error);
         if (!cancelled) toast.error('Failed to load dashboard data');
@@ -196,12 +208,18 @@ const Dashboard = () => {
         </div>
       </div>
 
+      <QuickEntryBar
+        onCreated={() => setRefreshKey((k) => k + 1)}
+      />
+
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2">
           <MonthlyFlowCard summary={summary} />
         </div>
         <SavingsRateRing summary={summary} />
       </div>
+
+      <SafeToSpendRunway cashflow={cashflow} />
 
       <div className="snap-rail md:grid-cols-3 md:gap-4">
         <div data-spotlight="spent" className="glass-surface cq-card p-4 glass:p-5">
@@ -250,6 +268,10 @@ const Dashboard = () => {
         <BudgetProgress expenses={expenses} budgets={budgets} window={dateWindow} />
         <SavingsBreakdown summary={summary} />
       </div>
+
+      <SubscriptionRadarWidget radar={subscriptionRadar} />
+
+      <WatchlistWidget month={dateWindow.monthLabel} categories={categories} />
 
       <CategoryTransactionsDrawer
         categoryName={selectedCategory}
