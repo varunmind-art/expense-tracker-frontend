@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import { flushSync } from 'react-dom';
+import { createPortal, flushSync } from 'react-dom';
 import { useSearchParams } from 'react-router-dom';
 import api from '../../api/client';
 import toast from 'react-hot-toast';
@@ -12,6 +12,7 @@ import { formatIndianCurrency } from '../../utils/helpers';
 import { extractExpenseTags } from '../../utils/phase2';
 import { usePaymentModes } from '../../context/PaymentModesContext';
 import { runViewTransition } from '../../utils/viewTransitions';
+import { isLikelyEmiText, suggestLoanForTransaction } from '../../utils/emiDetection';
 import {
   MONTH_OPTIONS,
   availableYears,
@@ -60,6 +61,11 @@ const ExpenseList = () => {
   const [filterTag, setFilterTag] = useState('');
   const [newTagInput, setNewTagInput] = useState('');
   const [splittingExpense, setSplittingExpense] = useState(null);
+  const [loans, setLoans] = useState([]);
+  const [movingToLoanExpense, setMovingToLoanExpense] = useState(null);
+  const [moveLoanId, setMoveLoanId] = useState('');
+  const [moveLoanKind, setMoveLoanKind] = useState('EMI');
+  const [movingLoan, setMovingLoan] = useState(false);
   const [view, setView] = useState(paramView === 'insights' ? 'insights' : 'transactions');
   const [filterYear, setFilterYear] = useState('');
 
@@ -127,12 +133,13 @@ const ExpenseList = () => {
     let cancelled = false;
     (async () => {
       try {
-        const [expRes, catRes, merRes, accRes, tagRes] = await Promise.all([
+        const [expRes, catRes, merRes, accRes, tagRes, loansRes] = await Promise.all([
           api.get('/expenses'),
           api.get('/categories'),
           api.get('/merchants'),
           api.get('/accounts').catch(() => ({ data: [] })),
           api.get('/tags').catch(() => ({ data: [] })),
+          api.get('/loans?active=true').catch(() => ({ data: [] })),
         ]);
         if (cancelled) return;
         setExpenses(expRes.data);
@@ -140,6 +147,7 @@ const ExpenseList = () => {
         setMerchantList(merRes.data || []);
         setAccounts(accRes.data || []);
         setTags(tagRes.data || []);
+        setLoans(loansRes.data || []);
       } catch {
         if (!cancelled) toast.error('Failed to load data');
       } finally {
@@ -181,6 +189,38 @@ const ExpenseList = () => {
       toast.error(error.response?.data?.error || 'Failed');
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const openMoveToLoan = (expense) => {
+    const match = suggestLoanForTransaction({
+      amount: expense.amount,
+      merchant: expense.merchant,
+      note: expense.note,
+      accountId: expense.accountId,
+      loans,
+    });
+    setMoveLoanId(match?.loanId || loans[0]?.id || '');
+    setMoveLoanKind('EMI');
+    setMovingToLoanExpense(expense);
+  };
+
+  const handleConfirmMoveToLoan = async (event) => {
+    event.preventDefault();
+    if (!movingToLoanExpense || !moveLoanId) return;
+    setMovingLoan(true);
+    try {
+      await api.post(`/expenses/${movingToLoanExpense.id}/move-to-loan`, {
+        loanId: moveLoanId,
+        kind: moveLoanKind,
+      });
+      setExpenses((prev) => prev.filter((item) => item.id !== movingToLoanExpense.id));
+      toast.success('Moved to Loans!');
+      setMovingToLoanExpense(null);
+    } catch (error) {
+      toast.error(error.response?.data?.error || 'Failed to move to loan');
+    } finally {
+      setMovingLoan(false);
     }
   };
 
@@ -591,6 +631,17 @@ const ExpenseList = () => {
                       </td>
                       <td className="px-4 py-3 text-sm text-gray-700 dark:text-gray-300 glass:text-glass-on-surface whitespace-nowrap">
                         <div>{e.category?.icon} {e.category?.name}</div>
+                        {!isSav && loans.length > 0 && isLikelyEmiText({ merchant: e.merchant, note: e.note, categoryName: e.category?.name }) && (
+                          <div className="mt-1">
+                            <button
+                              type="button"
+                              onClick={() => openMoveToLoan(e)}
+                              className="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-medium bg-emerald-100 text-emerald-800 hover:bg-emerald-200 dark:bg-emerald-900/50 dark:text-emerald-200 glass:bg-emerald-400/20 glass:text-emerald-200 transition"
+                            >
+                              🏦 EMI? Move to Loan
+                            </button>
+                          </div>
+                        )}
                         {Array.isArray(e.splits) && e.splits.length > 0 && (() => {
                           const owed = e.splits
                             .filter((s) => s.isReimbursable && !s.isSettled)
@@ -692,6 +743,15 @@ const ExpenseList = () => {
                       </td>
                       <td className="px-4 py-3 text-center whitespace-nowrap">
                         <div className="inline-flex items-center gap-3">
+                          {!isSav && loans.length > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => openMoveToLoan(e)}
+                              className="text-emerald-600 dark:text-emerald-300 glass:text-emerald-300 hover:underline text-sm"
+                            >
+                              To Loan
+                            </button>
+                          )}
                           {!isSav && (
                             <button
                               onClick={() => setSplittingExpense(e)}
@@ -742,6 +802,78 @@ const ExpenseList = () => {
         onClose={() => setSplittingExpense(null)}
         onSaved={handleSplitsSaved}
       />
+
+      {movingToLoanExpense &&
+        createPortal(
+          <div className="fixed inset-0 glass-scrim fade-scrim flex items-center justify-center z-50 p-4">
+            <div className="glass-surface-elevated spring-pop max-w-md w-full p-6">
+              <h2 className="text-xl font-bold text-gray-800 dark:text-white glass:text-white mb-2">
+                Move EMI to Loans
+              </h2>
+              <p className="text-xs text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant mb-4">
+                Records{' '}
+                <span className="font-semibold text-gray-800 dark:text-white glass:text-white tabular-nums">
+                  {formatIndianCurrency(movingToLoanExpense.amount)}
+                </span>{' '}
+                {movingToLoanExpense.merchant ? `(${movingToLoanExpense.merchant}) ` : ''}
+                as a confirmed payment on the selected Loan and removes this Expense entry so it is never double-counted.
+              </p>
+              <form onSubmit={handleConfirmMoveToLoan} className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 glass:text-glass-on-surface mb-1">
+                    Loan
+                  </label>
+                  <select
+                    value={moveLoanId}
+                    onChange={(e) => setMoveLoanId(e.target.value)}
+                    className="w-full px-3 py-2 text-sm glass-input"
+                    required
+                  >
+                    <option value="">Select Loan</option>
+                    {loans.map((loan) => (
+                      <option key={loan.id} value={loan.id}>
+                        🏦 {loan.name}
+                        {loan.emiAmount ? ` (EMI ₹${Number(loan.emiAmount).toLocaleString('en-IN')})` : ''}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 glass:text-glass-on-surface mb-1">
+                    Payment Type
+                  </label>
+                  <select
+                    value={moveLoanKind}
+                    onChange={(e) => setMoveLoanKind(e.target.value)}
+                    className="w-full px-3 py-2 text-sm glass-input"
+                  >
+                    <option value="EMI">Scheduled EMI</option>
+                    <option value="PREPAYMENT">Prepayment</option>
+                    <option value="PART_PAYMENT">Part Payment</option>
+                  </select>
+                </div>
+                <div className="flex justify-end gap-3 pt-1">
+                  <button
+                    type="button"
+                    disabled={movingLoan}
+                    onClick={() => setMovingToLoanExpense(null)}
+                    className="px-4 py-2 glass-btn-ghost text-sm font-medium"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={movingLoan || !moveLoanId}
+                    className="px-4 py-2 glass-btn-primary text-sm disabled:opacity-50"
+                  >
+                    {movingLoan ? 'Moving...' : 'Move to Loans'}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 };
