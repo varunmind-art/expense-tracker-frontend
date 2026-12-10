@@ -8,6 +8,7 @@ import ThemeToggle from '../Common/ThemeToggle';
 import { openCommandPalette } from '../../utils/quickAddParser';
 import { useScrollDirection } from '../../hooks/useScrollDirection';
 import { useViewNavigate } from '../../hooks/useViewNavigate';
+import { computeFloatingPosition } from '../../utils/popoverPosition';
 import {
   PRIMARY_NAV_LINKS,
   SECONDARY_NAV_LINKS,
@@ -17,11 +18,14 @@ import {
 
 function computePopoverCoords(triggerEl, panelWidth, align = 'left') {
   if (!triggerEl || typeof window === 'undefined') return { top: 68, left: 16 };
-  const rect = triggerEl.getBoundingClientRect();
-  const top = Math.round(rect.bottom + 8);
-  const rawLeft = align === 'right' ? rect.right - panelWidth : rect.left;
-  const maxLeft = Math.max(12, window.innerWidth - panelWidth - 12);
-  const left = Math.round(Math.min(Math.max(12, rawLeft), maxLeft));
+  const { top, left } = computeFloatingPosition({
+    triggerRect: triggerEl.getBoundingClientRect(),
+    panelWidth,
+    panelHeight: 420,
+    align,
+    offset: 8,
+    margin: 12,
+  });
   return { top, left };
 }
 
