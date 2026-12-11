@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import api from '../../api/client';
 import toast from 'react-hot-toast';
+import FloatingPopover from '../Common/FloatingPopover';
 
 // ─── Color options ─────────────────────────────────────────────
 const COLOR_OPTIONS = [
@@ -104,15 +105,12 @@ const ICON_GROUPS = [
 const IconPicker = ({ value, onChange }) => {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
-  const ref = useRef(null);
+  const triggerRef = useRef(null);
 
-  useEffect(() => {
-    const handler = (e) => {
-      if (ref.current && !ref.current.contains(e.target)) setOpen(false);
-    };
-    document.addEventListener('mousedown', handler);
-    return () => document.removeEventListener('mousedown', handler);
-  }, []);
+  const handleClose = () => {
+    setOpen(false);
+    setSearch('');
+  };
 
   // Filter logic – when search is empty, show everything
   const query = search.trim().toLowerCase();
@@ -127,27 +125,38 @@ const IconPicker = ({ value, onChange }) => {
     : ICON_GROUPS;
 
   return (
-    <div className="relative" ref={ref}>
+    <div className="relative">
       <label className="block text-sm text-gray-600 dark:text-gray-400 glass:text-glass-on-surface-variant mb-1">Icon</label>
       <button
+        ref={triggerRef}
         type="button"
-        onClick={() => setOpen(!open)}
+        onClick={() => (open ? handleClose() : setOpen(true))}
+        aria-expanded={open}
+        aria-haspopup="dialog"
         className="w-16 h-12 flex items-center justify-center text-2xl glass-btn-ghost"
       >
         {value}
       </button>
-      {open && (
-        <div className="absolute left-0 mt-2 w-80 sm:w-96 max-h-72 overflow-y-auto glass-surface-elevated border dark:border-gray-700 z-30 p-2">
-          <div className="sticky top-0 glass-drawer-header border-b-0 pb-2 z-10">
-            <input
-              type="text"
-              placeholder="Search icons... (try 'car', 'sip', 'savings')"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="w-full px-3 py-1.5 glass-input text-sm"
-              autoFocus
-            />
-          </div>
+      <FloatingPopover
+        open={open}
+        onClose={handleClose}
+        triggerRef={triggerRef}
+        panelWidth={368}
+        panelHeight={320}
+        ariaLabel="Choose category icon"
+        className="flex flex-col overflow-hidden"
+      >
+        <div className="p-2 pb-2 border-b border-gray-200/80 dark:border-gray-700/80 glass:border-white/15 shrink-0">
+          <input
+            type="text"
+            placeholder="Search icons... (try 'car', 'sip', 'savings')"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="w-full px-3 py-1.5 glass-input text-sm"
+            autoFocus
+          />
+        </div>
+        <div className="flex-1 min-h-0 overflow-y-auto p-2 pt-1">
           {filtered.length === 0 ? (
             <div className="text-center text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant py-4">
               No icons found
@@ -155,7 +164,7 @@ const IconPicker = ({ value, onChange }) => {
           ) : (
             filtered.map((g) => (
               <div key={g.label} className="mb-2">
-                <div className="text-xs font-semibold text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant sticky top-12 glass-drawer-header border-b-0 py-1">
+                <div className="sticky top-0 z-10 text-xs font-semibold text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant glass-drawer-header border-b-0 py-1 px-1 rounded">
                   {g.label}
                 </div>
                 <div className="grid grid-cols-5 gap-1">
@@ -165,8 +174,7 @@ const IconPicker = ({ value, onChange }) => {
                       type="button"
                       onClick={() => {
                         onChange(ic);
-                        setOpen(false);
-                        setSearch('');
+                        handleClose();
                       }}
                       className={`text-2xl p-1 rounded hover:bg-blue-100 dark:hover:bg-blue-900 glass:hover:bg-white/15 transition ${
                         value === ic ? 'bg-blue-200 dark:bg-blue-800 glass:bg-white/20 ring-2 ring-blue-500 glass:ring-white' : ''
@@ -180,7 +188,7 @@ const IconPicker = ({ value, onChange }) => {
             ))
           )}
         </div>
-      )}
+      </FloatingPopover>
     </div>
   );
 };
@@ -188,50 +196,54 @@ const IconPicker = ({ value, onChange }) => {
 // ─── Color Picker ───────────────────────────────────────────────
 const ColorPicker = ({ value, onChange }) => {
   const [open, setOpen] = useState(false);
-  const ref = useRef(null);
-
-  useEffect(() => {
-    const handler = (e) => {
-      if (ref.current && !ref.current.contains(e.target)) setOpen(false);
-    };
-    document.addEventListener('mousedown', handler);
-    return () => document.removeEventListener('mousedown', handler);
-  }, []);
+  const triggerRef = useRef(null);
 
   const labelColor = LIGHT_COLORS.includes(value) ? '#1a1a1a' : '#ffffff';
   const currentName = COLOR_OPTIONS.find((c) => c.value === value)?.name || 'Select';
 
   return (
-    <div className="relative" ref={ref}>
+    <div className="relative">
       <label className="block text-sm text-gray-600 dark:text-gray-400 glass:text-glass-on-surface-variant mb-1">Color</label>
       <button
+        ref={triggerRef}
         type="button"
-        onClick={() => setOpen(!open)}
+        onClick={() => setOpen((prev) => !prev)}
+        aria-expanded={open}
+        aria-haspopup="dialog"
         className="w-40 h-12 flex items-center justify-between px-3 border rounded-lg glass:rounded-[0.875rem] dark:border-gray-600 glass:border-white/25 hover:opacity-90 transition"
         style={{ backgroundColor: value }}
       >
         <span className="text-sm font-medium" style={{ color: labelColor }}>{currentName}</span>
         <span className="text-xs" style={{ color: labelColor }}>▼</span>
       </button>
-      {open && (
-        <div className="absolute left-0 mt-2 w-64 max-h-60 overflow-y-auto glass-surface-elevated border dark:border-gray-700 z-30 p-2">
-          <div className="grid grid-cols-2 gap-1">
-            {COLOR_OPTIONS.map((c) => (
-              <button
-                key={c.value}
-                type="button"
-                onClick={() => { onChange(c.value); setOpen(false); }}
-                className={`flex items-center p-2 rounded glass:rounded-lg hover:opacity-90 transition ${value === c.value ? 'ring-2 ring-blue-500 glass:ring-white' : ''}`}
-                style={{ backgroundColor: c.value }}
-              >
-                <span className="text-sm font-medium" style={{ color: LIGHT_COLORS.includes(c.value) ? '#1a1a1a' : '#ffffff' }}>
-                  {c.name}
-                </span>
-              </button>
-            ))}
-          </div>
+      <FloatingPopover
+        open={open}
+        onClose={() => setOpen(false)}
+        triggerRef={triggerRef}
+        panelWidth={264}
+        panelHeight={260}
+        ariaLabel="Choose category color"
+        className="overflow-y-auto p-2"
+      >
+        <div className="grid grid-cols-2 gap-1">
+          {COLOR_OPTIONS.map((c) => (
+            <button
+              key={c.value}
+              type="button"
+              onClick={() => {
+                onChange(c.value);
+                setOpen(false);
+              }}
+              className={`flex items-center p-2 rounded glass:rounded-lg hover:opacity-90 transition ${value === c.value ? 'ring-2 ring-blue-500 glass:ring-white' : ''}`}
+              style={{ backgroundColor: c.value }}
+            >
+              <span className="text-sm font-medium" style={{ color: LIGHT_COLORS.includes(c.value) ? '#1a1a1a' : '#ffffff' }}>
+                {c.name}
+              </span>
+            </button>
+          ))}
         </div>
-      )}
+      </FloatingPopover>
     </div>
   );
 };

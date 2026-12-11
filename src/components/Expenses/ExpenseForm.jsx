@@ -5,6 +5,7 @@ import api from '../../api/client';
 import toast from 'react-hot-toast';
 import { usePaymentModes } from '../../context/PaymentModesContext';
 import { extractExpenseTags } from '../../utils/phase2';
+import { isLikelyEmiText } from '../../utils/emiDetection';
 
 const buildInitialFormData = (initialData, categories) => {
   if (initialData) {
@@ -289,6 +290,10 @@ const ExpenseFormBody = ({ onClose, onSubmit, initialData, categories, accounts 
   // Is current merchant not in the managed list?
   const merchantNotInList =
     formData.merchant && !managedMerchants.some((m) => m.name === formData.merchant);
+  const showEmiHint =
+    !initialData?.id &&
+    !isSavings &&
+    isLikelyEmiText({ merchant: formData.merchant, note: formData.note });
 
   const modal = (
     <div className="fixed inset-0 glass-scrim fade-scrim flex items-center justify-center z-50 p-4 overflow-y-auto">
@@ -331,6 +336,20 @@ const ExpenseFormBody = ({ onClose, onSubmit, initialData, categories, accounts 
             </span>
             {typeOverridden && <span className="ml-2 text-amber-600 dark:text-amber-400 glass:text-amber-300">(overridden)</span>}
           </p>
+        )}
+
+        {showEmiHint && (
+          <div className="mb-3 rounded-xl border border-emerald-300/70 bg-emerald-50/90 dark:bg-emerald-900/25 dark:border-emerald-700/60 glass:bg-emerald-400/15 glass:border-emerald-300/35 px-3 py-2 text-xs text-emerald-900 dark:text-emerald-200 glass:text-emerald-100">
+            🏦 Looks like a Bank EMI — loan repayments belong in{' '}
+            <Link
+              to="/loans"
+              onClick={onClose}
+              className="font-semibold underline hover:opacity-80"
+            >
+              Loans
+            </Link>{' '}
+            so your principal balance stays accurate.
+          </div>
         )}
 
         <form onSubmit={handleSubmit}>

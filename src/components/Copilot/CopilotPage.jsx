@@ -280,7 +280,7 @@ const CopilotPage = () => {
               e.preventDefault();
               askQuestion();
             }}
-            className="glass-surface p-3 flex items-center gap-3 sticky bottom-4"
+            className="glass-surface p-3 flex items-center gap-3 sticky bottom-4 z-20"
           >
             <input
               type="text"

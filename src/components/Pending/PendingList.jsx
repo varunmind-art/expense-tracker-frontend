@@ -6,9 +6,11 @@ import { formatIndianCurrency } from '../../utils/helpers';
 import { usePaymentModes } from '../../context/PaymentModesContext';
 import ConfirmDialog from '../Common/ConfirmDialog';
 
-const inferPendingDefaults = (items = [], accounts = []) => {
+const inferPendingDefaults = (items = [], accounts = [], loans = []) => {
   const modeMap = {};
   const accountMap = {};
+  const targetMap = {};
+  const loanMap = {};
 
   for (const item of items) {
     const note = String(item?.note || '');
@@ -24,9 +26,16 @@ const inferPendingDefaults = (items = [], accounts = []) => {
       const matched = accounts.find((a) => String(a.last4 || '').trim() === last4Match[1]);
       if (matched) accountMap[item.id] = matched.id;
     }
+
+    if (item?.emiSuggestion && loans.length > 0) {
+      targetMap[item.id] = 'LOAN';
+      loanMap[item.id] = item.emiSuggestion.suggestedLoanId || loans[0]?.id || '';
+    } else {
+      targetMap[item.id] = 'EXPENSE';
+    }
   }
 
-  return { modeMap, accountMap };
+  return { modeMap, accountMap, targetMap, loanMap };
 };
 
 const PendingList = () => {
@@ -34,11 +43,14 @@ const PendingList = () => {
   const [pending, setPending] = useState([]);
   const [categories, setCategories] = useState([]);
   const [accounts, setAccounts] = useState([]);
+  const [loans, setLoans] = useState([]);
   const [gmailConnected, setGmailConnected] = useState(null);
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [editData, setEditData] = useState({});
+  const [selectedTargets, setSelectedTargets] = useState({});
+  const [selectedLoanIds, setSelectedLoanIds] = useState({});
   const [selectedCategoryIds, setSelectedCategoryIds] = useState({});
   const [selectedPaymentModes, setSelectedPaymentModes] = useState({});
   const [selectedAccountIds, setSelectedAccountIds] = useState({});
@@ -49,19 +61,28 @@ const PendingList = () => {
 
   const fetchData = useCallback(async () => {
     try {
-      const [pendingRes, catRes, accRes, gmailRes] = await Promise.all([
+      const [pendingRes, catRes, accRes, loansRes, gmailRes] = await Promise.all([
         api.get('/pending'),
         api.get('/categories'),
         api.get('/accounts').catch(() => ({ data: [] })),
+        api.get('/loans?active=true').catch(() => ({ data: [] })),
         api.get('/auth/gmail/status').catch(() => ({ data: { connected: false } })),
       ]);
       const pendingItems = pendingRes.data || [];
       const accountItems = accRes.data || [];
-      const { modeMap, accountMap } = inferPendingDefaults(pendingItems, accountItems);
+      const loanItems = loansRes.data || [];
+      const { modeMap, accountMap, targetMap, loanMap } = inferPendingDefaults(
+        pendingItems,
+        accountItems,
+        loanItems
+      );
       setPending(pendingItems);
       setCategories(catRes.data || []);
       setAccounts(accountItems);
+      setLoans(loanItems);
       setGmailConnected(Boolean(gmailRes.data?.connected));
+      setSelectedTargets(targetMap);
+      setSelectedLoanIds(loanMap);
       setSelectedCategoryIds({});
       setSelectedPaymentModes(modeMap);
       setSelectedAccountIds(accountMap);
@@ -76,20 +97,29 @@ const PendingList = () => {
     let cancelled = false;
     (async () => {
       try {
-        const [pendingRes, catRes, accRes, gmailRes] = await Promise.all([
+        const [pendingRes, catRes, accRes, loansRes, gmailRes] = await Promise.all([
           api.get('/pending'),
           api.get('/categories'),
           api.get('/accounts').catch(() => ({ data: [] })),
+          api.get('/loans?active=true').catch(() => ({ data: [] })),
           api.get('/auth/gmail/status').catch(() => ({ data: { connected: false } })),
         ]);
         if (!cancelled) {
           const pendingItems = pendingRes.data || [];
           const accountItems = accRes.data || [];
-          const { modeMap, accountMap } = inferPendingDefaults(pendingItems, accountItems);
+          const loanItems = loansRes.data || [];
+          const { modeMap, accountMap, targetMap, loanMap } = inferPendingDefaults(
+            pendingItems,
+            accountItems,
+            loanItems
+          );
           setPending(pendingItems);
           setCategories(catRes.data || []);
           setAccounts(accountItems);
+          setLoans(loanItems);
           setGmailConnected(Boolean(gmailRes.data?.connected));
+          setSelectedTargets(targetMap);
+          setSelectedLoanIds(loanMap);
           setSelectedCategoryIds({});
           setSelectedPaymentModes(modeMap);
           setSelectedAccountIds(accountMap);
@@ -117,8 +147,37 @@ const PendingList = () => {
   };
 
   const resolvedCategoryId = (item) => selectedCategoryIds[item.id] || item.categoryId || '';
+  const resolvedTarget = (item) =>
+    selectedTargets[item.id] || (item.emiSuggestion && loans.length > 0 ? 'LOAN' : 'EXPENSE');
+  const resolvedLoanId = (item) =>
+    selectedLoanIds[item.id] || item.emiSuggestion?.suggestedLoanId || loans[0]?.id || '';
+  const isItemReady = (item) =>
+    resolvedTarget(item) === 'LOAN'
+      ? Boolean(resolvedLoanId(item))
+      : Boolean(resolvedCategoryId(item));
 
   const handleConfirm = async (item) => {
+    const target = resolvedTarget(item);
+    if (target === 'LOAN') {
+      const loanId = resolvedLoanId(item);
+      if (!loanId) {
+        toast.error('Please select a loan before confirming.');
+        return;
+      }
+      try {
+        await api.post(`/pending/${item.id}/confirm`, {
+          target: 'LOAN',
+          loanId,
+          scheduleId: item.emiSuggestion?.suggestedScheduleId || undefined,
+        });
+        toast.success('Loan payment recorded!');
+        await fetchData();
+      } catch (error) {
+        toast.error(error.response?.data?.error || 'Loan confirmation failed');
+      }
+      return;
+    }
+
     const finalCategoryId = resolvedCategoryId(item);
     if (!finalCategoryId) {
       toast.error('Please select a category before confirming.');
@@ -126,6 +185,7 @@ const PendingList = () => {
     }
     try {
       await api.post(`/pending/${item.id}/confirm`, {
+        target: 'EXPENSE',
         categoryId: finalCategoryId,
         paymentChannel: selectedPaymentModes[item.id] || undefined,
         accountId: selectedAccountIds[item.id] || undefined,
@@ -138,9 +198,9 @@ const PendingList = () => {
   };
 
   const handleBulkConfirmReady = async () => {
-    const ready = pending.filter((item) => Boolean(resolvedCategoryId(item)));
+    const ready = pending.filter((item) => isItemReady(item));
     if (ready.length === 0) {
-      toast.error('Assign a category to at least one item first.');
+      toast.error('Assign a category or loan to at least one item first.');
       return;
     }
     setBulkBusy(true);
@@ -149,11 +209,20 @@ const PendingList = () => {
     try {
       for (const item of ready) {
         try {
-          await api.post(`/pending/${item.id}/confirm`, {
-            categoryId: resolvedCategoryId(item),
-            paymentChannel: selectedPaymentModes[item.id] || undefined,
-            accountId: selectedAccountIds[item.id] || undefined,
-          });
+          if (resolvedTarget(item) === 'LOAN') {
+            await api.post(`/pending/${item.id}/confirm`, {
+              target: 'LOAN',
+              loanId: resolvedLoanId(item),
+              scheduleId: item.emiSuggestion?.suggestedScheduleId || undefined,
+            });
+          } else {
+            await api.post(`/pending/${item.id}/confirm`, {
+              target: 'EXPENSE',
+              categoryId: resolvedCategoryId(item),
+              paymentChannel: selectedPaymentModes[item.id] || undefined,
+              accountId: selectedAccountIds[item.id] || undefined,
+            });
+          }
           confirmed += 1;
         } catch {
           failed += 1;
@@ -235,7 +304,7 @@ const PendingList = () => {
     );
   }
 
-  const readyCount = pending.filter((item) => Boolean(resolvedCategoryId(item))).length;
+  const readyCount = pending.filter((item) => isItemReady(item)).length;
 
   return (
     <div>
@@ -320,17 +389,20 @@ const PendingList = () => {
             const amount = parseFloat(item.amount || 0);
             const selectedId =
               editingId === item.id ? editData.categoryId : resolvedCategoryId(item);
+            const itemTarget = resolvedTarget(item);
+            const itemLoanId = resolvedLoanId(item);
+            const itemReady = isItemReady(item);
 
             return (
               <div key={item.id} className="swipe-card-rail">
                 {editingId !== item.id && (
                   <button
                     type="button"
-                    disabled={!selectedId || bulkBusy}
+                    disabled={!itemReady || bulkBusy}
                     onClick={() => handleConfirm(item)}
                     className="swipe-card-action bg-emerald-600 text-white glass:bg-emerald-400 glass:text-[#06281c] disabled:opacity-40"
                   >
-                    Confirm
+                    {itemTarget === 'LOAN' ? 'Post EMI' : 'Confirm'}
                   </button>
                 )}
 
@@ -396,7 +468,14 @@ const PendingList = () => {
                 ) : (
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <p className="font-semibold text-gray-800 dark:text-white glass:text-white">{item.merchant}</p>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="font-semibold text-gray-800 dark:text-white glass:text-white">{item.merchant}</p>
+                        {item.emiSuggestion && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-200 glass:bg-emerald-400/20 glass:text-emerald-200 glass:border glass:border-emerald-300/30">
+                            🏦 Likely Loan EMI{item.emiSuggestion.suggestedLoanName ? ` · ${item.emiSuggestion.suggestedLoanName}` : ''}
+                          </span>
+                        )}
+                      </div>
                       <p className="text-sm text-gray-600 dark:text-gray-400 glass:text-glass-on-surface-variant tabular-nums">
                         {formatIndianCurrency(amount)} · {new Date(item.date).toLocaleDateString('en-IN')}
                       </p>
@@ -404,54 +483,95 @@ const PendingList = () => {
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
-                      <select
-                        aria-label={`Category for ${item.merchant}`}
-                        value={selectedId}
-                        onChange={(e) =>
-                          setSelectedCategoryIds((prev) => ({ ...prev, [item.id]: e.target.value }))
-                        }
-                        className="px-2.5 py-1.5 text-sm glass-input"
-                      >
-                        <option value="">Category</option>
-                        {categories.map((c) => (
-                          <option key={c.id} value={c.id}>
-                            {c.icon} {c.name}
-                          </option>
-                        ))}
-                      </select>
-
-                      <select
-                        aria-label={`Payment mode for ${item.merchant}`}
-                        value={selectedPaymentModes[item.id] || ''}
-                        onChange={(e) =>
-                          setSelectedPaymentModes((prev) => ({ ...prev, [item.id]: e.target.value }))
-                        }
-                        className="px-2.5 py-1.5 text-sm glass-input"
-                      >
-                        <option value="">Mode (optional)</option>
-                        {paymentModes.map((mode) => (
-                          <option key={mode.code} value={mode.code}>
-                            {mode.icon ? `${mode.icon} ` : ''}{mode.label}
-                          </option>
-                        ))}
-                      </select>
-
-                      {accounts.length > 0 && (
+                      {loans.length > 0 && (
                         <select
-                          aria-label={`Funding account for ${item.merchant}`}
-                          value={selectedAccountIds[item.id] || ''}
+                          aria-label={`Destination for ${item.merchant}`}
+                          value={itemTarget}
+                          onChange={(e) => {
+                            const nextTarget = e.target.value;
+                            setSelectedTargets((prev) => ({ ...prev, [item.id]: nextTarget }));
+                            if (nextTarget === 'LOAN' && !selectedLoanIds[item.id]) {
+                              setSelectedLoanIds((prev) => ({
+                                ...prev,
+                                [item.id]: item.emiSuggestion?.suggestedLoanId || loans[0]?.id || '',
+                              }));
+                            }
+                          }}
+                          className="px-2.5 py-1.5 text-sm glass-input"
+                        >
+                          <option value="EXPENSE">💰 Expense</option>
+                          <option value="LOAN">🏦 Loan EMI</option>
+                        </select>
+                      )}
+
+                      {itemTarget === 'LOAN' ? (
+                        <select
+                          aria-label={`Loan for ${item.merchant}`}
+                          value={itemLoanId}
                           onChange={(e) =>
-                            setSelectedAccountIds((prev) => ({ ...prev, [item.id]: e.target.value }))
+                            setSelectedLoanIds((prev) => ({ ...prev, [item.id]: e.target.value }))
                           }
                           className="px-2.5 py-1.5 text-sm glass-input"
                         >
-                          <option value="">Account (optional)</option>
-                          {accounts.map((acc) => (
-                            <option key={acc.id} value={acc.id}>
-                              {acc.name}{acc.last4 ? ` · ••${acc.last4}` : ''}
+                          <option value="">Select Loan</option>
+                          {loans.map((loan) => (
+                            <option key={loan.id} value={loan.id}>
+                              🏦 {loan.name}{loan.emiAmount ? ` (₹${Number(loan.emiAmount).toLocaleString('en-IN')})` : ''}
                             </option>
                           ))}
                         </select>
+                      ) : (
+                        <>
+                          <select
+                            aria-label={`Category for ${item.merchant}`}
+                            value={selectedId}
+                            onChange={(e) =>
+                              setSelectedCategoryIds((prev) => ({ ...prev, [item.id]: e.target.value }))
+                            }
+                            className="px-2.5 py-1.5 text-sm glass-input"
+                          >
+                            <option value="">Category</option>
+                            {categories.map((c) => (
+                              <option key={c.id} value={c.id}>
+                                {c.icon} {c.name}
+                              </option>
+                            ))}
+                          </select>
+
+                          <select
+                            aria-label={`Payment mode for ${item.merchant}`}
+                            value={selectedPaymentModes[item.id] || ''}
+                            onChange={(e) =>
+                              setSelectedPaymentModes((prev) => ({ ...prev, [item.id]: e.target.value }))
+                            }
+                            className="px-2.5 py-1.5 text-sm glass-input"
+                          >
+                            <option value="">Mode (optional)</option>
+                            {paymentModes.map((mode) => (
+                              <option key={mode.code} value={mode.code}>
+                                {mode.icon ? `${mode.icon} ` : ''}{mode.label}
+                              </option>
+                            ))}
+                          </select>
+
+                          {accounts.length > 0 && (
+                            <select
+                              aria-label={`Funding account for ${item.merchant}`}
+                              value={selectedAccountIds[item.id] || ''}
+                              onChange={(e) =>
+                                setSelectedAccountIds((prev) => ({ ...prev, [item.id]: e.target.value }))
+                              }
+                              className="px-2.5 py-1.5 text-sm glass-input"
+                            >
+                              <option value="">Account (optional)</option>
+                              {accounts.map((acc) => (
+                                <option key={acc.id} value={acc.id}>
+                                  {acc.name}{acc.last4 ? ` · ••${acc.last4}` : ''}
+                                </option>
+                              ))}
+                            </select>
+                          )}
+                        </>
                       )}
 
                       <button
@@ -472,11 +592,11 @@ const PendingList = () => {
                         type="button"
                         onClick={() => handleConfirm(item)}
                         className={`bg-green-600 hover:bg-green-700 text-white px-3 py-1.5 rounded text-sm font-medium glass:bg-emerald-400 glass:hover:bg-emerald-300 glass:text-[#06281c] glass:rounded-xl transition ${
-                          !selectedId ? 'opacity-50 cursor-not-allowed' : ''
+                          !itemReady ? 'opacity-50 cursor-not-allowed' : ''
                         }`}
-                        disabled={!selectedId || bulkBusy}
+                        disabled={!itemReady || bulkBusy}
                       >
-                        Confirm
+                        {itemTarget === 'LOAN' ? 'Post to Loans' : 'Confirm'}
                       </button>
                     </div>
                   </div>
