@@ -30,7 +30,7 @@ const TABS = [
   { value: 'payments', label: 'Payments' },
   { value: 'ledger', label: 'Disbursements & interest' },
   { value: 'deductions', label: 'Deduction schedule' },
-  { value: 'import', label: 'Import' },
+  { value: 'import', label: 'Import statement' },
   { value: 'schedule', label: 'Amortisation' },
   { value: 'simulator', label: 'Prepayment simulator' },
 ];
@@ -46,7 +46,10 @@ const LoanDetail = () => {
   const [payments, setPayments] = useState([]);
   const [totals, setTotals] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [tab, setTab] = useState('overview');
+  const [tab, setTab] = useState(() => {
+    const requested = new URLSearchParams(location.search).get('tab');
+    return TABS.some((t) => t.value === requested) ? requested : 'overview';
+  });
   const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [paymentDefaults, setPaymentDefaults] = useState(null);
 
@@ -239,6 +242,13 @@ const LoanDetail = () => {
             disabled={activeSummary.isClosed}
           >
             Record payment
+          </button>
+          <button
+            type="button"
+            onClick={() => runViewTransition(() => flushSync(() => setTab('import')))}
+            className={BUTTON.secondary}
+          >
+            Upload statement
           </button>
           <Link to={`/loans/${loan.id}/edit`} className={BUTTON.secondary}>
             Edit
