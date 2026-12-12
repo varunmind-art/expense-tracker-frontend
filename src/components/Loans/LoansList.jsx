@@ -316,6 +316,13 @@ const LoansList = () => {
                   </button>
                   <button
                     type="button"
+                    onClick={() => viewNavigate(`/loans/${loan.id}?tab=import`)}
+                    className={BUTTON.subtle}
+                  >
+                    Upload statement
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => viewNavigate(`/loans/${loan.id}/edit`)}
                     className={BUTTON.subtleNeutral}
                   >
