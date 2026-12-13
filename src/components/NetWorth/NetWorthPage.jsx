@@ -1,5 +1,10 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import {
+  EyeIcon,
+  EyeSlashIcon,
+  LockClosedIcon,
+} from '@heroicons/react/24/outline';
 import {
   AreaChart,
   Area,
@@ -16,8 +21,8 @@ import { formatIndianCurrency } from '../../utils/helpers';
 import {
   ASSET_TYPE_META,
   formatCompactInr,
-  readFileAsBase64,
 } from '../../utils/phase3';
+import { extractPdfText, isPdfFile } from '../../utils/pdfTextExtractor';
 import { useTheme } from '../../context/ThemeContext';
 import { getChartTheme } from '../../utils/chartTheme';
 
@@ -49,10 +54,15 @@ const NetWorthPage = () => {
   const [savingVal, setSavingVal] = useState(false);
 
   // CAS PDF Import modal
+  const casFileInputRef = useRef(null);
+  const casPasswordInputRef = useRef(null);
   const [showCasModal, setShowCasModal] = useState(false);
   const [casText, setCasText] = useState('');
-  const [casPdfBase64, setCasPdfBase64] = useState('');
-  const [casFileName, setCasFileName] = useState('');
+  const [casFile, setCasFile] = useState(null);
+  const [casPassword, setCasPassword] = useState('');
+  const [showCasPassword, setShowCasPassword] = useState(false);
+  const [casPasswordHint, setCasPasswordHint] = useState('');
+  const [casExtracted, setCasExtracted] = useState(null);
   const [casPreview, setCasPreview] = useState(null);
   const [casBusy, setCasBusy] = useState(false);
 
@@ -153,29 +163,71 @@ const NetWorthPage = () => {
     }
   };
 
-  const handleCasFileChange = async (e) => {
+  const resetCasModal = () => {
+    setShowCasModal(false);
+    setCasText('');
+    setCasFile(null);
+    setCasPassword('');
+    setShowCasPassword(false);
+    setCasPasswordHint('');
+    setCasExtracted(null);
+    setCasPreview(null);
+    if (casFileInputRef.current) casFileInputRef.current.value = '';
+  };
+
+  const clearCasFile = () => {
+    setCasFile(null);
+    setCasPassword('');
+    setShowCasPassword(false);
+    setCasPasswordHint('');
+    setCasExtracted(null);
+    setCasPreview(null);
+    if (casFileInputRef.current) casFileInputRef.current.value = '';
+  };
+
+  const handleCasFileChange = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    try {
-      const b64 = await readFileAsBase64(file);
-      setCasPdfBase64(b64);
-      setCasFileName(file.name);
-      setCasPreview(null);
-    } catch (err) {
-      toast.error(err.message);
+    if (!isPdfFile(file)) {
+      toast.error('Please select a PDF file.');
+      if (casFileInputRef.current) casFileInputRef.current.value = '';
+      return;
     }
+    setCasFile(file);
+    setCasPasswordHint('');
+    setCasExtracted(null);
+    setCasPreview(null);
   };
 
   const handleRunCas = async (previewOnly) => {
-    if (!casPdfBase64 && !casText.trim()) {
+    if (!casFile && !casText.trim()) {
       toast.error('Upload a CAS PDF or paste CAS statement text.');
       return;
     }
     setCasBusy(true);
+    setCasPasswordHint('');
     try {
+      let statementText = casText.trim();
+
+      if (casFile) {
+        const fileKey = `${casFile.name}|${casFile.size}|${casFile.lastModified}|${casPassword}`;
+        if (casExtracted?.fileKey === fileKey) {
+          statementText = casExtracted.text;
+        } else {
+          const { text, pageCount } = await extractPdfText(casFile, casPassword);
+          if (!text || !text.trim()) {
+            toast.error(
+              'No selectable text was found in this PDF. If it is a scanned image PDF, please paste the statement summary text below.'
+            );
+            return;
+          }
+          setCasExtracted({ fileKey, text, pageCount });
+          statementText = text;
+        }
+      }
+
       const res = await api.post('/assets/import/cas', {
-        pdfBase64: casPdfBase64 || undefined,
-        casText: casText.trim() || undefined,
+        casText: statementText,
         preview: previewOnly,
       });
       if (previewOnly) {
@@ -185,15 +237,20 @@ const NetWorthPage = () => {
         }
       } else {
         toast.success(`Imported ${res.data.importedCount}, updated ${res.data.updatedCount} mutual fund holdings!`);
-        setShowCasModal(false);
-        setCasText('');
-        setCasPdfBase64('');
-        setCasFileName('');
-        setCasPreview(null);
+        resetCasModal();
         setReloadNonce((n) => n + 1);
       }
     } catch (error) {
-      toast.error(error.response?.data?.error || 'CAS import failed');
+      if (
+        error?.code === 'PDF_PASSWORD_REQUIRED' ||
+        error?.code === 'PDF_PASSWORD_INCORRECT'
+      ) {
+        setCasPasswordHint(error.message);
+        toast.error(error.message);
+        window.requestAnimationFrame(() => casPasswordInputRef.current?.focus());
+      } else {
+        toast.error(error.response?.data?.error || error.message || 'CAS import failed');
+      }
     } finally {
       setCasBusy(false);
     }
@@ -672,32 +729,103 @@ const NetWorthPage = () => {
                     Import CAMS / KFintech CAS Statement
                   </h2>
                   <p className="text-xs text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant mt-0.5">
-                    Upload an unlocked CAS PDF or paste the mutual fund valuation text below to preview and sync holdings.
+                    Upload a CAMS / KFintech / MFCentral CAS PDF (including password-protected PDFs) or paste the mutual fund valuation text below.
                   </p>
                 </div>
                 <button
                   type="button"
-                  onClick={() => setShowCasModal(false)}
+                  onClick={resetCasModal}
                   className="text-gray-400 hover:text-gray-700 glass:text-white/60 glass:hover:text-white"
                 >
                   ✕
                 </button>
               </div>
 
-              <div className="glass-subcard p-3 space-y-2">
-                <label className="block text-xs font-medium text-gray-700 dark:text-gray-200 glass:text-glass-on-surface">
-                  Upload CAS PDF (unlocked)
-                </label>
-                <input
-                  type="file"
-                  accept="application/pdf"
-                  onChange={handleCasFileChange}
-                  className="block w-full text-xs text-gray-600 dark:text-gray-300 glass:text-glass-on-surface-variant"
-                />
-                {casFileName && (
-                  <p className="text-[11px] text-emerald-600 dark:text-emerald-300 glass:text-emerald-300">
-                    Loaded: {casFileName}
-                  </p>
+              <div className="glass-subcard p-3 space-y-3">
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="cas-pdf-file"
+                    className="block text-xs font-medium text-gray-700 dark:text-gray-200 glass:text-glass-on-surface"
+                  >
+                    Upload CAS PDF
+                  </label>
+                  <input
+                    ref={casFileInputRef}
+                    id="cas-pdf-file"
+                    type="file"
+                    accept=".pdf,application/pdf"
+                    onChange={handleCasFileChange}
+                    className="block w-full text-xs text-gray-600 dark:text-gray-300 glass:text-glass-on-surface-variant"
+                  />
+                  {casFile && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                      <p className="text-[11px] text-emerald-600 dark:text-emerald-300 glass:text-emerald-300 truncate">
+                        Selected: {casFile.name}
+                        {casExtracted?.pageCount ? ` · ${casExtracted.pageCount} page${casExtracted.pageCount === 1 ? '' : 's'} unlocked` : ''}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={clearCasFile}
+                        className="text-[11px] font-medium text-red-600 dark:text-red-400 glass:text-glass-error hover:underline"
+                      >
+                        Remove file
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                {casFile && (
+                  <div className="space-y-1.5 pt-2 border-t border-gray-200/60 dark:border-gray-700/70 glass:border-white/10">
+                    <label
+                      htmlFor="cas-pdf-password"
+                      className="block text-xs font-medium text-gray-700 dark:text-gray-200 glass:text-glass-on-surface"
+                    >
+                      <span className="inline-flex items-center gap-1.5">
+                        <LockClosedIcon className="h-3.5 w-3.5" />
+                        PDF password (if password-protected)
+                      </span>
+                    </label>
+                    <div className="relative max-w-md">
+                      <input
+                        ref={casPasswordInputRef}
+                        id="cas-pdf-password"
+                        type={showCasPassword ? 'text' : 'password'}
+                        value={casPassword}
+                        onChange={(e) => {
+                          setCasPassword(e.target.value);
+                          setCasExtracted(null);
+                          setCasPreview(null);
+                          if (casPasswordHint) setCasPasswordHint('');
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' && !casBusy) {
+                            e.preventDefault();
+                            handleRunCas(true);
+                          }
+                        }}
+                        placeholder="Enter CAS PDF password (e.g. PAN or custom password)"
+                        autoComplete="off"
+                        className="w-full px-3 py-2 pr-10 text-sm glass-input"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowCasPassword((prev) => !prev)}
+                        aria-label={showCasPassword ? 'Hide password' : 'Show password'}
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-white glass:text-white/70 glass:hover:text-white"
+                      >
+                        {showCasPassword ? <EyeSlashIcon className="h-4 w-4" /> : <EyeIcon className="h-4 w-4" />}
+                      </button>
+                    </div>
+                    {casPasswordHint ? (
+                      <p className="text-xs text-amber-700 dark:text-amber-300 glass:text-amber-200 font-medium">
+                        {casPasswordHint}
+                      </p>
+                    ) : (
+                      <p className="text-[11px] text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant">
+                        Decrypted locally in your browser — your PDF and password never leave your device.
+                      </p>
+                    )}
+                  </div>
                 )}
               </div>
 
@@ -756,7 +884,7 @@ const NetWorthPage = () => {
               <div className="flex justify-end gap-2 pt-1">
                 <button
                   type="button"
-                  onClick={() => setShowCasModal(false)}
+                  onClick={resetCasModal}
                   className="px-4 py-2 text-sm glass-btn-ghost"
                 >
                   Cancel

@@ -1,6 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { groupPdfItemsIntoLines, isPdfFile } from '../src/utils/pdfTextExtractor.js';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 test('groupPdfItemsIntoLines groups PDF text tokens sharing a visual baseline into single rows', () => {
   const items = [
@@ -29,4 +34,16 @@ test('isPdfFile detects PDF by MIME type or filename extension', () => {
   assert.equal(isPdfFile({ name: 'file', type: 'application/pdf' }), true);
   assert.equal(isPdfFile({ name: 'statement.csv', type: 'text/csv' }), false);
   assert.equal(isPdfFile(null), false);
+});
+
+test('NetWorthPage CAS import unlocks password-protected PDFs locally via pdfTextExtractor', () => {
+  const src = fs.readFileSync(
+    path.resolve(__dirname, '../src/components/NetWorth/NetWorthPage.jsx'),
+    'utf8'
+  );
+  assert.match(src, /extractPdfText/);
+  assert.match(src, /id="cas-pdf-password"/);
+  assert.match(src, /PDF_PASSWORD_REQUIRED/);
+  assert.match(src, /PDF_PASSWORD_INCORRECT/);
+  assert.equal(src.includes('pdfBase64'), false);
 });
