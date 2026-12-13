@@ -5,38 +5,11 @@ import toast from 'react-hot-toast';
 import { formatIndianCurrency } from '../../utils/helpers';
 import { usePaymentModes } from '../../context/PaymentModesContext';
 import ConfirmDialog from '../Common/ConfirmDialog';
-
-const inferPendingDefaults = (items = [], accounts = [], loans = []) => {
-  const modeMap = {};
-  const accountMap = {};
-  const targetMap = {};
-  const loanMap = {};
-
-  for (const item of items) {
-    const note = String(item?.note || '');
-    const hintMatch = note.match(/·\s*(UPI|CARD|DEBIT_CARD)\b/i);
-    if (hintMatch) {
-      modeMap[item.id] = hintMatch[1].toUpperCase();
-    } else if (item?.source === 'GMAIL_YESBANK') {
-      modeMap[item.id] = 'CARD';
-    }
-
-    const last4Match = note.match(/••(\d{4})\b/);
-    if (last4Match) {
-      const matched = accounts.find((a) => String(a.last4 || '').trim() === last4Match[1]);
-      if (matched) accountMap[item.id] = matched.id;
-    }
-
-    if (item?.emiSuggestion && loans.length > 0) {
-      targetMap[item.id] = 'LOAN';
-      loanMap[item.id] = item.emiSuggestion.suggestedLoanId || loans[0]?.id || '';
-    } else {
-      targetMap[item.id] = 'EXPENSE';
-    }
-  }
-
-  return { modeMap, accountMap, targetMap, loanMap };
-};
+import {
+  getPendingSourceMeta,
+  getPendingSourceCounts,
+  inferPendingDefaults,
+} from '../../utils/pendingSources';
 
 const PendingList = () => {
   const { paymentModes } = usePaymentModes();
@@ -47,6 +20,7 @@ const PendingList = () => {
   const [gmailConnected, setGmailConnected] = useState(null);
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
+  const [sourceFilter, setSourceFilter] = useState('ALL');
   const [editingId, setEditingId] = useState(null);
   const [editData, setEditData] = useState({});
   const [selectedTargets, setSelectedTargets] = useState({});
@@ -197,8 +171,18 @@ const PendingList = () => {
     }
   };
 
+  const sourceCounts = getPendingSourceCounts(pending);
+  const activeSourceFilter =
+    sourceFilter === 'ALL' || sourceCounts.some((s) => s.source === sourceFilter)
+      ? sourceFilter
+      : 'ALL';
+  const visiblePending =
+    activeSourceFilter === 'ALL'
+      ? pending
+      : pending.filter((item) => String(item?.source || 'GMAIL_BANK').toUpperCase() === activeSourceFilter);
+
   const handleBulkConfirmReady = async () => {
-    const ready = pending.filter((item) => isItemReady(item));
+    const ready = visiblePending.filter((item) => isItemReady(item));
     if (ready.length === 0) {
       toast.error('Assign a category or loan to at least one item first.');
       return;
@@ -258,7 +242,7 @@ const PendingList = () => {
     setBulkBusy(true);
     let deleted = 0;
     try {
-      for (const item of pending) {
+      for (const item of visiblePending) {
         try {
           await api.delete(`/pending/${item.id}`);
           deleted += 1;
@@ -304,7 +288,7 @@ const PendingList = () => {
     );
   }
 
-  const readyCount = pending.filter((item) => isItemReady(item)).length;
+  const readyCount = visiblePending.filter((item) => isItemReady(item)).length;
 
   return (
     <div>
@@ -314,7 +298,7 @@ const PendingList = () => {
             Pending Transactions
           </h1>
           <p className="text-xs text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant mt-0.5">
-            YES BANK transaction alerts from your Gmail inbox appear here for review before posting.
+            Bank and payment transaction alerts from your Gmail inbox (YES BANK, ICICI Bank, Amazon Pay, HDFC, Axis, SBI, and more) appear here for review before posting.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -335,7 +319,7 @@ const PendingList = () => {
               Connect Gmail in Settings
             </Link>
           ) : null}
-          {pending.length > 0 && (
+          {visiblePending.length > 0 && (
             <>
               <button
                 type="button"
@@ -351,12 +335,42 @@ const PendingList = () => {
                 onClick={() => setConfirmRejectAll(true)}
                 className="px-4 py-2 rounded-lg border border-red-300 dark:border-red-700 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 glass:bg-rose-500/15 glass:border-rose-400/35 glass:text-rose-200 glass:hover:bg-rose-500/25 glass:rounded-[0.875rem] text-sm font-medium transition disabled:opacity-50"
               >
-                Reject All ({pending.length})
+                Reject All ({visiblePending.length})
               </button>
             </>
           )}
         </div>
       </div>
+
+      {sourceCounts.length > 1 && (
+        <div className="flex flex-wrap items-center gap-2 mb-4" role="tablist" aria-label="Filter pending alerts by bank or provider">
+          <button
+            type="button"
+            onClick={() => setSourceFilter('ALL')}
+            className={`px-3 py-1 rounded-full text-xs font-medium transition ${
+              activeSourceFilter === 'ALL'
+                ? 'bg-gray-900 text-white dark:bg-white dark:text-gray-900 glass:bg-white glass:text-slate-900'
+                : 'bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-300 glass:bg-white/10 glass:text-slate-200 glass:hover:bg-white/20'
+            }`}
+          >
+            All ({pending.length})
+          </button>
+          {sourceCounts.map((src) => (
+            <button
+              key={src.source}
+              type="button"
+              onClick={() => setSourceFilter(src.source)}
+              className={`px-3 py-1 rounded-full text-xs font-medium transition ${
+                activeSourceFilter === src.source
+                  ? 'bg-gray-900 text-white dark:bg-white dark:text-gray-900 glass:bg-white glass:text-slate-900'
+                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-300 glass:bg-white/10 glass:text-slate-200 glass:hover:bg-white/20'
+              }`}
+            >
+              {src.label} ({src.count})
+            </button>
+          ))}
+        </div>
+      )}
 
       {pending.length === 0 ? (
         <div className="glass-surface energy-shimmer p-10 text-center space-y-3">
@@ -365,7 +379,7 @@ const PendingList = () => {
             All caught up — Pending Inbox Zero
           </p>
           <p className="text-sm text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant">
-            No pending Gmail receipt imports waiting for review.
+            No pending Gmail transaction alerts waiting for review.
           </p>
           {gmailConnected && (
             <div className="pt-1">
@@ -385,13 +399,14 @@ const PendingList = () => {
           <p className="md:hidden text-xs text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant">
             Tip: swipe any card horizontally to reveal quick Confirm or Reject actions.
           </p>
-          {pending.map((item) => {
+          {visiblePending.map((item) => {
             const amount = parseFloat(item.amount || 0);
             const selectedId =
               editingId === item.id ? editData.categoryId : resolvedCategoryId(item);
             const itemTarget = resolvedTarget(item);
             const itemLoanId = resolvedLoanId(item);
             const itemReady = isItemReady(item);
+            const sourceMeta = getPendingSourceMeta(item.source);
 
             return (
               <div key={item.id} className="swipe-card-rail">
@@ -470,6 +485,11 @@ const PendingList = () => {
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
                         <p className="font-semibold text-gray-800 dark:text-white glass:text-white">{item.merchant}</p>
+                        <span
+                          className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium ${sourceMeta.badgeClass}`}
+                        >
+                          {sourceMeta.label}
+                        </span>
                         {item.emiSuggestion && (
                           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-200 glass:bg-emerald-400/20 glass:text-emerald-200 glass:border glass:border-emerald-300/30">
                             🏦 Likely Loan EMI{item.emiSuggestion.suggestedLoanName ? ` · ${item.emiSuggestion.suggestedLoanName}` : ''}
@@ -636,7 +656,11 @@ const PendingList = () => {
       <ConfirmDialog
         isOpen={confirmRejectAll}
         title="Reject all pending transactions?"
-        message={`This will discard all ${pending.length} pending Gmail import${pending.length === 1 ? '' : 's'}.`}
+        message={
+          activeSourceFilter === 'ALL'
+            ? `This will discard all ${visiblePending.length} pending Gmail import${visiblePending.length === 1 ? '' : 's'}.`
+            : `This will discard all ${visiblePending.length} pending ${getPendingSourceMeta(activeSourceFilter).label} import${visiblePending.length === 1 ? '' : 's'}.`
+        }
         confirmLabel="Reject All"
         busy={bulkBusy}
         onConfirm={handleConfirmRejectAll}
