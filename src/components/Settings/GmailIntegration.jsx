@@ -120,7 +120,11 @@ const GmailIntegration = () => {
         Gmail Integration
       </h3>
       <p className="text-sm text-gray-600 dark:text-gray-400 glass:text-glass-on-surface-variant mb-4">
-        Connect your Gmail account to import all <span className="font-medium text-gray-800 dark:text-gray-200 glass:text-white">YES BANK - Transaction Alert</span> inbox emails into your Pending queue and sync recent receipts.
+        Connect your Gmail account to import transaction alerts from{' '}
+        <span className="font-medium text-gray-800 dark:text-gray-200 glass:text-white">
+          YES BANK, ICICI Bank, Amazon Pay, HDFC Bank, Axis Bank, SBI, Union Bank, and other Indian banks
+        </span>{' '}
+        into your Pending review queue.
       </p>
       {isConnected ? (
         <div className="flex flex-wrap items-center gap-4">
