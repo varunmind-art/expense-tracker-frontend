@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { createPortal, flushSync } from 'react-dom';
 import { useSearchParams } from 'react-router-dom';
 import api from '../../api/client';
@@ -13,6 +13,7 @@ import { extractExpenseTags } from '../../utils/phase2';
 import { usePaymentModes } from '../../context/PaymentModesContext';
 import { runViewTransition } from '../../utils/viewTransitions';
 import { isLikelyEmiText, suggestLoanForTransaction } from '../../utils/emiDetection';
+import { parseHighlightIds } from '../../utils/duplicateCharges';
 import {
   MONTH_OPTIONS,
   availableYears,
@@ -29,6 +30,8 @@ const ExpenseList = () => {
   const paramCategory = searchParams.get('category') || '';
   const paramChannel = searchParams.get('channel') || '';
   const paramAccount = searchParams.get('account') || '';
+  const paramSearch = searchParams.get('search') || '';
+  const paramHighlight = searchParams.get('highlight') || '';
   const paramView = searchParams.get('view') || '';
   const paramNew = searchParams.get('new');
   const paramAmount = searchParams.get('amount') || '';
@@ -38,13 +41,16 @@ const ExpenseList = () => {
   const [prevParamCategory, setPrevParamCategory] = useState(paramCategory);
   const [prevParamChannel, setPrevParamChannel] = useState(paramChannel);
   const [prevParamAccount, setPrevParamAccount] = useState(paramAccount);
+  const [prevParamSearch, setPrevParamSearch] = useState(paramSearch);
+  const [prevParamHighlight, setPrevParamHighlight] = useState(paramHighlight);
   const [prevParamView, setPrevParamView] = useState(paramView);
   const [prevNewSignature, setPrevNewSignature] = useState(null);
+  const scrolledHighlightRef = useRef('');
   const [expenses, setExpenses] = useState([]);
   const [categories, setCategories] = useState([]);
   const [merchantList, setMerchantList] = useState([]); // ⭐
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(paramSearch);
   const [filterCategory, setFilterCategory] = useState(paramCategory);
   const [filterMerchant, setFilterMerchant] = useState(paramNew === '1' ? '' : paramMerchant); // ⭐
   const [sortBy, setSortBy] = useState('date');
@@ -88,6 +94,18 @@ const ExpenseList = () => {
     setPrevParamAccount(paramAccount);
     if (paramAccount) setFilterAccount(paramAccount);
   }
+
+  if (paramSearch !== prevParamSearch) {
+    setPrevParamSearch(paramSearch);
+    setSearch(paramSearch);
+  }
+
+  if (paramHighlight !== prevParamHighlight) {
+    setPrevParamHighlight(paramHighlight);
+    if (paramHighlight) setView('transactions');
+  }
+
+  const highlightedIds = useMemo(() => parseHighlightIds(paramHighlight), [paramHighlight]);
 
   if (paramView !== prevParamView) {
     setPrevParamView(paramView);
@@ -268,6 +286,31 @@ const ExpenseList = () => {
     [filtered, sortBy, sortOrder]
   );
 
+  const matchedHighlightCount = useMemo(
+    () => (highlightedIds.size === 0 ? 0 : sorted.filter((row) => highlightedIds.has(row.id)).length),
+    [highlightedIds, sorted]
+  );
+
+  useEffect(() => {
+    if (loading || !paramHighlight || highlightedIds.size === 0) return;
+    if (scrolledHighlightRef.current === paramHighlight) return;
+    const firstMatch = sorted.find((row) => highlightedIds.has(row.id));
+    if (!firstMatch) return;
+    scrolledHighlightRef.current = paramHighlight;
+    const frame = window.requestAnimationFrame(() => {
+      const el = document.querySelector(`tr[data-expense-id="${firstMatch.id}"]`);
+      el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [loading, paramHighlight, highlightedIds, sorted]);
+
+  const clearHighlight = () => {
+    scrolledHighlightRef.current = '';
+    const next = new URLSearchParams(searchParams);
+    next.delete('highlight');
+    setSearchParams(next, { replace: true });
+  };
+
   // Years come from the transactions themselves, newest first.
   const transactionYears = availableYears(expenses);
   const selectedYear = filterYear === '' ? null : Number(filterYear);
@@ -285,6 +328,13 @@ const ExpenseList = () => {
     setFilterAccount('');
     setFilterChannel('');
     setFilterTag('');
+    if (searchParams.has('search') || searchParams.has('highlight')) {
+      scrolledHighlightRef.current = '';
+      const next = new URLSearchParams(searchParams);
+      next.delete('search');
+      next.delete('highlight');
+      setSearchParams(next, { replace: true });
+    }
   };
 
   const handleQuickCreateTag = async (e) => {
@@ -585,6 +635,45 @@ const ExpenseList = () => {
         typeTab={typeTab}
       />
 
+      {highlightedIds.size > 0 && (
+        <div className="mb-4 px-4 py-2.5 rounded-xl border border-amber-300/80 bg-amber-50/90 text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-100 glass:border-amber-300/40 glass:bg-amber-400/15 glass:text-amber-100 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span>
+            {matchedHighlightCount > 0
+              ? `Highlighting ${matchedHighlightCount} inspected duplicate ${
+                  matchedHighlightCount === 1 ? 'entry' : 'entries'
+                } in amber below.`
+              : 'Inspected entries are hidden by current filters.'}
+          </span>
+          <div className="flex items-center gap-3">
+            {matchedHighlightCount === 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setFilterMonth('');
+                  setFilterYear('');
+                  setFilterCategory('');
+                  setFilterMerchant('');
+                  setSearch('');
+                  setFilterAccount('');
+                  setFilterChannel('');
+                  setFilterTag('');
+                }}
+                className="font-semibold underline hover:opacity-80"
+              >
+                Show all entries
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={clearHighlight}
+              className="font-semibold underline hover:opacity-80"
+            >
+              Clear highlight
+            </button>
+          </div>
+        </div>
+      )}
+
       <div className="glass-surface-dense cv-auto overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full">
@@ -611,10 +700,24 @@ const ExpenseList = () => {
                 sorted.map((e) => {
                   const amount = parseFloat(e.amount || 0);
                   const isSav = (e.type || 'EXPENSE') === 'SAVINGS';
+                  const isHighlighted = highlightedIds.has(e.id);
                   return (
-                    <tr key={e.id} className="hover:bg-gray-50 dark:hover:bg-gray-700 transition">
+                    <tr
+                      key={e.id}
+                      data-expense-id={e.id}
+                      className={
+                        isHighlighted
+                          ? 'expense-row-highlighted transition'
+                          : 'hover:bg-gray-50 dark:hover:bg-gray-700 transition'
+                      }
+                    >
                       <td className="px-4 py-3 text-sm text-gray-700 dark:text-gray-300 glass:text-glass-on-surface tabular-nums whitespace-nowrap">
-                        {new Date(e.date).toLocaleDateString()}
+                        <div>{new Date(e.date).toLocaleDateString()}</div>
+                        {isHighlighted && (
+                          <span className="inline-flex items-center mt-1 px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-200 text-amber-900 dark:bg-amber-400/30 dark:text-amber-100 glass:bg-amber-400/30 glass:text-amber-100">
+                            Inspecting
+                          </span>
+                        )}
                       </td>
                       <td className="px-4 py-3 text-sm whitespace-nowrap">
                         {isSav ? (

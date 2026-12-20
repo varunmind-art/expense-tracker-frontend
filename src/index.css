@@ -638,6 +638,33 @@
     background: rgba(255, 255, 255, 0.06);
   }
 
+  .expense-row-highlighted {
+    background-color: rgba(251, 191, 36, 0.22);
+    box-shadow: inset 4px 0 0 0 #f59e0b;
+  }
+
+  .expense-row-highlighted:hover {
+    background-color: rgba(251, 191, 36, 0.30);
+  }
+
+  .dark .expense-row-highlighted {
+    background-color: rgba(245, 158, 11, 0.18);
+    box-shadow: inset 4px 0 0 0 #fbbf24;
+  }
+
+  .dark .expense-row-highlighted:hover {
+    background-color: rgba(245, 158, 11, 0.26);
+  }
+
+  html.glass .glass-table-body > tr.expense-row-highlighted {
+    background: rgba(251, 191, 36, 0.22);
+    box-shadow: inset 4px 0 0 0 #fbbf24;
+  }
+
+  html.glass .glass-table-body > tr.expense-row-highlighted:hover {
+    background: rgba(251, 191, 36, 0.30);
+  }
+
   /* Frosted segmented tab container */
   .glass-tabs {
     @apply bg-gray-100 dark:bg-gray-800 rounded-lg p-1;
