@@ -28,6 +28,23 @@ test('groupPdfItemsIntoLines groups PDF text tokens sharing a visual baseline in
   ]);
 });
 
+test('groupPdfItemsIntoLines re-orders out-of-order CAMS table cells by Y descending then X ascending', () => {
+  const items = [
+    { str: '10293847/89', transform: [1, 0, 0, 1, 20, 600] },
+    { str: 'INF179K01UT0', transform: [1, 0, 0, 1, 90, 600] },
+    { str: 'Growth', transform: [1, 0, 0, 1, 170, 588] },
+    { str: '90,123.73', transform: [1, 0, 0, 1, 480, 600] },
+    { str: 'HDFC Flexi Cap -', transform: [1, 0, 0, 1, 170, 600] },
+    { str: '412.560', transform: [1, 0, 0, 1, 350, 600] },
+  ];
+
+  const lines = groupPdfItemsIntoLines(items);
+  assert.deepEqual(lines, [
+    '10293847/89 INF179K01UT0 HDFC Flexi Cap - 412.560 90,123.73',
+    'Growth',
+  ]);
+});
+
 test('isPdfFile detects PDF by MIME type or filename extension', () => {
   assert.equal(isPdfFile({ name: 'statement.pdf', type: '' }), true);
   assert.equal(isPdfFile({ name: 'STATEMENT.PDF', type: 'application/octet-stream' }), true);

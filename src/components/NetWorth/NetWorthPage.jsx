@@ -830,9 +830,26 @@ const NetWorthPage = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-gray-700 dark:text-gray-200 glass:text-glass-on-surface mb-1">
-                  Or paste CAS summary text
-                </label>
+                <div className="flex items-center justify-between gap-2 mb-1">
+                  <label className="block text-xs font-medium text-gray-700 dark:text-gray-200 glass:text-glass-on-surface">
+                    Or paste CAS summary text
+                  </label>
+                  {casExtracted?.text && casPreview && (casPreview.holdings || []).length === 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCasText(casExtracted.text);
+                        setCasFile(null);
+                        setCasExtracted(null);
+                        setCasPreview(null);
+                        if (casFileInputRef.current) casFileInputRef.current.value = '';
+                      }}
+                      className="text-[11px] font-medium text-blue-600 dark:text-blue-400 glass:text-glass-secondary hover:underline"
+                    >
+                      Inspect extracted PDF text
+                    </button>
+                  )}
+                </div>
                 <textarea
                   rows={5}
                   placeholder="Folio No: 10293847&#10;HDFC Flexi Cap Fund - Direct Plan - Growth (ISIN: INF179K01UT0)&#10;Closing Unit Balance: 412.560  NAV on 08-Dec-2026: INR 218.45  Cost Value: 65,000.00  Market Value: INR 90,123.73"

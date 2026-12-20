@@ -23,6 +23,14 @@ import {
   shiftMonthLabel,
 } from '../../utils/phase1';
 import { useViewNavigate } from '../../hooks/useViewNavigate';
+import { useAuth } from '../../context/AuthContext';
+import {
+  buildDuplicateChargeKey,
+  buildDuplicateInspectUrl,
+  filterVisibleDuplicateCharges,
+  loadDismissedDuplicateKeys,
+  saveDismissedDuplicateKeys,
+} from '../../utils/duplicateCharges';
 
 const WEEKDAY_HEADERS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
@@ -56,6 +64,7 @@ const URGENCY_BADGE_TONES = Object.freeze({
 });
 
 const BillCalendarPage = () => {
+  const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useViewNavigate();
   const activeTab = searchParams.get('tab') === 'radar' ? 'radar' : 'calendar';
@@ -77,6 +86,64 @@ const BillCalendarPage = () => {
   const [loadingRadar, setLoadingRadar] = useState(true);
   const [trackingMerchant, setTrackingMerchant] = useState(null);
   const [radarRefreshKey, setRadarRefreshKey] = useState(0);
+  const [dismissedDupKeys, setDismissedDupKeys] = useState(() =>
+    loadDismissedDuplicateKeys(user?.id)
+  );
+  const [prevUserId, setPrevUserId] = useState(user?.id);
+
+  if (user?.id !== prevUserId) {
+    setPrevUserId(user?.id);
+    setDismissedDupKeys(loadDismissedDuplicateKeys(user?.id));
+  }
+
+  const visibleDuplicateCharges = useMemo(
+    () => filterVisibleDuplicateCharges(radarData?.duplicateCharges || [], dismissedDupKeys),
+    [radarData, dismissedDupKeys]
+  );
+
+  const dismissedDuplicateCount =
+    (radarData?.duplicateCharges?.length || 0) - visibleDuplicateCharges.length;
+
+  const handleDismissDuplicate = (dup) => {
+    const key = buildDuplicateChargeKey(dup);
+    if (!key) return;
+    setDismissedDupKeys((prev) => {
+      const next = new Set(prev);
+      next.add(key);
+      saveDismissedDuplicateKeys(user?.id, next);
+      return next;
+    });
+    toast(
+      (t) => (
+        <span className="flex items-center gap-3 text-sm">
+          <span>Dismissed {dup.merchant} duplicate flag</span>
+          <button
+            type="button"
+            onClick={() => {
+              setDismissedDupKeys((prev) => {
+                const next = new Set(prev);
+                next.delete(key);
+                saveDismissedDuplicateKeys(user?.id, next);
+                return next;
+              });
+              toast.dismiss(t.id);
+            }}
+            className="font-semibold text-blue-600 dark:text-blue-400 hover:underline"
+          >
+            Undo
+          </button>
+        </span>
+      ),
+      { duration: 5000 }
+    );
+  };
+
+  const handleRestoreDismissedDuplicates = () => {
+    const empty = new Set();
+    setDismissedDupKeys(empty);
+    saveDismissedDuplicateKeys(user?.id, empty);
+    toast.success('Restored dismissed duplicate alerts');
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -234,9 +301,9 @@ const BillCalendarPage = () => {
             <SparklesIcon className="h-4 w-4" aria-hidden="true" />
             <span>Subscription Radar</span>
             {radarData?.summary &&
-              radarData.summary.priceHikeCount + radarData.summary.duplicateChargeCount > 0 && (
+              radarData.summary.priceHikeCount + visibleDuplicateCharges.length > 0 && (
                 <span className="px-1.5 py-0.2 text-[10px] font-bold rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-200 glass:bg-amber-400/20 glass:text-amber-200 tabular-nums">
-                  {radarData.summary.priceHikeCount + radarData.summary.duplicateChargeCount}
+                  {radarData.summary.priceHikeCount + visibleDuplicateCharges.length}
                 </span>
               )}
           </button>
@@ -630,7 +697,7 @@ const BillCalendarPage = () => {
                       Duplicate charges (48h)
                     </p>
                     <p className="text-xl font-bold text-rose-600 dark:text-rose-400 glass:text-rose-300 tabular-nums mt-1">
-                      {radarData.summary.duplicateChargeCount}
+                      {visibleDuplicateCharges.length}
                     </p>
                   </div>
                 </div>
@@ -689,18 +756,31 @@ const BillCalendarPage = () => {
 
               {/* Duplicate Charges */}
               <div className="glass-surface p-5 space-y-3">
-                <h2 className="section-title text-gray-800 dark:text-white glass:text-white">
-                  Possible Duplicate Charges (within 48h)
-                </h2>
-                {(radarData?.duplicateCharges || []).length === 0 ? (
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="section-title text-gray-800 dark:text-white glass:text-white">
+                    Possible Duplicate Charges (within 48h)
+                  </h2>
+                  {dismissedDuplicateCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={handleRestoreDismissedDuplicates}
+                      className="text-xs font-medium text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-white glass:text-glass-on-surface-variant glass:hover:text-white underline"
+                    >
+                      {dismissedDuplicateCount} dismissed · Restore
+                    </button>
+                  )}
+                </div>
+                {visibleDuplicateCharges.length === 0 ? (
                   <p className="text-sm text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant">
-                    No duplicate charges flagged in the last {radarData?.duplicateLookbackDays || 30} days.
+                    {dismissedDuplicateCount > 0
+                      ? 'All flagged duplicate charges have been marked as genuine.'
+                      : `No duplicate charges flagged in the last ${radarData?.duplicateLookbackDays || 30} days.`}
                   </p>
                 ) : (
                   <div className="space-y-2.5">
-                    {radarData.duplicateCharges.map((dup, idx) => (
+                    {visibleDuplicateCharges.map((dup, idx) => (
                       <div
-                        key={`dup-row-${dup.merchant}-${idx}`}
+                        key={buildDuplicateChargeKey(dup) || `dup-row-${dup.merchant}-${idx}`}
                         className="glass-subcard p-4 border border-rose-200/80 dark:border-rose-700/40 glass:border-rose-300/30 flex flex-wrap items-center justify-between gap-3"
                       >
                         <div className="space-y-1">
@@ -719,18 +799,24 @@ const BillCalendarPage = () => {
                             {dup.secondExpense?.note ? ` (${dup.secondExpense.note})` : ''}
                           </p>
                         </div>
-                        <div className="flex items-center gap-3">
+                        <div className="flex items-center gap-2.5">
                           <span className="text-base font-bold text-rose-600 dark:text-rose-400 glass:text-rose-300 tabular-nums">
                             {formatIndianCurrency(dup.amount)}
                           </span>
                           <button
                             type="button"
-                            onClick={() =>
-                              navigate(`/expenses?search=${encodeURIComponent(dup.merchant)}`)
-                            }
+                            onClick={() => navigate(buildDuplicateInspectUrl(dup))}
                             className="px-3 py-1.5 text-xs font-medium glass-btn-ghost"
                           >
                             Inspect
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDismissDuplicate(dup)}
+                            title="Mark as genuine and remove from duplicate alerts"
+                            className="px-3 py-1.5 text-xs font-medium rounded-lg border border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 glass:border-white/20 glass:bg-white/[0.06] glass:text-white/80 glass:hover:bg-white/15 glass:hover:text-white transition"
+                          >
+                            Dismiss
                           </button>
                         </div>
                       </div>

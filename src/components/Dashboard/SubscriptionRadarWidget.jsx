@@ -1,22 +1,36 @@
+import { useMemo } from 'react';
 import { SparklesIcon } from '@heroicons/react/24/outline';
 import { formatIndianCurrency } from '../../utils/helpers';
 import { formatShortDateLabel } from '../../utils/phase1';
 import { useViewNavigate } from '../../hooks/useViewNavigate';
+import { useAuth } from '../../context/AuthContext';
+import {
+  buildDuplicateChargeKey,
+  buildDuplicateInspectUrl,
+  filterVisibleDuplicateCharges,
+  loadDismissedDuplicateKeys,
+} from '../../utils/duplicateCharges';
 
 const SubscriptionRadarWidget = ({ radar }) => {
   const navigate = useViewNavigate();
+  const { user } = useAuth();
+
+  const visibleDuplicates = useMemo(() => {
+    const dismissed = loadDismissedDuplicateKeys(user?.id);
+    return filterVisibleDuplicateCharges(radar?.duplicateCharges || [], dismissed);
+  }, [radar?.duplicateCharges, user?.id]);
 
   if (!radar || !radar.summary) {
     return null;
   }
 
-  const { summary, priceHikes = [], duplicateCharges = [], unregisteredSubscriptions = [] } =
-    radar;
+  const { summary, priceHikes = [], unregisteredSubscriptions = [] } = radar;
+  const duplicateChargeCount = visibleDuplicates.length;
 
   const hasFindings =
     summary.detectedCount > 0 ||
     summary.priceHikeCount > 0 ||
-    summary.duplicateChargeCount > 0;
+    duplicateChargeCount > 0;
 
   return (
     <section
@@ -96,12 +110,12 @@ const SubscriptionRadarWidget = ({ radar }) => {
           </p>
           <p
             className={`text-base font-bold tabular-nums mt-0.5 ${
-              summary.duplicateChargeCount > 0
+              duplicateChargeCount > 0
                 ? 'text-rose-600 dark:text-rose-400 glass:text-rose-300'
                 : 'text-gray-900 dark:text-white glass:text-white'
             }`}
           >
-            {summary.duplicateChargeCount}
+            {duplicateChargeCount}
           </p>
           <p className="text-[11px] text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant">
             Last {radar.duplicateLookbackDays || 30} days
@@ -130,10 +144,12 @@ const SubscriptionRadarWidget = ({ radar }) => {
             </div>
           ))}
 
-          {duplicateCharges.slice(0, 2).map((dup, idx) => (
-            <div
-              key={`dup-${dup.merchant}-${idx}`}
-              className="glass-subcard px-3.5 py-2.5 flex items-center justify-between gap-3 border border-rose-200/80 dark:border-rose-700/40 glass:border-rose-300/25"
+          {visibleDuplicates.slice(0, 2).map((dup, idx) => (
+            <button
+              type="button"
+              key={buildDuplicateChargeKey(dup) || `dup-${dup.merchant}-${idx}`}
+              onClick={() => navigate(buildDuplicateInspectUrl(dup))}
+              className="w-full text-left glass-subcard px-3.5 py-2.5 flex items-center justify-between gap-3 border border-rose-200/80 dark:border-rose-700/40 glass:border-rose-300/25 hover:border-rose-400/70 transition"
             >
               <div className="min-w-0">
                 <p className="text-xs font-semibold text-gray-900 dark:text-white glass:text-white truncate">
@@ -146,11 +162,11 @@ const SubscriptionRadarWidget = ({ radar }) => {
               <span className="text-xs font-bold text-rose-600 dark:text-rose-400 glass:text-rose-300 tabular-nums shrink-0">
                 {formatIndianCurrency(dup.amount)}
               </span>
-            </div>
+            </button>
           ))}
 
           {priceHikes.length === 0 &&
-            duplicateCharges.length === 0 &&
+            visibleDuplicates.length === 0 &&
             unregisteredSubscriptions.slice(0, 2).map((sub) => (
               <div
                 key={`unreg-${sub.merchant}`}

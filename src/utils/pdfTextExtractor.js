@@ -25,34 +25,58 @@ const loadPdfJs = async () => {
 
 /**
  * Group pdf.js text content items into visual horizontal lines by Y coordinate
- * so multi-column statement tables keep each row's columns cleanly aligned.
+ * (top-to-bottom) and left-to-right X coordinate so multi-column statement tables
+ * (including CAMS/KFintech CAS and SBI loan statements whose cells are emitted
+ * out of visual order) keep each row's columns cleanly aligned.
  */
 export const groupPdfItemsIntoLines = (items = []) => {
-  const lines = [];
-  let currentY = null;
-  let currentLine = [];
+  const positioned = [];
 
-  for (const item of items) {
+  for (let idx = 0; idx < items.length; idx += 1) {
+    const item = items[idx];
     if (!item || typeof item.str !== 'string') continue;
     const trimmed = item.str.trim();
-    const y = Array.isArray(item.transform) ? Math.round(item.transform[5] / 2) * 2 : currentY;
+    if (!trimmed) continue;
+    const hasTransform = Array.isArray(item.transform) && item.transform.length >= 6;
+    const x = hasTransform && Number.isFinite(item.transform[4]) ? item.transform[4] : idx;
+    const y = hasTransform && Number.isFinite(item.transform[5]) ? item.transform[5] : null;
+    positioned.push({ str: trimmed, x, y, idx });
+  }
 
-    if (currentY !== null && y !== null && Math.abs(y - currentY) > 3) {
-      if (currentLine.length > 0) {
-        lines.push(currentLine.join(' ').replace(/\s+/g, ' ').trim());
-        currentLine = [];
-      }
+  if (positioned.length === 0) return [];
+
+  if (positioned.every((p) => p.y === null)) {
+    return [positioned.map((p) => p.str).join(' ').replace(/\s+/g, ' ').trim()];
+  }
+
+  positioned.sort((a, b) => {
+    const ay = a.y ?? 0;
+    const by = b.y ?? 0;
+    if (Math.abs(ay - by) > 3) return by - ay;
+    if (a.x !== b.x) return a.x - b.x;
+    return a.idx - b.idx;
+  });
+
+  const rows = [];
+  for (const token of positioned) {
+    const lastRow = rows[rows.length - 1];
+    if (lastRow && token.y !== null && lastRow.y !== null && Math.abs(token.y - lastRow.y) <= 3) {
+      lastRow.tokens.push(token);
+    } else {
+      rows.push({ y: token.y, tokens: [token] });
     }
-
-    if (trimmed) currentLine.push(trimmed);
-    if (y !== null) currentY = y;
   }
 
-  if (currentLine.length > 0) {
-    lines.push(currentLine.join(' ').replace(/\s+/g, ' ').trim());
-  }
-
-  return lines.filter(Boolean);
+  return rows
+    .map((row) =>
+      row.tokens
+        .sort((a, b) => a.x - b.x || a.idx - b.idx)
+        .map((t) => t.str)
+        .join(' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+    )
+    .filter(Boolean);
 };
 
 export const extractPdfText = async (fileOrBuffer, password = '') => {
