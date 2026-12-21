@@ -11,9 +11,15 @@ import QuickEntryBar from './QuickEntryBar';
 import { formatIndianCurrency } from '../../utils/helpers';
 import { extractExpenseTags } from '../../utils/phase2';
 import { usePaymentModes } from '../../context/PaymentModesContext';
+import { useAuth } from '../../context/AuthContext';
 import { runViewTransition } from '../../utils/viewTransitions';
 import { isLikelyEmiText, suggestLoanForTransaction } from '../../utils/emiDetection';
-import { parseHighlightIds } from '../../utils/duplicateCharges';
+import {
+  buildDuplicateChargeKeyFromIds,
+  loadDismissedDuplicateKeys,
+  parseHighlightIds,
+  saveDismissedDuplicateKeys,
+} from '../../utils/duplicateCharges';
 import {
   MONTH_OPTIONS,
   availableYears,
@@ -24,6 +30,7 @@ import {
 } from '../../utils/expenseFilters';
 
 const ExpenseList = () => {
+  const { user } = useAuth();
   const { paymentModes, getModeDisplay } = usePaymentModes();
   const [searchParams, setSearchParams] = useSearchParams();
   const paramMerchant = searchParams.get('merchant') || '';
@@ -309,6 +316,49 @@ const ExpenseList = () => {
     const next = new URLSearchParams(searchParams);
     next.delete('highlight');
     setSearchParams(next, { replace: true });
+  };
+
+  const inspectedPairKey = useMemo(
+    () => buildDuplicateChargeKeyFromIds(Array.from(highlightedIds)),
+    [highlightedIds]
+  );
+
+  const handleDismissInspectedDuplicate = () => {
+    if (!inspectedPairKey) {
+      clearHighlight();
+      return;
+    }
+    const previousHighlight = paramHighlight;
+    const nextKeys = loadDismissedDuplicateKeys(user?.id);
+    nextKeys.add(inspectedPairKey);
+    saveDismissedDuplicateKeys(user?.id, nextKeys);
+    clearHighlight();
+
+    toast(
+      (t) => (
+        <span className="flex items-center gap-3 text-sm">
+          <span>Marked as genuine — dismissed duplicate alert</span>
+          <button
+            type="button"
+            onClick={() => {
+              const restored = loadDismissedDuplicateKeys(user?.id);
+              restored.delete(inspectedPairKey);
+              saveDismissedDuplicateKeys(user?.id, restored);
+              if (previousHighlight) {
+                const next = new URLSearchParams(searchParams);
+                next.set('highlight', previousHighlight);
+                setSearchParams(next, { replace: true });
+              }
+              toast.dismiss(t.id);
+            }}
+            className="font-semibold text-blue-600 dark:text-blue-400 hover:underline"
+          >
+            Undo
+          </button>
+        </span>
+      ),
+      { duration: 5000 }
+    );
   };
 
   // Years come from the transactions themselves, newest first.
@@ -663,6 +713,15 @@ const ExpenseList = () => {
                 Show all entries
               </button>
             )}
+            {inspectedPairKey && (
+              <button
+                type="button"
+                onClick={handleDismissInspectedDuplicate}
+                className="px-2.5 py-1 rounded-lg bg-amber-600 text-white hover:bg-amber-700 dark:bg-amber-400 dark:text-amber-950 dark:hover:bg-amber-300 glass:bg-amber-400/25 glass:text-amber-100 glass:border glass:border-amber-300/40 glass:hover:bg-amber-400/35 font-semibold transition"
+              >
+                Dismiss duplicate
+              </button>
+            )}
             <button
               type="button"
               onClick={clearHighlight}
@@ -846,6 +905,16 @@ const ExpenseList = () => {
                       </td>
                       <td className="px-4 py-3 text-center whitespace-nowrap">
                         <div className="inline-flex items-center gap-3">
+                          {isHighlighted && inspectedPairKey && (
+                            <button
+                              type="button"
+                              onClick={handleDismissInspectedDuplicate}
+                              title="Mark pair as genuine and dismiss duplicate alert"
+                              className="text-amber-700 dark:text-amber-300 glass:text-amber-200 font-medium hover:underline text-sm"
+                            >
+                              Dismiss
+                            </button>
+                          )}
                           {!isSav && loans.length > 0 && (
                             <button
                               type="button"
