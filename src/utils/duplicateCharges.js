@@ -1,13 +1,21 @@
 const STORAGE_PREFIX = 'expense_tracker_dismissed_duplicates_v1';
 
-export const buildDuplicateChargeKey = (dup) => {
-  if (!dup || typeof dup !== 'object') return '';
-  const ids = [dup.firstExpense?.id, dup.secondExpense?.id]
+export const buildDuplicateChargeKeyFromIds = (ids = []) => {
+  const clean = Array.from(ids || [])
     .filter((id) => typeof id === 'string' && id.trim())
     .map((id) => id.trim())
     .sort();
-  if (ids.length === 2) {
-    return `pair:${ids[0]}|${ids[1]}`;
+  if (clean.length === 2) {
+    return `pair:${clean[0]}|${clean[1]}`;
+  }
+  return '';
+};
+
+export const buildDuplicateChargeKey = (dup) => {
+  if (!dup || typeof dup !== 'object') return '';
+  const pairKey = buildDuplicateChargeKeyFromIds([dup.firstExpense?.id, dup.secondExpense?.id]);
+  if (pairKey) {
+    return pairKey;
   }
   const merchant = String(dup.merchant || '').trim().toLowerCase();
   const amount = Number(dup.amount || 0).toFixed(2);

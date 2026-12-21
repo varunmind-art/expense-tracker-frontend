@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   buildDuplicateChargeKey,
+  buildDuplicateChargeKeyFromIds,
   buildDuplicateInspectUrl,
   parseHighlightIds,
   loadDismissedDuplicateKeys,
@@ -29,6 +30,8 @@ test('buildDuplicateChargeKey produces order-independent canonical pair keys and
   };
   assert.equal(buildDuplicateChargeKey(pairA), 'pair:exp_1|exp_2');
   assert.equal(buildDuplicateChargeKey(pairA), buildDuplicateChargeKey(pairB));
+  assert.equal(buildDuplicateChargeKeyFromIds(['exp_2', 'exp_1']), 'pair:exp_1|exp_2');
+  assert.equal(buildDuplicateChargeKeyFromIds(['only_one']), '');
 
   const fallback = buildDuplicateChargeKey({
     merchant: 'Vita Booth',
@@ -114,5 +117,7 @@ test('BillCalendarPage, SubscriptionRadarWidget, ExpenseList, and index.css wire
   assert.match(expensesSrc, /searchParams\.get\('search'\)/);
   assert.match(expensesSrc, /searchParams\.get\('highlight'\)/);
   assert.match(expensesSrc, /expense-row-highlighted/);
+  assert.match(expensesSrc, /handleDismissInspectedDuplicate/);
+  assert.match(expensesSrc, /Dismiss duplicate/);
   assert.match(cssSrc, /\.expense-row-highlighted/);
 });
