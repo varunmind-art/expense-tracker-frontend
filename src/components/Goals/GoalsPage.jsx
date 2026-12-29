@@ -396,11 +396,11 @@ const GoalsPage = () => {
           No sinking funds yet. Create one for annual insurance, emergency corpus, or holiday savings.
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {goals.map((goal) => {
             const pacing = getGoalPacingBadge(goal.pacingStatus);
             return (
-              <div key={goal.id} className="glass-surface p-5 flex flex-col justify-between gap-4">
+              <div key={goal.id} className="glass-surface p-4 sm:p-6 flex flex-col justify-between gap-4">
                 <div className="flex items-start gap-4">
                   <GoalProgressRing
                     percent={goal.progressPercent}
@@ -409,10 +409,10 @@ const GoalsPage = () => {
                   />
                   <div className="flex-1 min-w-0">
                     <div className="flex items-start justify-between gap-2">
-                      <h3 className="font-semibold text-base text-gray-800 dark:text-white glass:text-white truncate">
+                      <h3 className="font-semibold text-base text-slate-900 dark:text-white glass:text-white truncate">
                         {goal.name}
                       </h3>
-                      <span className={`px-2 py-0.5 rounded-full text-[11px] font-medium shrink-0 ${pacing.classes}`}>
+                      <span className={`px-2 py-0.5 rounded-md text-xs font-medium shrink-0 ${pacing.classes}`}>
                         {pacing.label}
                       </span>
                     </div>

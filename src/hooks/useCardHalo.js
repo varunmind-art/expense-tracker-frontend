@@ -1,44 +1,38 @@
 import { useEffect } from 'react';
-import { prefersReducedMotion } from '../utils/viewTransitions';
+import { useTheme } from '../context/ThemeContext';
 
-const HALO_SELECTOR = '.glass-surface, .glass-surface-dense';
-
-/**
- * Lightweight pointer-reactive halo tracker.
- *
- * Updates `--halo-x` and `--halo-y` on whichever `.glass-surface` /
- * `.glass-surface-dense` section is currently under a fine pointer (mouse),
- * throttled to one update per animation frame. Disabled automatically on touch
- * devices and when the user prefers reduced motion.
- */
+// Pointer-reactive luminous halo is active only when the user opts into the Classic look.
 export function useCardHalo() {
+  const { isClassicLook } = useTheme();
+
   useEffect(() => {
-    if (typeof window === 'undefined' || typeof document === 'undefined') return undefined;
-    if (prefersReducedMotion(window)) return undefined;
-    if (typeof window.matchMedia === 'function' && !window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    if (!isClassicLook || typeof window === 'undefined' || typeof document === 'undefined') {
+      return undefined;
+    }
+    if (window.matchMedia && !window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
       return undefined;
     }
 
-    let rafId = null;
-    let lastEvent = null;
+    let rafId = 0;
+    let lastTarget = null;
+    let lastX = 0;
+    let lastY = 0;
 
     const flush = () => {
-      rafId = null;
-      const event = lastEvent;
-      if (!event || !event.target || typeof event.target.closest !== 'function') return;
-      const card = event.target.closest(HALO_SELECTOR);
-      if (!card) return;
-      const rect = card.getBoundingClientRect();
-      const x = Math.round(event.clientX - rect.left);
-      const y = Math.round(event.clientY - rect.top);
-      card.style.setProperty('--halo-x', `${x}px`);
-      card.style.setProperty('--halo-y', `${y}px`);
+      rafId = 0;
+      if (!lastTarget) return;
+      const rect = lastTarget.getBoundingClientRect();
+      lastTarget.style.setProperty('--halo-x', `${Math.round(lastX - rect.left)}px`);
+      lastTarget.style.setProperty('--halo-y', `${Math.round(lastY - rect.top)}px`);
     };
 
     const onPointerMove = (event) => {
-      if (event.pointerType && event.pointerType !== 'mouse' && event.pointerType !== 'pen') return;
-      lastEvent = event;
-      if (rafId === null) {
+      const card = event.target?.closest?.('.glass-surface, .glass-surface-dense');
+      if (!card) return;
+      lastTarget = card;
+      lastX = event.clientX;
+      lastY = event.clientY;
+      if (!rafId) {
         rafId = window.requestAnimationFrame(flush);
       }
     };
@@ -46,7 +40,7 @@ export function useCardHalo() {
     document.addEventListener('pointermove', onPointerMove, { passive: true });
     return () => {
       document.removeEventListener('pointermove', onPointerMove);
-      if (rafId !== null) window.cancelAnimationFrame(rafId);
+      if (rafId) window.cancelAnimationFrame(rafId);
     };
-  }, []);
+  }, [isClassicLook]);
 }

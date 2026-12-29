@@ -495,7 +495,7 @@ const NetWorthPage = () => {
                         </p>
                       </td>
                       <td className="px-4 py-3 text-xs whitespace-nowrap">
-                        <span className="px-2 py-0.5 rounded-full glass-subcard">
+                        <span className="px-2 py-0.5 rounded-md glass-subcard">
                           {meta.icon} {meta.label}
                         </span>
                       </td>

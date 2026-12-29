@@ -1,4 +1,17 @@
 export const GLASS_EXPENSE_COLORS = Object.freeze([
+  '#0D9488', // Teal 600
+  '#2563EB', // Blue 600
+  '#059669', // Emerald 600
+  '#D97706', // Amber 600
+  '#0284C7', // Sky 600
+  '#E11D48', // Rose 600
+  '#475569', // Slate 600
+  '#0891B2', // Cyan 600
+  '#65A30D', // Lime 600
+  '#64748B', // Slate 500
+]);
+
+export const CLASSIC_GLASS_EXPENSE_COLORS = Object.freeze([
   '#818CF8', // Indigo 400
   '#34D399', // Emerald 400
   '#F472B6', // Pink 400
@@ -11,67 +24,83 @@ export const GLASS_EXPENSE_COLORS = Object.freeze([
   '#94A3B8', // Slate 400
 ]);
 
-export function getChartTheme({ isGlass, darkMode, glassPalette = 'aurora' }) {
+export function getChartTheme({ isGlass, darkMode, glassPalette = 'aurora', uiLook = 'new' }) {
+  const isClassic = uiLook === 'classic';
+
   if (isGlass) {
-    const accentStart = glassPalette === 'fintech' ? '#34D399' : '#C084FC';
-    const accentStroke = glassPalette === 'fintech' ? '#6EE7B7' : '#E0E7FF';
+    const accentStart = isClassic
+      ? glassPalette === 'fintech'
+        ? '#34D399'
+        : '#C084FC'
+      : glassPalette === 'fintech'
+        ? '#10B981'
+        : '#38BDF8';
+    const accentStroke = isClassic
+      ? glassPalette === 'fintech'
+        ? '#6EE7B7'
+        : '#E0E7FF'
+      : glassPalette === 'fintech'
+        ? '#34D399'
+        : '#7DD3FC';
     return {
-      gridStroke: 'rgba(255, 255, 255, 0.10)',
-      axisStroke: 'rgba(218, 226, 253, 0.45)',
-      tickFill: '#c4c7c8',
-      legendColor: '#dae2fd',
-      sliceStroke: 'rgba(11, 19, 38, 0.45)',
+      gridStroke: 'rgba(255, 255, 255, 0.09)',
+      axisStroke: 'rgba(203, 213, 225, 0.35)',
+      tickFill: '#cbd5e1',
+      legendColor: '#e2e8f0',
+      sliceStroke: 'rgba(11, 19, 38, 0.55)',
       accentStroke,
       accentStart,
       tooltipStyle: {
-        backgroundColor: 'rgba(19, 27, 46, 0.90)',
+        backgroundColor: 'rgba(15, 23, 42, 0.92)',
         backdropFilter: 'blur(16px)',
         WebkitBackdropFilter: 'blur(16px)',
-        border: '1px solid rgba(255, 255, 255, 0.22)',
-        borderRadius: '14px',
-        color: '#dae2fd',
-        boxShadow: '0 8px 32px rgba(0, 0, 0, 0.4)',
+        border: '1px solid rgba(255, 255, 255, 0.16)',
+        borderRadius: isClassic ? '14px' : '12px',
+        color: '#e2e8f0',
+        boxShadow: '0 8px 24px -4px rgba(2, 6, 23, 0.42)',
       },
-      tooltipItemStyle: { color: '#ffffff', fontWeight: 600 },
-      tooltipLabelStyle: { color: '#c4c7c8', marginBottom: '4px', fontSize: '12px' },
+      tooltipItemStyle: { color: '#f8fafc', fontWeight: 600 },
+      tooltipLabelStyle: { color: '#94a3b8', marginBottom: '4px', fontSize: '12px' },
     };
   }
 
   if (darkMode) {
     return {
-      gridStroke: '#374151',
-      axisStroke: '#6B7280',
-      tickFill: '#9CA3AF',
-      legendColor: '#D1D5DB',
-      sliceStroke: '#1F2937',
-      accentStroke: '#818CF8',
-      accentStart: '#6366F1',
+      gridStroke: '#334155',
+      axisStroke: '#64748B',
+      tickFill: '#94A3B8',
+      legendColor: '#CBD5E1',
+      sliceStroke: '#1E293B',
+      accentStroke: isClassic ? '#818CF8' : '#38BDF8',
+      accentStart: isClassic ? '#6366F1' : '#0284C7',
       tooltipStyle: {
-        backgroundColor: '#1F2937',
-        border: '1px solid #374151',
-        borderRadius: '8px',
-        color: '#F3F4F6',
+        backgroundColor: '#1E293B',
+        border: '1px solid #334155',
+        borderRadius: '10px',
+        color: '#F1F5F9',
+        boxShadow: '0 8px 20px -6px rgba(2, 6, 23, 0.45)',
       },
-      tooltipItemStyle: { color: '#F9FAFB' },
-      tooltipLabelStyle: { color: '#9CA3AF' },
+      tooltipItemStyle: { color: '#F8FAFC', fontWeight: 500 },
+      tooltipLabelStyle: { color: '#94A3B8', marginBottom: '4px', fontSize: '12px' },
     };
   }
 
   return {
-    gridStroke: '#E5E7EB',
-    axisStroke: '#9CA3AF',
-    tickFill: '#4B5563',
-    legendColor: '#374151',
+    gridStroke: '#E2E8F0',
+    axisStroke: '#94A3B8',
+    tickFill: '#475569',
+    legendColor: '#334155',
     sliceStroke: '#FFFFFF',
-    accentStroke: '#6366F1',
-    accentStart: '#818CF8',
+    accentStroke: isClassic ? '#6366F1' : '#0F766E',
+    accentStart: isClassic ? '#818CF8' : '#0D9488',
     tooltipStyle: {
       backgroundColor: '#FFFFFF',
-      border: '1px solid #E5E7EB',
-      borderRadius: '8px',
-      color: '#111827',
+      border: '1px solid #E2E8F0',
+      borderRadius: '10px',
+      color: '#0F172A',
+      boxShadow: '0 8px 20px -6px rgba(15, 23, 42, 0.10)',
     },
-    tooltipItemStyle: { color: '#111827' },
-    tooltipLabelStyle: { color: '#6B7280' },
+    tooltipItemStyle: { color: '#0F172A', fontWeight: 500 },
+    tooltipLabelStyle: { color: '#64748B', marginBottom: '4px', fontSize: '12px' },
   };
 }

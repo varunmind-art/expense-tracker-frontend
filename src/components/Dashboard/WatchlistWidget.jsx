@@ -90,21 +90,20 @@ const WatchlistWidget = ({ month, categories = [] }) => {
   const expenseCategories = categories.filter((c) => (c.type || 'EXPENSE') === 'EXPENSE');
 
   return (
-    <div className="glass-surface p-5 sm:p-6 space-y-4">
+    <div className="glass-surface p-4 sm:p-6 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold text-gray-800 dark:text-white glass:text-white flex items-center gap-2">
-            <span aria-hidden="true">🎯</span>
-            <span>Spending Watchlists</span>
+          <h2 className="section-title text-slate-900 dark:text-white glass:text-white">
+            Spending Watchlists
           </h2>
-          <p className="text-xs text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant mt-0.5">
+          <p className="text-xs text-slate-500 dark:text-slate-400 glass:text-slate-400 mt-1">
             Soft monthly caps on merchants, categories, or #tags ({month || 'this month'})
           </p>
         </div>
         <button
           type="button"
           onClick={() => setShowAdd((prev) => !prev)}
-          className="px-3 py-1.5 text-xs font-medium glass-btn-ghost"
+          className="px-3 py-1.5 text-xs glass-btn-ghost"
         >
           {showAdd ? 'Close' : '+ New Watchlist'}
         </button>
@@ -239,7 +238,7 @@ const WatchlistWidget = ({ month, categories = [] }) => {
                       {targetBadge} · {wl.transactionCount} txn{wl.transactionCount === 1 ? '' : 's'}
                     </p>
                   </div>
-                  <span className={`px-2 py-0.5 rounded-full text-[11px] font-medium shrink-0 ${tone.badge}`}>
+                  <span className={`px-2 py-0.5 rounded-md text-xs font-medium shrink-0 ${tone.badge}`}>
                     {tone.label}
                   </span>
                 </div>

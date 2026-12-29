@@ -9,7 +9,12 @@ import {
   ReferenceLine,
   ResponsiveContainer,
 } from 'recharts';
-import { CalendarDaysIcon, ExclamationTriangleIcon } from '@heroicons/react/24/outline';
+import {
+  CalendarDaysIcon,
+  CheckCircleIcon,
+  ExclamationTriangleIcon,
+  InformationCircleIcon,
+} from '@heroicons/react/24/outline';
 import { formatIndianCurrency } from '../../utils/helpers';
 import { getChartTheme } from '../../utils/chartTheme';
 import { useTheme } from '../../context/ThemeContext';
@@ -24,19 +29,23 @@ import {
 const STATUS_BADGES = Object.freeze({
   HEALTHY: {
     label: 'Healthy Runway',
-    cls: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-300 dark:border-emerald-700/50 glass:bg-emerald-400/15 glass:text-emerald-200 glass:border-emerald-300/35',
+    icon: CheckCircleIcon,
+    cls: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800/50 glass:bg-emerald-400/15 glass:text-emerald-200 glass:border-emerald-300/30',
   },
   TIGHT: {
     label: 'Tight Buffer',
-    cls: 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-900/30 dark:text-amber-200 dark:border-amber-700/50 glass:bg-amber-400/15 glass:text-amber-200 glass:border-amber-300/35',
+    icon: ExclamationTriangleIcon,
+    cls: 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/50 dark:text-amber-200 dark:border-amber-800/50 glass:bg-amber-400/15 glass:text-amber-200 glass:border-amber-300/30',
   },
   DEFICIT: {
     label: 'Projected Deficit',
-    cls: 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-900/30 dark:text-rose-200 dark:border-rose-700/50 glass:bg-rose-400/15 glass:text-rose-200 glass:border-rose-300/35',
+    icon: ExclamationTriangleIcon,
+    cls: 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/50 dark:text-rose-200 dark:border-rose-800/50 glass:bg-rose-400/15 glass:text-rose-200 glass:border-rose-300/30',
   },
   NO_INCOME_DATA: {
     label: 'No Income Logged',
-    cls: 'bg-gray-100 text-gray-700 border-gray-200 dark:bg-gray-700/60 dark:text-gray-200 dark:border-gray-600 glass:bg-white/10 glass:text-glass-on-surface-variant glass:border-white/20',
+    icon: InformationCircleIcon,
+    cls: 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-700/60 dark:text-slate-200 dark:border-slate-600 glass:bg-white/10 glass:text-slate-300 glass:border-white/15',
   },
 });
 
@@ -46,29 +55,29 @@ const RunwayTooltip = ({ active, payload, tooltipStyle }) => {
   if (!point) return null;
 
   return (
-    <div style={tooltipStyle} className="px-3.5 py-2.5 text-xs space-y-1 min-w-[180px]">
+    <div style={tooltipStyle} className="px-3 py-2 text-xs space-y-1 min-w-[180px]">
       <div className="flex items-center justify-between gap-3 font-semibold">
         <span>{point.shortDate || point.date}</span>
         {point.isCrunchDate && (
-          <span className="px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 text-[10px]">
+          <span className="px-1.5 py-0.5 rounded-md bg-rose-500/20 text-rose-400 text-[10px]">
             Crunch
           </span>
         )}
       </div>
       <div className="flex items-center justify-between gap-4 tabular-nums">
         <span className="opacity-75">Projected balance</span>
-        <span className="font-bold">{formatIndianCurrency(point.projectedBalance)}</span>
+        <span className="font-semibold">{formatIndianCurrency(point.projectedBalance)}</span>
       </div>
       {Number(point.inflow) > 0 && (
-        <div className="flex items-center justify-between gap-4 tabular-nums text-emerald-500 dark:text-emerald-300 glass:text-emerald-300">
+        <div className="flex items-center justify-between gap-4 tabular-nums text-emerald-600 dark:text-emerald-300 glass:text-emerald-300">
           <span>Inflow</span>
           <span>+{formatIndianCurrency(point.inflow)}</span>
         </div>
       )}
       {Number(point.outflow) > 0 && (
-        <div className="flex items-center justify-between gap-4 tabular-nums text-rose-500 dark:text-rose-300 glass:text-rose-300">
+        <div className="flex items-center justify-between gap-4 tabular-nums text-rose-600 dark:text-rose-300 glass:text-rose-300">
           <span>Outflow</span>
-          <span>-{formatIndianCurrency(point.outflow)}</span>
+          <span>−{formatIndianCurrency(point.outflow)}</span>
         </div>
       )}
     </div>
@@ -80,13 +89,13 @@ const renderCrunchDot = (props) => {
   if (!payload?.isCrunchDate || !Number.isFinite(cx) || !Number.isFinite(cy)) {
     return null;
   }
-  const fill = Number(payload.projectedBalance) < 0 ? '#fb7185' : '#fbbf24';
+  const fill = Number(payload.projectedBalance) < 0 ? '#e11d48' : '#d97706';
   return (
     <circle
       key={`crunch-dot-${payload.date || index}`}
       cx={cx}
       cy={cy}
-      r={4.5}
+      r={4}
       fill={fill}
       stroke="#ffffff"
       strokeWidth={1.5}
@@ -95,8 +104,8 @@ const renderCrunchDot = (props) => {
 };
 
 const SafeToSpendRunway = ({ cashflow }) => {
-  const { isGlass, darkMode, glassPalette } = useTheme();
-  const chartTheme = getChartTheme({ isGlass, darkMode, glassPalette });
+  const { isGlass, darkMode, glassPalette, dashboardLook, isClassicLook } = useTheme();
+  const chartTheme = getChartTheme({ isGlass, darkMode, glassPalette, uiLook: dashboardLook });
   const navigate = useViewNavigate();
   const [horizonDays, setHorizonDays] = useState(90);
   const [showBreakdown, setShowBreakdown] = useState(true);
@@ -118,6 +127,7 @@ const SafeToSpendRunway = ({ cashflow }) => {
   }
 
   const badge = STATUS_BADGES[safe.status] || STATUS_BADGES.NO_INCOME_DATA;
+  const BadgeIcon = badge.icon;
   const daysLeft = Number(cashflow.daysRemainingInMonth || 0);
   const upcomingRecurringTotal =
     Number(breakdown?.upcomingRecurringExpenses || 0) +
@@ -128,13 +138,13 @@ const SafeToSpendRunway = ({ cashflow }) => {
       label: 'Expected income',
       value: safe.expectedIncome,
       sub: safe.incomeSource === 'PROJECTED_BASELINE' ? '3-mo baseline' : 'Logged this month',
-      tone: 'text-emerald-600 dark:text-emerald-400 glass:text-emerald-300',
+      tone: 'text-emerald-700 dark:text-emerald-400 glass:text-emerald-300',
     },
     {
       label: 'Committed EMIs',
       value: breakdown?.committedEmis || 0,
       sub: `Paid ${formatIndianCurrency(breakdown?.paidEmis || 0)} · Due ${formatIndianCurrency(breakdown?.upcomingScheduledEmis || 0)}`,
-      tone: 'text-gray-800 dark:text-white glass:text-white',
+      tone: 'text-slate-900 dark:text-white glass:text-white',
     },
     {
       label: 'Unpaid card bills',
@@ -143,19 +153,19 @@ const SafeToSpendRunway = ({ cashflow }) => {
         Number(breakdown?.cardStatementsTotal || 0) > 0
           ? `${formatIndianCurrency(breakdown?.cardStatementsPaid || 0)} settled`
           : 'No statements due',
-      tone: 'text-gray-800 dark:text-white glass:text-white',
+      tone: 'text-slate-900 dark:text-white glass:text-white',
     },
     {
       label: 'Upcoming recurring',
       value: upcomingRecurringTotal,
       sub: `Exp ${formatIndianCurrency(breakdown?.upcomingRecurringExpenses || 0)}`,
-      tone: 'text-gray-800 dark:text-white glass:text-white',
+      tone: 'text-slate-900 dark:text-white glass:text-white',
     },
     {
       label: 'Savings target',
       value: breakdown?.savingsTarget || 0,
       sub: `${formatIndianCurrency(breakdown?.mtdSaved || 0)} saved MTD`,
-      tone: 'text-indigo-600 dark:text-indigo-400 glass:text-sky-300',
+      tone: 'text-teal-700 dark:text-sky-400 glass:text-sky-300',
     },
     {
       label: 'MTD spend',
@@ -164,58 +174,59 @@ const SafeToSpendRunway = ({ cashflow }) => {
         Number(breakdown?.expenseBudgetTotal || 0) > 0
           ? `Budget ${formatIndianCurrency(breakdown.expenseBudgetTotal)}`
           : 'Month-to-date',
-      tone: 'text-gray-800 dark:text-white glass:text-white',
+      tone: 'text-slate-900 dark:text-white glass:text-white',
     },
   ];
 
   return (
     <section
       aria-label="Safe-to-Spend and Cash-Flow Runway"
-      className="glass-surface cq-card p-5 glass:p-6 space-y-5"
+      className="glass-surface cq-card p-4 sm:p-6 space-y-6"
     >
       {/* Hero Safe-to-Spend Header */}
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="section-title text-gray-800 dark:text-white glass:text-white glass-text-shadow">
+            <h2 className="section-title text-slate-900 dark:text-white glass:text-white">
               Safe-to-Spend
             </h2>
             <span
-              className={`px-2.5 py-0.5 text-xs font-semibold rounded-full border ${badge.cls}`}
+              className={`inline-flex items-center gap-1.5 px-2 py-0.5 text-xs font-medium rounded-md border ${badge.cls}`}
             >
-              {badge.label}
+              <BadgeIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>{badge.label}</span>
             </span>
             {safe.incomeSource === 'PROJECTED_BASELINE' && (
-              <span className="px-2.5 py-0.5 text-xs font-medium rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 dark:bg-indigo-900/30 dark:text-indigo-200 dark:border-indigo-700/50 glass:bg-indigo-400/15 glass:text-indigo-200 glass:border-indigo-300/30">
-                Using 3-mo income baseline
+              <span className="px-2 py-0.5 text-xs font-medium rounded-md bg-slate-100 text-slate-700 border border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700 glass:bg-white/10 glass:text-slate-200 glass:border-white/15">
+                3-mo income baseline
               </span>
             )}
           </div>
 
-          <div className="flex flex-wrap items-baseline gap-x-5 gap-y-1 pt-1">
+          <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1">
             <div>
-              <span className="kpi-hero text-gray-900 dark:text-white glass:text-white tabular-nums glass-text-shadow">
+              <span className="kpi-hero text-slate-900 dark:text-white glass:text-white">
                 {daysLeft > 0
                   ? `${formatIndianCurrency(animatedDaily)}`
                   : formatIndianCurrency(animatedMonthly)}
               </span>
-              <span className="ml-1.5 text-sm font-medium text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant">
+              <span className="ml-2 text-sm font-normal text-slate-500 dark:text-slate-400 glass:text-slate-400">
                 {daysLeft > 0 ? '/ day' : 'monthly surplus'}
               </span>
             </div>
-            <div className="text-sm text-gray-600 dark:text-gray-300 glass:text-glass-on-surface-variant tabular-nums">
+            <div className="text-sm text-slate-600 dark:text-slate-300 glass:text-slate-300 tabular-nums">
               Monthly headroom:{' '}
               <strong
-                className={
+                className={`font-semibold ${
                   Number(safe.monthly) < 0
                     ? 'text-rose-600 dark:text-rose-400 glass:text-rose-300'
-                    : 'text-gray-900 dark:text-white glass:text-white'
-                }
+                    : 'text-slate-900 dark:text-white glass:text-white'
+                }`}
               >
                 {formatIndianCurrency(animatedMonthly)}
               </strong>
               {daysLeft > 0 && (
-                <span className="ml-2 opacity-75">
+                <span className="ml-2 text-slate-500 dark:text-slate-400 glass:text-slate-400">
                   · {daysLeft} day{daysLeft === 1 ? '' : 's'} left
                 </span>
               )}
@@ -227,33 +238,46 @@ const SafeToSpendRunway = ({ cashflow }) => {
           <button
             type="button"
             onClick={() => setShowBreakdown((v) => !v)}
-            className="px-3 py-1.5 text-xs font-medium glass-btn-ghost"
+            className="px-3 py-1.5 text-xs glass-btn-ghost"
           >
             {showBreakdown ? 'Hide math' : 'Show math'}
           </button>
           <button
             type="button"
             onClick={() => navigate('/bills')}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium glass-btn-ghost"
+            className="inline-flex items-center gap-2 px-3 py-1.5 text-xs glass-btn-ghost"
           >
             <CalendarDaysIcon className="h-4 w-4" aria-hidden="true" />
-            <span>Bill Calendar →</span>
+            <span>Bill Calendar</span>
           </button>
         </div>
       </div>
 
-      {/* 6-Tile Commitment Breakdown */}
+      {/* Commitment Breakdown: classic separated subcards vs new hairline tonal grid */}
       {showBreakdown && (
-        <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2.5">
+        <div
+          className={
+            isClassicLook
+              ? 'grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2.5'
+              : 'rounded-lg overflow-hidden bg-slate-200/80 dark:bg-slate-700/70 glass:bg-white/10 grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-px border border-slate-200/80 dark:border-slate-700/70 glass:border-white/10'
+          }
+        >
           {commitmentTiles.map((tile) => (
-            <div key={tile.label} className="glass-subcard p-3 space-y-0.5">
-              <p className="text-[11px] font-medium text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant">
+            <div
+              key={tile.label}
+              className={
+                isClassicLook
+                  ? 'glass-subcard p-3 space-y-1'
+                  : 'bg-slate-50 dark:bg-slate-900/70 glass:bg-[#111a2e] p-3 space-y-1'
+              }
+            >
+              <p className="text-xs text-slate-500 dark:text-slate-400 glass:text-slate-400">
                 {tile.label}
               </p>
-              <p className={`text-sm sm:text-base font-bold tabular-nums ${tile.tone}`}>
+              <p className={`text-sm sm:text-base font-semibold tabular-nums ${tile.tone}`}>
                 {formatIndianCurrency(tile.value)}
               </p>
-              <p className="text-[11px] text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant truncate tabular-nums">
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 glass:text-slate-400 truncate tabular-nums">
                 {tile.sub}
               </p>
             </div>
@@ -263,27 +287,27 @@ const SafeToSpendRunway = ({ cashflow }) => {
 
       {/* 30/60/90-Day Runway Section */}
       {series.length > 0 && (
-        <div className="pt-4 border-t border-gray-200 dark:border-gray-700 glass:border-white/15 space-y-4">
+        <div className="pt-6 border-t border-slate-200 dark:border-slate-700 glass:border-white/10 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h3 className="text-base font-semibold text-gray-800 dark:text-white glass:text-white glass-text-shadow">
+              <h3 className="text-base font-semibold text-slate-900 dark:text-white glass:text-white">
                 {horizonDays}-Day Cash-Flow Runway
               </h3>
-              <p className="text-xs text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant">
+              <p className="text-xs text-slate-500 dark:text-slate-400 glass:text-slate-400 mt-0.5">
                 Projected cumulative position across EMIs, card bills, recurring items &amp; expected paydays
               </p>
             </div>
 
-            <div className="inline-flex rounded-xl border border-gray-200 dark:border-gray-700 glass:border-white/20 p-0.5 bg-gray-100/80 dark:bg-gray-800/70 glass:bg-white/[0.06]">
+            <div className="inline-flex rounded-lg border border-slate-200 dark:border-slate-700 glass:border-white/15 p-1 bg-slate-100 dark:bg-slate-800 glass:bg-white/[0.05]">
               {[30, 60, 90].map((days) => (
                 <button
                   key={days}
                   type="button"
                   onClick={() => setHorizonDays(days)}
-                  className={`px-3 py-1 text-xs font-semibold rounded-lg transition-colors ${
+                  className={`px-3 py-1 text-xs font-medium rounded-md transition-colors ${
                     horizonDays === days
-                      ? 'bg-white text-blue-600 shadow-sm dark:bg-gray-700 dark:text-white glass:bg-white/20 glass:text-white'
-                      : 'text-gray-600 hover:text-gray-900 dark:text-gray-300 glass:text-glass-on-surface-variant glass:hover:text-white'
+                      ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white glass:bg-white/20 glass:text-white'
+                      : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white glass:text-slate-300 glass:hover:text-white'
                   }`}
                 >
                   {days}D
@@ -293,62 +317,62 @@ const SafeToSpendRunway = ({ cashflow }) => {
           </div>
 
           {milestone && (
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
-              <div className="glass-subcard p-3">
-                <p className="text-[11px] text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant">
+            <div className="rounded-lg overflow-hidden bg-slate-200/80 dark:bg-slate-700/70 glass:bg-white/10 grid grid-cols-2 lg:grid-cols-4 gap-px border border-slate-200/80 dark:border-slate-700/70 glass:border-white/10">
+              <div className="bg-slate-50 dark:bg-slate-900/70 glass:bg-[#111a2e] p-3">
+                <p className="text-xs text-slate-500 dark:text-slate-400 glass:text-slate-400">
                   Ending balance ({horizonDays}d)
                 </p>
                 <p
-                  className={`text-sm font-bold tabular-nums mt-0.5 ${
+                  className={`text-sm font-semibold tabular-nums mt-1 ${
                     Number(milestone.endingBalance) < 0
                       ? 'text-rose-600 dark:text-rose-400 glass:text-rose-300'
-                      : 'text-gray-900 dark:text-white glass:text-white'
+                      : 'text-slate-900 dark:text-white glass:text-white'
                   }`}
                 >
                   {formatIndianCurrency(milestone.endingBalance)}
                 </p>
               </div>
-              <div className="glass-subcard p-3">
-                <p className="text-[11px] text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant">
+              <div className="bg-slate-50 dark:bg-slate-900/70 glass:bg-[#111a2e] p-3">
+                <p className="text-xs text-slate-500 dark:text-slate-400 glass:text-slate-400">
                   Lowest point
                 </p>
                 <p
-                  className={`text-sm font-bold tabular-nums mt-0.5 ${
+                  className={`text-sm font-semibold tabular-nums mt-1 ${
                     Number(milestone.lowestBalance) < 0
                       ? 'text-rose-600 dark:text-rose-400 glass:text-rose-300'
-                      : 'text-gray-900 dark:text-white glass:text-white'
+                      : 'text-slate-900 dark:text-white glass:text-white'
                   }`}
                 >
                   {formatIndianCurrency(milestone.lowestBalance)}
                   {milestone.lowestBalanceDate && (
-                    <span className="ml-1.5 text-[11px] font-normal opacity-75">
+                    <span className="ml-1 text-xs font-normal text-slate-500 dark:text-slate-400">
                       ({formatShortDateLabel(milestone.lowestBalanceDate)})
                     </span>
                   )}
                 </p>
               </div>
-              <div className="glass-subcard p-3">
-                <p className="text-[11px] text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant">
+              <div className="bg-slate-50 dark:bg-slate-900/70 glass:bg-[#111a2e] p-3">
+                <p className="text-xs text-slate-500 dark:text-slate-400 glass:text-slate-400">
                   Net {horizonDays}d change
                 </p>
                 <p
-                  className={`text-sm font-bold tabular-nums mt-0.5 ${
+                  className={`text-sm font-semibold tabular-nums mt-1 ${
                     Number(milestone.netChange) < 0
-                      ? 'text-amber-600 dark:text-amber-400 glass:text-amber-300'
-                      : 'text-emerald-600 dark:text-emerald-400 glass:text-emerald-300'
+                      ? 'text-amber-700 dark:text-amber-400 glass:text-amber-300'
+                      : 'text-emerald-700 dark:text-emerald-400 glass:text-emerald-300'
                   }`}
                 >
                   {Number(milestone.netChange) > 0 ? '+' : ''}
                   {formatIndianCurrency(milestone.netChange)}
                 </p>
               </div>
-              <div className="glass-subcard p-3">
-                <p className="text-[11px] text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant">
+              <div className="bg-slate-50 dark:bg-slate-900/70 glass:bg-[#111a2e] p-3">
+                <p className="text-xs text-slate-500 dark:text-slate-400 glass:text-slate-400">
                   Crunch dates
                 </p>
-                <p className="text-sm font-bold tabular-nums mt-0.5 text-gray-900 dark:text-white glass:text-white">
+                <p className="text-sm font-semibold tabular-nums mt-1 text-slate-900 dark:text-white glass:text-white">
                   {milestone.crunchDateCount || 0}
-                  <span className="ml-1.5 text-[11px] font-normal opacity-75">
+                  <span className="ml-1 text-xs font-normal text-slate-500 dark:text-slate-400">
                     in next {horizonDays}d
                   </span>
                 </p>
@@ -361,7 +385,7 @@ const SafeToSpendRunway = ({ cashflow }) => {
               <AreaChart data={series} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
                 <defs>
                   <linearGradient id="cashflowRunwayFill" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor={chartTheme.accentStart} stopOpacity={0.42} />
+                    <stop offset="5%" stopColor={chartTheme.accentStart} stopOpacity={0.28} />
                     <stop offset="95%" stopColor={chartTheme.accentStart} stopOpacity={0.02} />
                   </linearGradient>
                 </defs>
@@ -390,7 +414,7 @@ const SafeToSpendRunway = ({ cashflow }) => {
                 {hasNegativeBalance && (
                   <ReferenceLine
                     y={0}
-                    stroke="#fb7185"
+                    stroke="#e11d48"
                     strokeDasharray="4 4"
                     strokeWidth={1.5}
                   />
@@ -400,7 +424,7 @@ const SafeToSpendRunway = ({ cashflow }) => {
                   dataKey="projectedBalance"
                   name="Projected Balance"
                   stroke={chartTheme.accentStroke}
-                  strokeWidth={2.2}
+                  strokeWidth={2}
                   fill="url(#cashflowRunwayFill)"
                   dot={renderCrunchDot}
                   activeDot={{
@@ -415,9 +439,9 @@ const SafeToSpendRunway = ({ cashflow }) => {
           </div>
 
           {crunchDates.length > 0 && (
-            <div className="space-y-2">
+            <div className="space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <p className="text-xs font-semibold uppercase tracking-wide text-amber-700 dark:text-amber-300 glass:text-amber-200 flex items-center gap-1.5">
+                <p className="text-xs font-semibold uppercase tracking-wide text-amber-700 dark:text-amber-300 glass:text-amber-200 flex items-center gap-2">
                   <ExclamationTriangleIcon className="h-4 w-4" aria-hidden="true" />
                   <span>Upcoming Crunch Dates</span>
                 </p>
@@ -425,42 +449,42 @@ const SafeToSpendRunway = ({ cashflow }) => {
                   <button
                     type="button"
                     onClick={() => navigate('/bills')}
-                    className="text-xs font-medium text-blue-600 dark:text-blue-400 glass:text-glass-secondary hover:underline"
+                    className="text-xs font-medium text-teal-700 dark:text-sky-400 glass:text-sky-300 hover:underline"
                   >
                     View all {crunchDates.length} →
                   </button>
                 )}
               </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 {crunchDates.slice(0, 4).map((cd) => (
                   <div
                     key={cd.date}
-                    className="glass-subcard p-3 flex flex-col justify-between gap-2 border border-amber-200/80 dark:border-amber-700/40 glass:border-amber-300/25"
+                    className="glass-subcard p-3 flex flex-col justify-between gap-2 border-l-2 border-l-amber-500"
                   >
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <p className="text-xs font-semibold text-gray-900 dark:text-white glass:text-white tabular-nums">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="text-xs font-semibold text-slate-900 dark:text-white glass:text-white tabular-nums">
                           {formatShortDateLabel(cd.date)} · Outflow {formatIndianCurrency(cd.totalOutflow)}
                         </p>
-                        <p className="text-[11px] text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant truncate">
+                        <p className="text-xs text-slate-500 dark:text-slate-400 glass:text-slate-400 truncate mt-0.5">
                           {(cd.events || []).map((e) => e.title).join(', ')}
                         </p>
                       </div>
                       <span
-                        className={`text-xs font-bold tabular-nums shrink-0 ${
+                        className={`text-xs font-semibold tabular-nums shrink-0 ${
                           Number(cd.projectedBalance) < 0
                             ? 'text-rose-600 dark:text-rose-400 glass:text-rose-300'
-                            : 'text-gray-800 dark:text-gray-200 glass:text-white'
+                            : 'text-slate-800 dark:text-slate-200 glass:text-white'
                         }`}
                       >
                         {formatIndianCurrency(cd.projectedBalance)}
                       </span>
                     </div>
-                    <div className="flex flex-wrap gap-1.5">
+                    <div className="flex flex-wrap gap-2">
                       {(cd.reasons || []).map((reason) => (
                         <span
                           key={reason}
-                          className="px-2 py-0.5 text-[10px] font-medium rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200 glass:bg-amber-400/15 glass:text-amber-200"
+                          className="px-2 py-0.5 text-[11px] font-medium rounded-md bg-amber-100/80 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200 glass:bg-amber-400/15 glass:text-amber-200"
                         >
                           {formatCrunchReason(reason)}
                         </span>
@@ -473,7 +497,7 @@ const SafeToSpendRunway = ({ cashflow }) => {
           )}
 
           {runway?.startingPositionNote && (
-            <p className="text-[11px] text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant">
+            <p className="text-xs text-slate-500 dark:text-slate-400 glass:text-slate-400">
               Baseline: {formatIndianCurrency(runway.startingPosition)} — {runway.startingPositionNote}
             </p>
           )}

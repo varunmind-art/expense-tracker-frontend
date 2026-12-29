@@ -135,7 +135,7 @@ const FrequencyTab = ({ merchantName }) => {
               </span>
               <div className="flex-1 bg-gray-100 dark:bg-gray-700 glass:bg-white/10 rounded-full h-2 overflow-hidden">
                 <div
-                  className="h-full bg-indigo-500 glass-aurora:bg-gradient-to-r glass-aurora:from-indigo-400 glass-aurora:to-pink-400 glass-fintech:bg-gradient-to-r glass-fintech:from-sky-400 glass-fintech:to-emerald-400 rounded-full"
+                  className="h-full bg-teal-600 dark:bg-sky-500 glass:bg-sky-400 rounded-full"
                   style={{ width: `${(count / maxDow) * 100}%` }}
                 />
               </div>
@@ -157,7 +157,7 @@ const FrequencyTab = ({ merchantName }) => {
             {data.byHour.map((count, h) => (
               <div
                 key={h}
-                className="flex-1 bg-indigo-400 dark:bg-indigo-500 glass-aurora:bg-purple-400/80 glass-fintech:bg-emerald-400/80 rounded-t"
+                className="flex-1 bg-teal-600/80 dark:bg-sky-500/80 glass:bg-sky-400/80 rounded-t"
                 style={{ height: `${(count / Math.max(...data.byHour, 1)) * 100}%` }}
                 title={`${h}:00 — ${count} visit${count === 1 ? '' : 's'}`}
               />
@@ -210,10 +210,10 @@ const CategoriesTab = ({ merchantName }) => {
 
   return (
     <div className="space-y-4">
-      <div className="bg-indigo-50 dark:bg-indigo-900/30 glass:bg-white/10 glass:border glass:border-white/15 rounded-lg glass:rounded-xl p-3 text-sm">
-        <span className="text-indigo-600 dark:text-indigo-300 glass:text-glass-secondary">
-          🏪 This merchant is primarily used for{' '}
-          <span className="font-bold glass:text-white">{data.primaryCategory?.name}</span>
+      <div className="bg-slate-50 dark:bg-slate-900/50 glass:bg-white/[0.06] border border-slate-200 dark:border-slate-700 glass:border-white/12 rounded-lg p-3 text-sm">
+        <span className="text-slate-700 dark:text-slate-200 glass:text-slate-200">
+          This merchant is primarily used for{' '}
+          <span className="font-semibold text-slate-900 dark:text-white glass:text-white">{data.primaryCategory?.name}</span>
         </span>
       </div>
 
@@ -230,7 +230,7 @@ const CategoriesTab = ({ merchantName }) => {
             </div>
             <div className="w-full bg-gray-100 dark:bg-gray-700 glass:bg-white/10 rounded-full h-2 overflow-hidden">
               <div
-                className="h-full bg-gradient-to-r from-indigo-500 to-purple-500 glass-aurora:from-indigo-400 glass-aurora:via-purple-400 glass-aurora:to-pink-400 glass-fintech:from-sky-400 glass-fintech:to-emerald-400 rounded-full"
+                className="h-full bg-teal-600 dark:bg-sky-500 glass:bg-sky-400 rounded-full"
                 style={{ width: `${(c.amount / maxAmount) * 100}%` }}
               />
             </div>

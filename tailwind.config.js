@@ -26,11 +26,11 @@ export default {
         sans: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
       },
       boxShadow: {
-        glass: 'inset 0 1px 0 0 rgba(255, 255, 255, 0.22), 0 8px 32px 0 rgba(0, 0, 0, 0.22)',
-        'glass-elevated': 'inset 0 1px 0 0 rgba(255, 255, 255, 0.28), 0 16px 48px 0 rgba(0, 0, 0, 0.42)',
+        glass: 'inset 0 1px 0 0 rgba(255, 255, 255, 0.14), 0 4px 16px -4px rgba(2, 6, 23, 0.24)',
+        'glass-elevated': 'inset 0 1px 0 0 rgba(255, 255, 255, 0.18), 0 12px 32px -8px rgba(2, 6, 23, 0.36)',
       },
       spacing: {
-        'glass-padding': '20px',
+        'glass-padding': '24px',
       },
     },
   },

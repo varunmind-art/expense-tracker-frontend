@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router-dom';
 import { ChevronDownIcon, MagnifyingGlassIcon, UserCircleIcon } from '@heroicons/react/24/outline';
 import { useAuth } from '../../context/AuthContext';
 import api from '../../api/client';
 import ThemeToggle from '../Common/ThemeToggle';
+import BrandMark from '../Common/BrandMark';
 import { openCommandPalette } from '../../utils/quickAddParser';
 import { useScrollDirection } from '../../hooks/useScrollDirection';
 import { useViewNavigate } from '../../hooks/useViewNavigate';
@@ -12,6 +13,7 @@ import { computeFloatingPosition } from '../../utils/popoverPosition';
 import {
   PRIMARY_NAV_LINKS,
   SECONDARY_NAV_LINKS,
+  groupNavLinks,
   findActiveSecondaryLink,
   isRouteActive,
 } from '../../utils/navigation';
@@ -21,7 +23,7 @@ function computePopoverCoords(triggerEl, panelWidth, align = 'left') {
   const { top, left } = computeFloatingPosition({
     triggerRect: triggerEl.getBoundingClientRect(),
     panelWidth,
-    panelHeight: 420,
+    panelHeight: 460,
     align,
     offset: 8,
     margin: 12,
@@ -40,6 +42,8 @@ const Navbar = () => {
   const userBtnRef = useRef(null);
   const popoverRef = useRef(null);
   const hideOnScroll = useScrollDirection({ threshold: 72, disabled: Boolean(openMenu) });
+
+  const groupedSecondaryLinks = useMemo(() => groupNavLinks(SECONDARY_NAV_LINKS), []);
 
   const closeMenu = useCallback(() => {
     setOpenMenu(null);
@@ -60,7 +64,6 @@ const Navbar = () => {
     };
   }, [location.pathname]);
 
-  // Close open popover on outside click, Escape, or viewport resize
   useEffect(() => {
     if (!openMenu) return undefined;
 
@@ -97,7 +100,7 @@ const Navbar = () => {
       return;
     }
     const trigger = kind === 'more' ? moreBtnRef.current : userBtnRef.current;
-    const width = kind === 'more' ? 288 : 192;
+    const width = kind === 'more' ? 320 : 208;
     const align = kind === 'more' ? 'left' : 'right';
     setMenuPos(computePopoverCoords(trigger, width, align));
     setOpenMenu(kind);
@@ -122,7 +125,6 @@ const Navbar = () => {
     openMenu && typeof document !== 'undefined'
       ? createPortal(
           <>
-            {/* Dim & blur page content below the top bar + catch outside clicks */}
             <div
               className="fixed top-16 inset-x-0 bottom-0 z-40 glass-popover-scrim fade-scrim"
               aria-hidden="true"
@@ -135,38 +137,47 @@ const Navbar = () => {
                 role="menu"
                 aria-label="More destinations"
                 style={{ top: `${menuPos.top}px`, left: `${menuPos.left}px` }}
-                className="fixed z-50 w-72 origin-top-left spring-pop glass-surface-elevated border border-gray-200 dark:border-gray-700 glass:border-white/25 p-2 focus:outline-none"
+                className="fixed z-50 w-80 max-h-[84vh] overflow-y-auto origin-top-left spring-pop glass-surface-elevated p-2 focus:outline-none"
               >
-                <div className="grid grid-cols-1 gap-0.5">
-                  {SECONDARY_NAV_LINKS.map((link) => {
-                    const active = isRouteActive(location.pathname, link.path);
-                    return (
-                      <a
-                        key={link.path}
-                        role="menuitem"
-                        href={link.path}
-                        onClick={(e) => handleNav(e, link.path)}
-                        aria-current={active ? 'page' : undefined}
-                        className={`flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-left transition-colors duration-150 ${
-                          active
-                            ? 'bg-blue-50 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300 glass:bg-white/15 glass:text-white'
-                            : 'text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700/80 glass:text-glass-on-surface glass:hover:bg-white/15 glass:hover:text-white'
-                        }`}
-                      >
-                        <div className="min-w-0">
-                          <div className="text-sm font-medium leading-snug">{link.name}</div>
-                          <div className="text-xs text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant truncate">
-                            {link.description}
-                          </div>
-                        </div>
-                        {link.path === '/pending' && pendingCount > 0 && (
-                          <span className="shrink-0 px-2 py-0.5 text-xs font-semibold rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-200 glass:bg-amber-400/20 glass:text-amber-200 tabular-nums">
-                            {pendingCount}
-                          </span>
-                        )}
-                      </a>
-                    );
-                  })}
+                <div className="space-y-2 p-1">
+                  {groupedSecondaryLinks.map((section) => (
+                    <div key={section.group}>
+                      <p className="px-2 pb-1 text-[11px] font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400 glass:text-slate-400">
+                        {section.group}
+                      </p>
+                      <div className="ml-2 pl-2 border-l border-slate-200 dark:border-slate-700 glass:border-white/15 space-y-0.5">
+                        {section.items.map((link) => {
+                          const active = isRouteActive(location.pathname, link.path);
+                          return (
+                            <a
+                              key={link.path}
+                              role="menuitem"
+                              href={link.path}
+                              onClick={(e) => handleNav(e, link.path)}
+                              aria-current={active ? 'page' : undefined}
+                              className={`flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-left transition-colors duration-150 ${
+                                active
+                                  ? 'bg-teal-50 text-teal-800 dark:bg-teal-900/35 dark:text-teal-200 glass:bg-white/15 glass:text-white'
+                                  : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700/70 glass:text-slate-200 glass:hover:bg-white/10 glass:hover:text-white'
+                              }`}
+                            >
+                              <div className="min-w-0">
+                                <div className="text-sm font-medium leading-tight">{link.name}</div>
+                                <div className="text-xs text-slate-500 dark:text-slate-400 glass:text-slate-400 truncate mt-0.5">
+                                  {link.description}
+                                </div>
+                              </div>
+                              {link.path === '/pending' && pendingCount > 0 && (
+                                <span className="shrink-0 px-2 py-0.5 text-xs font-medium rounded-md bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-200 glass:bg-amber-400/20 glass:text-amber-200 tabular-nums">
+                                  {pendingCount}
+                                </span>
+                              )}
+                            </a>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ))}
                 </div>
               </div>
             )}
@@ -177,13 +188,23 @@ const Navbar = () => {
                 role="menu"
                 aria-label="Account menu"
                 style={{ top: `${menuPos.top}px`, left: `${menuPos.left}px` }}
-                className="fixed z-50 w-48 origin-top-right spring-pop glass-surface-elevated border border-gray-200 dark:border-gray-700 glass:border-white/25 py-1.5 overflow-hidden focus:outline-none"
+                className="fixed z-50 w-52 origin-top-right spring-pop glass-surface-elevated p-2 overflow-hidden focus:outline-none"
               >
+                {user?.email && (
+                  <div className="px-3 py-2 mb-1 border-b border-slate-200 dark:border-slate-700 glass:border-white/10">
+                    <p className="text-xs font-medium text-slate-900 dark:text-white truncate">
+                      {user?.name || 'Account'}
+                    </p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
+                      {user.email}
+                    </p>
+                  </div>
+                )}
                 <a
                   role="menuitem"
                   href="/settings"
                   onClick={(e) => handleNav(e, '/settings')}
-                  className="block w-full text-left px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 glass:text-white glass:hover:bg-white/15 transition-colors"
+                  className="block w-full text-left px-3 py-2 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 glass:text-white glass:hover:bg-white/10 transition-colors"
                 >
                   Settings
                 </a>
@@ -191,7 +212,7 @@ const Navbar = () => {
                   type="button"
                   role="menuitem"
                   onClick={handleLogout}
-                  className="block w-full text-left px-4 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-gray-100 dark:hover:bg-gray-700 glass:text-glass-error glass:hover:bg-white/15 transition-colors"
+                  className="block w-full text-left px-3 py-2 rounded-lg text-sm font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 glass:text-rose-300 glass:hover:bg-rose-500/15 transition-colors"
                 >
                   Logout
                 </button>
@@ -210,13 +231,14 @@ const Navbar = () => {
             <a
               href="/"
               onClick={(e) => handleNav(e, '/')}
-              className="text-lg sm:text-xl font-bold tracking-tight text-blue-600 dark:text-blue-400 glass:text-white glass-text-shadow shrink-0"
+              className="inline-flex items-center gap-2 text-base sm:text-lg font-semibold tracking-tight text-slate-900 dark:text-white glass:text-white shrink-0"
             >
-              💰 Expense Tracker
+              <BrandMark className="h-7 w-7 shrink-0" />
+              <span>Expense Tracker</span>
             </a>
 
-            {/* Desktop: 5 primary links + portaled frosted More popover for the remaining 6 routes */}
-            <nav aria-label="Primary navigation" className="hidden lg:flex items-center gap-1 xl:gap-1.5">
+            {/* Desktop: 5 primary links + grouped, indented More popover */}
+            <nav aria-label="Primary navigation" className="hidden lg:flex items-center gap-1">
               {PRIMARY_NAV_LINKS.map((link) => {
                 const active = isRouteActive(location.pathname, link.path);
                 return (
@@ -225,10 +247,10 @@ const Navbar = () => {
                     href={link.path}
                     onClick={(e) => handleNav(e, link.path)}
                     aria-current={active ? 'page' : undefined}
-                    className={`px-3 py-1.5 rounded-full text-sm transition-colors duration-150 ${
+                    className={`px-3 py-2 rounded-lg text-sm transition-colors duration-150 ${
                       active
-                        ? 'text-blue-600 dark:text-blue-400 font-semibold bg-blue-50 dark:bg-blue-900/30 glass:bg-white/15 glass:text-white glass:border glass:border-white/20 glass:shadow-sm'
-                        : 'text-gray-700 dark:text-gray-300 font-medium hover:text-blue-600 dark:hover:text-blue-400 hover:bg-gray-100/80 dark:hover:bg-gray-700/60 glass:text-white/80 glass:hover:text-white glass:hover:bg-white/10'
+                        ? 'text-teal-800 dark:text-teal-200 font-semibold bg-teal-50 dark:bg-teal-900/35 glass:bg-white/15 glass:text-white'
+                        : 'text-slate-600 dark:text-slate-300 font-medium hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 glass:text-slate-300 glass:hover:text-white glass:hover:bg-white/10'
                     }`}
                   >
                     {link.name}
@@ -242,18 +264,20 @@ const Navbar = () => {
                 aria-haspopup="menu"
                 aria-expanded={openMenu === 'more'}
                 onClick={() => toggleMenu('more')}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium transition-colors duration-150 ${
+                className={`inline-flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition-colors duration-150 ${
                   activeSecondary || openMenu === 'more'
-                    ? 'text-blue-600 dark:text-blue-400 font-semibold bg-blue-50 dark:bg-blue-900/30 glass:bg-white/15 glass:text-white glass:border glass:border-white/20 glass:shadow-sm'
-                    : 'text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-gray-100/80 dark:hover:bg-gray-700/60 glass:text-white/80 glass:hover:text-white glass:hover:bg-white/10'
+                    ? 'text-teal-800 dark:text-teal-200 font-semibold bg-teal-50 dark:bg-teal-900/35 glass:bg-white/15 glass:text-white'
+                    : 'text-slate-600 dark:text-slate-300 font-medium hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 glass:text-slate-300 glass:hover:text-white glass:hover:bg-white/10'
                 }`}
               >
                 <span>{activeSecondary ? `More · ${activeSecondary.name}` : 'More'}</span>
                 {pendingCount > 0 && !activeSecondary && (
                   <span
-                    className="h-2 w-2 rounded-full bg-amber-500 glass:bg-amber-300"
+                    className="px-1.5 py-0.5 rounded-md text-[11px] font-medium bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-200 glass:bg-amber-400/20 glass:text-amber-200 tabular-nums"
                     title={`${pendingCount} pending import${pendingCount === 1 ? '' : 's'}`}
-                  />
+                  >
+                    {pendingCount}
+                  </span>
                 )}
                 <ChevronDownIcon
                   className={`h-4 w-4 opacity-75 transition-transform duration-150 ${
@@ -264,17 +288,17 @@ const Navbar = () => {
               </button>
             </nav>
 
-            <div className="flex items-center space-x-2 sm:space-x-3 shrink-0">
+            <div className="flex items-center gap-2 sm:gap-3 shrink-0">
               <button
                 type="button"
                 onClick={openCommandPalette}
                 title="Command palette & quick add (⌘K)"
                 aria-label="Open command palette"
-                className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-medium text-gray-600 dark:text-gray-300 bg-gray-100/90 hover:bg-gray-200/80 dark:bg-gray-700/80 dark:hover:bg-gray-700 glass:bg-white/10 glass:text-white/80 glass:border glass:border-white/20 glass:hover:bg-white/20 glass:hover:text-white transition-colors"
+                className="hidden sm:inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 glass:bg-white/[0.06] glass:text-slate-200 glass:border-white/15 glass:hover:bg-white/12 glass:hover:text-white transition-colors"
               >
-                <MagnifyingGlassIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                <MagnifyingGlassIcon className="h-4 w-4" aria-hidden="true" />
                 <span className="hidden 2xl:inline">Quick add</span>
-                <kbd className="text-[10px] opacity-75 font-sans">⌘K</kbd>
+                <kbd className="text-[11px] opacity-75 font-sans">⌘K</kbd>
               </button>
               <ThemeToggle />
               <button
@@ -283,9 +307,9 @@ const Navbar = () => {
                 aria-haspopup="menu"
                 aria-expanded={openMenu === 'user'}
                 onClick={() => toggleMenu('user')}
-                className="touch-target flex items-center space-x-1.5 text-gray-700 dark:text-gray-300 hover:text-blue-600 glass:text-white/85 glass:hover:text-white transition-colors duration-150 rounded-full px-1"
+                className="touch-target inline-flex items-center gap-2 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white glass:text-slate-200 glass:hover:text-white transition-colors duration-150 rounded-lg px-2 py-1 hover:bg-slate-100 dark:hover:bg-slate-800 glass:hover:bg-white/10"
               >
-                <UserCircleIcon className="h-7 w-7 sm:h-8 sm:w-8" />
+                <UserCircleIcon className="h-6 w-6" aria-hidden="true" />
                 <span className="hidden xl:inline text-sm font-medium">{user?.name || 'User'}</span>
               </button>
             </div>

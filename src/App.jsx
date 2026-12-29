@@ -74,7 +74,7 @@ const NotFound = () => (
 
 function App() {
   const { token, loading } = useAuth();
-  const { isGlass, glassPalette } = useTheme();
+  const { isGlass } = useTheme();
   useCardHalo();
 
   if (loading) {
@@ -91,31 +91,25 @@ function App() {
   const toastOptions = isGlass
     ? {
         style: {
-          background:
-            glassPalette === 'fintech'
-              ? 'rgba(12, 30, 54, 0.88)'
-              : 'rgba(26, 24, 66, 0.88)',
-          color: '#dae2fd',
-          border:
-            glassPalette === 'fintech'
-              ? '1px solid rgba(110, 231, 183, 0.30)'
-              : '1px solid rgba(216, 180, 254, 0.32)',
-          backdropFilter: 'blur(24px)',
-          borderRadius: '14px',
-          boxShadow: '0 8px 32px rgba(0, 0, 0, 0.38)',
+          background: 'rgba(15, 23, 42, 0.92)',
+          color: '#e2e8f0',
+          border: '1px solid rgba(255, 255, 255, 0.16)',
+          backdropFilter: 'blur(16px)',
+          borderRadius: '10px',
+          boxShadow: '0 8px 24px -4px rgba(2, 6, 23, 0.42)',
         },
       }
     : undefined;
 
   return (
     <ErrorBoundary>
-      <div className="relative min-h-screen bg-gray-50 dark:bg-gray-900 glass:bg-transparent transition-colors duration-200">
+      <div className="relative min-h-screen bg-slate-50 dark:bg-slate-900 glass:bg-transparent transition-colors duration-200">
         {isGlass && <div className="atmospheric-canvas" aria-hidden="true" />}
         <div className="relative z-10 min-h-screen flex flex-col">
           <Toaster position="top-right" toastOptions={toastOptions} />
           <OfflineBanner />
           {token && <Navbar />}
-          <main className={token ? 'container mx-auto px-4 sm:px-6 pt-6 pb-24 lg:pb-8 flex-1' : 'flex-1'}>
+          <main className={token ? 'container mx-auto px-4 sm:px-6 pt-6 pb-24 lg:pb-12 flex-1' : 'flex-1'}>
             <Suspense fallback={<PageLoader />}>
               <Routes>
                 <Route path="/login" element={!token ? <Login /> : <Navigate to="/" />} />

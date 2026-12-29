@@ -3,8 +3,10 @@ import assert from 'node:assert/strict';
 import {
   THEMES,
   GLASS_PALETTES,
+  DASHBOARD_LOOKS,
   normalizeTheme,
   normalizeGlassPalette,
+  normalizeDashboardLook,
   getNextTheme,
   getThemeDocumentState,
 } from '../src/utils/theme.js';
@@ -62,4 +64,26 @@ test('getChartTheme returns frosted glass tooltip and palette-aware accent color
   assert.equal(aurora.tooltipStyle.backdropFilter, 'blur(16px)');
   assert.notEqual(aurora.accentStart, fintech.accentStart);
   assert.equal(light.tooltipStyle.backgroundColor, '#FFFFFF');
+});
+
+test('normalizeDashboardLook accepts new/classic/old and falls back to new', () => {
+  assert.deepEqual(DASHBOARD_LOOKS, ['new', 'classic']);
+  assert.equal(normalizeDashboardLook('new'), 'new');
+  assert.equal(normalizeDashboardLook('classic'), 'classic');
+  assert.equal(normalizeDashboardLook('OLD'), 'classic');
+  assert.equal(normalizeDashboardLook('ledger'), 'new');
+  assert.equal(normalizeDashboardLook('unknown'), 'new');
+  assert.equal(normalizeDashboardLook(null), 'new');
+
+  const classicState = getThemeDocumentState('glass', 'aurora', 'classic');
+  assert.equal(classicState.dashboardLook, 'classic');
+  assert.equal(classicState.isClassicLook, true);
+
+  const newState = getThemeDocumentState('light', 'aurora', 'new');
+  assert.equal(newState.dashboardLook, 'new');
+  assert.equal(newState.isClassicLook, false);
+
+  const classicChart = getChartTheme({ isGlass: false, darkMode: false, uiLook: 'classic' });
+  const newChart = getChartTheme({ isGlass: false, darkMode: false, uiLook: 'new' });
+  assert.notEqual(classicChart.accentStroke, newChart.accentStroke);
 });

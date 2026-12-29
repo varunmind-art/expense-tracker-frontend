@@ -45,17 +45,22 @@ const BudgetProgress = ({ expenses, budgets, window: availableWindow }) => {
 
   if (rows.length === 0) {
     return (
-      <div className="glass-surface p-4 glass:p-5 text-center text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant">
-        No budgets set
+      <div className="glass-surface p-4 sm:p-6">
+        <h3 className="section-title text-slate-900 dark:text-white glass:text-white mb-4">
+          Budget Progress
+        </h3>
+        <p className="text-sm text-slate-500 dark:text-slate-400 glass:text-slate-400 text-center py-6">
+          No budgets set yet.
+        </p>
       </div>
     );
   }
 
   return (
-    <div className="glass-surface p-4 glass:p-5">
-      <div className="flex items-baseline justify-between mb-4">
+    <div className="glass-surface p-4 sm:p-6">
+      <div className="flex items-baseline justify-between gap-2 mb-4">
         <div className="flex items-baseline gap-2">
-          <h3 className="text-lg font-semibold text-gray-800 dark:text-white glass:text-white glass-text-shadow">
+          <h3 className="section-title text-slate-900 dark:text-white glass:text-white">
             Budget Progress
           </h3>
           {periodSubtitle && (

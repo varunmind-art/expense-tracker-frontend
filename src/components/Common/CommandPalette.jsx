@@ -13,7 +13,7 @@ const CommandPalette = () => {
   const [selectedIndex, setSelectedIndex] = useState(0);
   const inputRef = useRef(null);
   const navigate = useViewNavigate();
-  const { setTheme, setGlassPalette, livePulse, toggleLivePulse } = useTheme();
+  const { setTheme, setGlassPalette, setDashboardLook, livePulse, toggleLivePulse } = useTheme();
 
   useEffect(() => {
     const onKeyDown = (event) => {
@@ -71,9 +71,9 @@ const CommandPalette = () => {
       {
         id: 'theme:glass-aurora',
         group: 'Appearance',
-        label: 'Switch to Glass · Aurora',
-        subtitle: 'Indigo, violet & pink frosted glass theme',
-        keywords: 'theme glass aurora purple pink violet',
+        label: 'Switch to Glass · Ocean',
+        subtitle: 'Slate ocean frosted glass theme',
+        keywords: 'theme glass aurora ocean slate blue',
         run: () => {
           setTheme('glass');
           setGlassPalette('aurora');
@@ -83,7 +83,7 @@ const CommandPalette = () => {
         id: 'theme:glass-fintech',
         group: 'Appearance',
         label: 'Switch to Glass · Fintech',
-        subtitle: 'Deep navy, indigo & emerald frosted glass theme',
+        subtitle: 'Deep navy & emerald frosted glass theme',
         keywords: 'theme glass fintech emerald navy teal',
         run: () => {
           setTheme('glass');
@@ -105,6 +105,22 @@ const CommandPalette = () => {
         subtitle: 'Crisp daylight mode',
         keywords: 'theme light day mode',
         run: () => setTheme('light'),
+      },
+      {
+        id: 'theme:look-new',
+        group: 'Appearance',
+        label: 'Switch to New Look dashboard',
+        subtitle: 'Refined Ledger aesthetic with hairline grids & structured controls',
+        keywords: 'look new dashboard ledger redesign modern',
+        run: () => setDashboardLook('new'),
+      },
+      {
+        id: 'theme:look-classic',
+        group: 'Appearance',
+        label: 'Switch to Classic Look dashboard',
+        subtitle: 'Original Aurora gradients, glowing glass & classic KPI rail',
+        keywords: 'look old classic dashboard aurora legacy original',
+        run: () => setDashboardLook('classic'),
       },
       {
         id: 'theme:live-pulse',
@@ -135,7 +151,7 @@ const CommandPalette = () => {
     };
 
     return [quickAction, manageModesAction, ...navItems, ...themeItems];
-  }, [navigate, setTheme, setGlassPalette, livePulse, toggleLivePulse]);
+  }, [navigate, setTheme, setGlassPalette, setDashboardLook, livePulse, toggleLivePulse]);
 
   const items = useMemo(() => {
     const filtered = filterCommands(query, baseCommands);
@@ -203,8 +219,8 @@ const CommandPalette = () => {
         onClick={(e) => e.stopPropagation()}
       >
         {/* Search & Quick-Add Input */}
-        <div className="flex items-center gap-3 px-4 py-3.5 border-b border-gray-200 dark:border-gray-700 glass:border-white/15">
-          <MagnifyingGlassIcon className="h-5 w-5 text-gray-400 glass:text-glass-on-surface-variant shrink-0" />
+        <div className="flex items-center gap-3 px-4 py-3 border-b border-slate-200 dark:border-slate-700 glass:border-white/15">
+          <MagnifyingGlassIcon className="h-5 w-5 text-slate-400 glass:text-slate-400 shrink-0" />
           <input
             ref={inputRef}
             type="text"
@@ -216,9 +232,9 @@ const CommandPalette = () => {
             onKeyDown={onInputKeyDown}
             placeholder='Type "350 coffee swiggy", "save 10000 sip", or jump anywhere…'
             aria-label="Command search or natural quick-add"
-            className="w-full bg-transparent text-sm sm:text-base text-gray-900 dark:text-white glass:text-white placeholder:text-gray-400 glass:placeholder:text-white/45 focus:outline-none"
+            className="w-full bg-transparent text-sm sm:text-base text-slate-900 dark:text-white glass:text-white placeholder:text-slate-400 glass:placeholder:text-slate-400 focus:outline-none"
           />
-          <kbd className="hidden sm:inline-flex items-center px-2 py-0.5 text-[11px] font-medium rounded-md border border-gray-200 dark:border-gray-600 text-gray-500 dark:text-gray-400 glass:border-white/20 glass:text-white/65">
+          <kbd className="hidden sm:inline-flex items-center px-2 py-0.5 text-[11px] font-medium rounded-md border border-slate-200 dark:border-slate-600 text-slate-500 dark:text-slate-400 glass:border-white/20 glass:text-slate-300">
             ESC
           </kbd>
         </div>
@@ -226,9 +242,9 @@ const CommandPalette = () => {
         {/* Results */}
         <div className="max-h-[55vh] overflow-y-auto p-2 space-y-1">
           {items.length === 0 ? (
-            <div className="py-10 text-center text-sm text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant">
+            <div className="py-12 text-center text-sm text-slate-500 dark:text-slate-400 glass:text-slate-400">
               No matching commands. Try typing an amount like{' '}
-              <span className="font-medium text-gray-700 dark:text-gray-200 glass:text-white">
+              <span className="font-medium text-slate-700 dark:text-slate-200 glass:text-white">
                 450 lunch zomato
               </span>
               .
@@ -242,32 +258,32 @@ const CommandPalette = () => {
                   type="button"
                   onMouseEnter={() => setSelectedIndex(idx)}
                   onClick={() => executeItem(item)}
-                  className={`w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl text-left transition-colors ${
+                  className={`w-full flex items-center justify-between gap-3 px-3 py-2 rounded-lg text-left transition-colors ${
                     item.isQuickAdd
                       ? active
-                        ? 'bg-emerald-50 text-emerald-900 dark:bg-emerald-900/40 dark:text-emerald-100 glass:bg-emerald-400/20 glass:text-white glass:ring-1 glass:ring-emerald-300/40'
+                        ? 'bg-emerald-50 text-emerald-900 dark:bg-emerald-900/40 dark:text-emerald-100 glass:bg-emerald-400/20 glass:text-white'
                         : 'bg-emerald-50/60 dark:bg-emerald-900/20 glass:bg-emerald-400/10 text-emerald-900 dark:text-emerald-200 glass:text-emerald-100'
                       : active
-                        ? 'bg-blue-50 text-blue-900 dark:bg-blue-900/40 dark:text-white glass:bg-white/15 glass:text-white'
-                        : 'text-gray-700 dark:text-gray-200 glass:text-glass-on-surface hover:bg-gray-100 dark:hover:bg-gray-700/70 glass:hover:bg-white/10'
+                        ? 'bg-teal-50 text-teal-900 dark:bg-teal-900/35 dark:text-white glass:bg-white/15 glass:text-white'
+                        : 'text-slate-700 dark:text-slate-200 glass:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700/70 glass:hover:bg-white/10'
                   }`}
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     {item.isQuickAdd ? (
                       <PlusCircleIcon className="h-5 w-5 text-emerald-600 dark:text-emerald-400 glass:text-emerald-300 shrink-0" />
                     ) : item.group === 'Appearance' ? (
-                      <SparklesIcon className="h-4 w-4 text-indigo-500 dark:text-indigo-400 glass:text-violet-300 shrink-0" />
+                      <SparklesIcon className="h-4 w-4 text-teal-600 dark:text-sky-400 glass:text-sky-300 shrink-0" />
                     ) : (
                       <ArrowRightIcon className="h-4 w-4 opacity-60 shrink-0" />
                     )}
                     <div className="min-w-0">
                       <div className="text-sm font-medium truncate">{item.label}</div>
-                      <div className="text-xs text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant truncate">
+                      <div className="text-xs text-slate-500 dark:text-slate-400 glass:text-slate-400 truncate">
                         {item.subtitle}
                       </div>
                     </div>
                   </div>
-                  <span className="text-[11px] font-medium opacity-65 shrink-0">{item.group}</span>
+                  <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 glass:text-slate-400 shrink-0">{item.group}</span>
                 </button>
               );
             })

@@ -12,24 +12,39 @@ export const PRIMARY_NAV_LINKS = Object.freeze([
 ]);
 
 export const SECONDARY_NAV_LINKS = Object.freeze([
-  { name: 'Copilot', path: '/copilot', description: 'Ask Your Money & loan what-if simulator' },
-  { name: 'Net Worth', path: '/net-worth', description: 'Assets, MF/EPF/FD & CAMS CAS import' },
-  { name: 'Goals', path: '/goals', description: 'Sinking funds & savings targets' },
-  { name: 'Bill Calendar', path: '/bills', description: 'Upcoming EMIs, card bills & subscription radar' },
-  { name: 'Auto-Rules', path: '/rules', description: 'Smart categorization rules & merchant defaults' },
-  { name: 'Income', path: '/income', description: 'Salary, dividends & monthly inflows' },
-  { name: 'Recurring', path: '/recurring', description: 'Automated SIPs, rent & subscriptions' },
-  { name: 'Merchants', path: '/merchants', description: 'Brand spend, aliases & frequency' },
-  { name: 'Categories', path: '/categories', description: 'Expense & savings categories' },
-  { name: 'Pending', path: '/pending', description: 'Review Gmail receipt imports' },
-  { name: 'Settings', path: '/settings', description: 'Theme, Gmail, password & backups' },
+  { name: 'Copilot', path: '/copilot', group: 'Planning & Wealth', description: 'Ask Your Money & loan what-if simulator' },
+  { name: 'Net Worth', path: '/net-worth', group: 'Planning & Wealth', description: 'Assets, MF/EPF/FD & CAMS CAS import' },
+  { name: 'Goals', path: '/goals', group: 'Planning & Wealth', description: 'Sinking funds & savings targets' },
+  { name: 'Bill Calendar', path: '/bills', group: 'Tracking & Automation', description: 'Upcoming EMIs, card bills & subscription radar' },
+  { name: 'Auto-Rules', path: '/rules', group: 'Tracking & Automation', description: 'Smart categorization rules & merchant defaults' },
+  { name: 'Income', path: '/income', group: 'Tracking & Automation', description: 'Salary, dividends & monthly inflows' },
+  { name: 'Recurring', path: '/recurring', group: 'Tracking & Automation', description: 'Automated SIPs, rent & subscriptions' },
+  { name: 'Merchants', path: '/merchants', group: 'Workspace', description: 'Brand spend, aliases & frequency' },
+  { name: 'Categories', path: '/categories', group: 'Workspace', description: 'Expense & savings categories' },
+  { name: 'Pending', path: '/pending', group: 'Workspace', description: 'Review Gmail receipt imports' },
+  { name: 'Settings', path: '/settings', group: 'Workspace', description: 'Theme, Gmail, password & backups' },
 ]);
 
 export const MOBILE_SHEET_LINKS = Object.freeze([
-  { name: 'Accounts', path: '/accounts', description: 'Bank accounts & credit card statements' },
-  { name: 'Budgets', path: '/budgets', description: 'Monthly & weekly category caps' },
+  { name: 'Accounts', path: '/accounts', group: 'Core Ledgers', description: 'Bank accounts & credit card statements' },
+  { name: 'Budgets', path: '/budgets', group: 'Core Ledgers', description: 'Monthly & weekly category caps' },
   ...SECONDARY_NAV_LINKS,
 ]);
+
+export function groupNavLinks(links) {
+  const groups = [];
+  const byName = new Map();
+  for (const link of links) {
+    const label = link.group || 'More';
+    if (!byName.has(label)) {
+      const entry = { group: label, items: [] };
+      byName.set(label, entry);
+      groups.push(entry);
+    }
+    byName.get(label).items.push(link);
+  }
+  return groups;
+}
 
 export function isRouteActive(pathname, linkPath) {
   if (!pathname) return false;

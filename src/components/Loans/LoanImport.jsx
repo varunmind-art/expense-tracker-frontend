@@ -456,7 +456,7 @@ const LoanImport = ({ loanId, onImported }) => {
               {(preview.rateChanges || []).map((rc, idx) => (
                 <div
                   key={`${rc.effectiveDate}-${idx}`}
-                  className="rounded-xl bg-indigo-50/90 dark:bg-indigo-900/20 glass:bg-violet-400/15 glass:border glass:border-violet-300/25 px-3.5 py-2.5 text-xs text-indigo-900 dark:text-indigo-200 glass:text-violet-100 flex flex-wrap items-center justify-between gap-2"
+                  className="rounded-lg bg-sky-50/90 dark:bg-sky-950/40 glass:bg-sky-400/12 border border-sky-200 dark:border-sky-800/50 glass:border-sky-300/25 px-4 py-3 text-xs text-sky-900 dark:text-sky-200 glass:text-sky-100 flex flex-wrap items-center justify-between gap-2"
                 >
                   <span>
                     Interest rate change detected on <strong>{formatDate(rc.effectiveDate)}</strong>:{' '}

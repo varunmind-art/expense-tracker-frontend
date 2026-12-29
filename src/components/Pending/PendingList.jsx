@@ -347,10 +347,10 @@ const PendingList = () => {
           <button
             type="button"
             onClick={() => setSourceFilter('ALL')}
-            className={`px-3 py-1 rounded-full text-xs font-medium transition ${
+            className={`px-3 py-1 rounded-md text-xs font-medium transition-colors ${
               activeSourceFilter === 'ALL'
-                ? 'bg-gray-900 text-white dark:bg-white dark:text-gray-900 glass:bg-white glass:text-slate-900'
-                : 'bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-300 glass:bg-white/10 glass:text-slate-200 glass:hover:bg-white/20'
+                ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 glass:bg-white glass:text-slate-900'
+                : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 glass:bg-white/10 glass:text-slate-200 glass:hover:bg-white/20'
             }`}
           >
             All ({pending.length})
@@ -360,10 +360,10 @@ const PendingList = () => {
               key={src.source}
               type="button"
               onClick={() => setSourceFilter(src.source)}
-              className={`px-3 py-1 rounded-full text-xs font-medium transition ${
+              className={`px-3 py-1 rounded-md text-xs font-medium transition-colors ${
                 activeSourceFilter === src.source
-                  ? 'bg-gray-900 text-white dark:bg-white dark:text-gray-900 glass:bg-white glass:text-slate-900'
-                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-300 glass:bg-white/10 glass:text-slate-200 glass:hover:bg-white/20'
+                  ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 glass:bg-white glass:text-slate-900'
+                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 glass:bg-white/10 glass:text-slate-200 glass:hover:bg-white/20'
               }`}
             >
               {src.label} ({src.count})

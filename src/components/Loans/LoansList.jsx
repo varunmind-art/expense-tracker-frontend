@@ -102,42 +102,52 @@ const LoansList = () => {
 
       {loans.length > 0 && (
         <>
-          <div className="snap-rail md:grid-cols-2 lg:grid-cols-4 md:gap-4 mb-4">
-            <div className={CARD}>
-              <p className="text-sm text-gray-500 dark:text-gray-400">Principal outstanding</p>
+          <div className="grid grid-cols-2 lg:grid-cols-6 gap-3 sm:gap-4 mb-6">
+            <div className="glass-surface p-4 sm:p-6 col-span-2">
+              <p className="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400 glass:text-slate-400">
+                Principal outstanding
+              </p>
               <p
-                className={`font-bold ${
+                className={`mt-2 tabular-nums ${
                   totals.outstandingKnown
-                    ? 'text-2xl text-gray-800 dark:text-white'
-                    : 'text-sm text-amber-700 dark:text-amber-300'
+                    ? 'kpi-hero text-slate-900 dark:text-white glass:text-white'
+                    : 'text-sm font-semibold text-amber-700 dark:text-amber-300'
                 }`}
               >
                 {totals.outstandingKnown ? formatIndianCurrency(totals.outstanding) : ALLOCATION_PENDING}
               </p>
             </div>
-            <div className={CARD}>
-              <p className="text-sm text-gray-500 dark:text-gray-400">Principal repaid</p>
+            <div className="glass-surface p-4 sm:p-6 col-span-2">
+              <p className="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400 glass:text-slate-400">
+                Principal repaid
+              </p>
               <p
-                className={`font-bold ${
+                className={`mt-2 tabular-nums ${
                   totals.repaidKnown
-                    ? 'text-2xl text-green-600 dark:text-green-400'
-                    : 'text-sm text-amber-700 dark:text-amber-300'
+                    ? 'kpi-hero text-emerald-700 dark:text-emerald-400 glass:text-emerald-300'
+                    : 'text-sm font-semibold text-amber-700 dark:text-amber-300'
                 }`}
               >
                 {totals.repaidKnown ? formatIndianCurrency(totals.repaid) : ALLOCATION_PENDING}
               </p>
             </div>
-            <div className={CARD}>
-              <p className="text-sm text-gray-500 dark:text-gray-400">Active loans</p>
-              <p className="text-2xl font-bold text-gray-800 dark:text-white">{totals.active}</p>
+            <div className="glass-surface p-4 sm:p-6">
+              <p className="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400 glass:text-slate-400">
+                Active loans
+              </p>
+              <p className="text-2xl font-bold text-slate-900 dark:text-white glass:text-white tabular-nums mt-2">
+                {totals.active}
+              </p>
             </div>
-            <div className={CARD}>
-              <p className="text-sm text-gray-500 dark:text-gray-400">Settlement pending</p>
-              <p className="text-2xl font-bold text-amber-700 dark:text-amber-300">
+            <div className="glass-surface p-4 sm:p-6">
+              <p className="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400 glass:text-slate-400">
+                Settlement pending
+              </p>
+              <p className="text-2xl font-bold text-amber-700 dark:text-amber-300 tabular-nums mt-2">
                 {totals.settlementPending}
               </p>
               {totals.closed > 0 && (
-                <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">{totals.closed} closed</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 tabular-nums">{totals.closed} closed</p>
               )}
             </div>
           </div>
@@ -248,22 +258,22 @@ const LoansList = () => {
 
                 <div className="mb-4">
                   {principalAllocationPending(summary) ? (
-                    <p className="text-xs rounded glass:rounded-xl bg-amber-50 dark:bg-amber-900/20 glass:bg-amber-400/15 glass:border glass:border-amber-300/25 text-amber-800 dark:text-amber-200 glass:text-amber-200 px-2.5 py-2">
+                    <p className="text-xs rounded-lg bg-amber-50 dark:bg-amber-950/40 glass:bg-amber-400/12 border border-amber-200 dark:border-amber-800/50 glass:border-amber-300/25 text-amber-800 dark:text-amber-200 glass:text-amber-200 px-3 py-2">
                       Principal allocation pending — the bank did not disclose a principal/interest split, so
                       outstanding principal and repayment progress are not shown.
                     </p>
                   ) : (
                     <>
-                      <div className="flex justify-between text-xs text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant mb-1 tabular-nums">
+                      <div className="flex justify-between text-xs text-slate-500 dark:text-slate-400 glass:text-slate-400 mb-1 tabular-nums">
                         <span>{formatPercent(summary.progressPercent)} repaid</span>
                         <span>
                           {formatIndianCurrency(summary.principalRepaid)} of{' '}
                           {formatIndianCurrency(loan.originalPrincipal)}
                         </span>
                       </div>
-                      <div className="w-full h-2 bg-gray-200 dark:bg-gray-700 glass:bg-white/10 rounded-full overflow-hidden">
+                      <div className="w-full h-2 bg-slate-200 dark:bg-slate-700 glass:bg-white/10 rounded-full overflow-hidden">
                         <div
-                          className="h-full bg-blue-600 dark:bg-blue-500 glass-aurora:bg-gradient-to-r glass-aurora:from-indigo-400 glass-aurora:to-pink-400 glass-fintech:bg-gradient-to-r glass-fintech:from-sky-400 glass-fintech:to-emerald-400 rounded-full transition-[width] duration-500"
+                          className="h-full bg-teal-600 dark:bg-sky-500 glass:bg-emerald-400 rounded-full transition-[width] duration-500"
                           style={{ width: progressWidth(summary.progressPercent) }}
                         />
                       </div>

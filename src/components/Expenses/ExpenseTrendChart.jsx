@@ -22,13 +22,14 @@ const TrendTooltip = ({ active, payload, colors }) => {
   const point = payload[0].payload;
   return (
     <div
-      className="rounded-xl shadow-lg px-3.5 py-2.5 text-sm"
+      className="rounded-lg px-3 py-2 text-xs"
       style={{
         background: colors.bg,
         border: `1px solid ${colors.border}`,
         color: colors.text,
         backdropFilter: colors.blur,
         WebkitBackdropFilter: colors.blur,
+        boxShadow: '0 8px 20px -6px rgba(15, 23, 42, 0.14)',
       }}
     >
       <p className="font-semibold mb-1">{point.tooltip}</p>
@@ -78,8 +79,8 @@ const ExpenseTrendChart = ({ expenses = [], month = '', year = '', typeTab = 'AL
   const subtitle = useMemo(() => describeTrend(trend, { month, year }), [trend, month, year]);
 
   // Recharts needs concrete colours rather than Tailwind classes.
-  const lineColor = isGlass ? chartTheme.accentStroke : darkMode ? '#60a5fa' : '#2563eb';
-  const fillColor = isGlass ? chartTheme.accentStart : lineColor;
+  const lineColor = chartTheme.accentStroke;
+  const fillColor = chartTheme.accentStart;
   const gridColor = chartTheme.gridStroke;
   const axisColor = chartTheme.tickFill;
   const tooltipColors = isGlass
@@ -147,7 +148,7 @@ const ExpenseTrendChart = ({ expenses = [], month = '', year = '', typeTab = 'AL
               label="Highest spending period"
               value={trend.highest ? formatIndianCurrency(trend.highest.amount) : '—'}
               hint={trend.highest ? trend.highest.label : 'no spending in this view'}
-              tone="text-blue-700 dark:text-blue-300 glass:text-glass-secondary"
+              tone="text-teal-700 dark:text-sky-400 glass:text-sky-300"
             />
           </div>
 

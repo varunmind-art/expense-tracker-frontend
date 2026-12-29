@@ -18,8 +18,8 @@ import { useTheme } from '../../context/ThemeContext';
 import { getChartTheme } from '../../utils/chartTheme';
 
 const TrendChart = ({ expenses }) => {
-  const { isGlass, darkMode, glassPalette } = useTheme();
-  const chartTheme = getChartTheme({ isGlass, darkMode, glassPalette });
+  const { isGlass, darkMode, glassPalette, dashboardLook, isClassicLook } = useTheme();
+  const chartTheme = getChartTheme({ isGlass, darkMode, glassPalette, uiLook: dashboardLook });
   const [selectedDay, setSelectedDay] = useState(null);
 
   const { data, byDay } = useMemo(() => {
@@ -55,24 +55,29 @@ const TrendChart = ({ expenses }) => {
 
   if (data.length === 0) {
     return (
-      <div className="glass-surface p-4 glass:p-5 text-center text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant">
-        No trend data
+      <div className="glass-surface p-4 sm:p-6 h-full flex flex-col">
+        <h3 className="section-title text-slate-900 dark:text-white glass:text-white mb-4">
+          Spending Trend
+        </h3>
+        <div className="flex-1 flex items-center justify-center text-sm text-slate-500 dark:text-slate-400 glass:text-slate-400 py-8">
+          No trend data for this period.
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="glass-surface p-4 glass:p-5">
+    <div className="glass-surface p-4 sm:p-6 h-full">
       <div className="flex items-baseline justify-between gap-2 mb-4">
-        <h3 className="text-lg font-semibold text-gray-800 dark:text-white glass:text-white glass-text-shadow">
+        <h3 className="section-title text-slate-900 dark:text-white glass:text-white">
           Spending Trend
         </h3>
-        <span className="text-xs text-gray-400 dark:text-gray-500 glass:text-glass-on-surface-variant">
+        <span className="text-xs text-slate-500 dark:text-slate-400 glass:text-slate-400">
           Click a day to inspect
         </span>
       </div>
 
-      <ResponsiveContainer width="100%" height={300}>
+      <ResponsiveContainer width="100%" height={280}>
         {isGlass ? (
           <AreaChart data={data} onClick={handleChartClick} className="cursor-pointer">
             <defs>
@@ -122,7 +127,7 @@ const TrendChart = ({ expenses }) => {
               labelStyle={chartTheme.tooltipLabelStyle}
             />
             <Legend wrapperStyle={{ color: chartTheme.legendColor, fontSize: '12px' }} />
-            <Line type="monotone" dataKey="amount" stroke="#8884d8" strokeWidth={2} activeDot={{ r: 6 }} />
+            <Line type="monotone" dataKey="amount" name="Spent" stroke={isClassicLook ? '#8884d8' : chartTheme.accentStroke} strokeWidth={2} activeDot={{ r: 5 }} />
           </LineChart>
         )}
       </ResponsiveContainer>

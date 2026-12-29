@@ -255,7 +255,7 @@ const Accounts = () => {
         <div
           role="tablist"
           aria-label="Accounts and payment modes"
-          className="inline-flex rounded-lg border dark:border-gray-700 glass:border-white/20 glass:bg-white/5 glass:rounded-xl overflow-hidden shrink-0"
+          className="inline-flex glass-tabs shrink-0 gap-1"
         >
           {[
             ['accounts', 'Funding accounts'],
@@ -267,10 +267,10 @@ const Accounts = () => {
               role="tab"
               aria-selected={activeTab === key}
               onClick={() => switchTab(key)}
-              className={`px-4 py-2 text-sm font-medium transition-colors ${
+              className={`px-4 py-1.5 rounded-lg text-sm font-medium transition-colors ${
                 activeTab === key
-                  ? 'bg-blue-600 text-white glass:bg-white glass:text-[#2f3131]'
-                  : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 glass:bg-transparent glass:text-white/80 glass:hover:bg-white/10 glass:hover:text-white'
+                  ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white glass:bg-white glass:text-slate-900'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white glass:text-slate-300 glass:hover:text-white'
               }`}
             >
               {label}
@@ -298,10 +298,10 @@ const Accounts = () => {
             {accounts.map((account) => (
               <li key={account.id}>
                 <div
-                  className={`flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg glass:rounded-xl border text-sm transition ${
+                  className={`flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg border text-sm transition-colors ${
                     selectedId === account.id
-                      ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/30 dark:border-blue-400 glass:bg-white/15 glass:border-white/30'
-                      : 'border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 glass:border-white/10 glass:bg-white/5 glass:hover:bg-white/10'
+                      ? 'border-teal-600 bg-teal-50/70 dark:bg-teal-950/40 dark:border-teal-500/60 glass:bg-white/15 glass:border-white/30'
+                      : 'border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700/60 glass:border-white/10 glass:bg-white/[0.04] glass:hover:bg-white/10'
                   }`}
                 >
                   <button

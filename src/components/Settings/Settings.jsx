@@ -6,6 +6,7 @@ import { validateNewPassword } from '../../utils/resetPassword';
 import GmailIntegration from './GmailIntegration';
 import ConfirmDialog from '../Common/ConfirmDialog';
 import ThemeToggle from '../Common/ThemeToggle';
+import DashboardLookToggle from '../Common/DashboardLookToggle';
 
 const Settings = () => {
   const { user, updateToken, logout } = useAuth();
@@ -102,16 +103,29 @@ const Settings = () => {
       </div>
 
       {/* Appearance */}
-      <div className="glass-surface p-6 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h3 className="text-lg font-semibold text-gray-800 dark:text-white glass:text-white">
-            Appearance
-          </h3>
-          <p className="text-sm text-gray-600 dark:text-gray-400 glass:text-glass-on-surface-variant mt-0.5">
-            Switch between Light, Dark, and Atmospheric Glass (Aurora or Fintech backdrop).
-          </p>
+      <div className="glass-surface p-6 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h3 className="text-lg font-semibold text-slate-900 dark:text-white glass:text-white">
+              Appearance
+            </h3>
+            <p className="text-sm text-slate-600 dark:text-slate-400 glass:text-slate-400 mt-1">
+              Switch between Light, Dark, and Glass themes.
+            </p>
+          </div>
+          <ThemeToggle showLabels />
         </div>
-        <ThemeToggle showLabels />
+        <div className="pt-4 border-t border-slate-200 dark:border-slate-700 glass:border-white/10 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <p className="text-sm font-medium text-slate-900 dark:text-white glass:text-white">
+              Dashboard Look
+            </p>
+            <p className="text-xs text-slate-500 dark:text-slate-400 glass:text-slate-400 mt-0.5">
+              Choose between the New Ledger look and the Classic Aurora look.
+            </p>
+          </div>
+          <DashboardLookToggle showFullLabels />
+        </div>
       </div>
 
       {/* Gmail Integration */}
@@ -190,7 +204,7 @@ const Settings = () => {
           <button
             type="button"
             onClick={() => setConfirmLogoutAll(true)}
-            className="px-4 py-2 rounded-lg border border-red-300 dark:border-red-700 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 glass:bg-rose-500/15 glass:border-rose-400/35 glass:text-rose-200 glass:hover:bg-rose-500/25 glass:rounded-[0.875rem] text-sm font-medium transition"
+            className="px-4 py-2 rounded-lg border border-rose-300 dark:border-rose-700 text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/40 glass:bg-rose-500/15 glass:border-rose-400/35 glass:text-rose-200 glass:hover:bg-rose-500/25 text-sm font-medium transition-colors"
           >
             Sign Out All Devices
           </button>

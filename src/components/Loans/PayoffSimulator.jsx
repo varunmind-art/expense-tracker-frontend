@@ -316,7 +316,7 @@ const PayoffSimulator = ({ loan, summary, onRecord }) => {
               </div>
               <div className="w-full h-3 rounded-full bg-gray-200 dark:bg-gray-600 glass:bg-white/10 overflow-hidden">
                 <div
-                  className="h-full rounded-full bg-emerald-500 glass:bg-gradient-to-r glass:from-sky-400 glass:to-emerald-400 transition-[width] duration-500"
+                  className="h-full rounded-full bg-emerald-600 dark:bg-emerald-500 glass:bg-emerald-400 transition-[width] duration-500"
                   style={{ width: `${baselineCloses ? scenarioBarPct : 72}%` }}
                 />
               </div>

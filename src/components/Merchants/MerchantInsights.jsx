@@ -8,27 +8,27 @@ import MerchantTransactionsDrawer from './MerchantTransactionsDrawer';
 const TrendBadge = ({ trend }) => {
   if (trend === 'up') {
     return (
-      <span className="px-2 py-0.5 rounded glass:rounded-full text-xs font-medium bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-300 glass:bg-rose-500/20 glass:text-rose-200 glass:border glass:border-rose-400/30">
+      <span className="px-2 py-0.5 rounded-md text-xs font-medium bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300 glass:bg-rose-500/20 glass:text-rose-200 glass:border glass:border-rose-400/30">
         ▲ Up
       </span>
     );
   }
   if (trend === 'down') {
     return (
-      <span className="px-2 py-0.5 rounded glass:rounded-full text-xs font-medium bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300 glass:bg-emerald-400/20 glass:text-emerald-200 glass:border glass:border-emerald-300/30">
+      <span className="px-2 py-0.5 rounded-md text-xs font-medium bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300 glass:bg-emerald-400/20 glass:text-emerald-200 glass:border glass:border-emerald-300/30">
         ▼ Down
       </span>
     );
   }
   if (trend === 'new') {
     return (
-      <span className="px-2 py-0.5 rounded glass:rounded-full text-xs font-medium bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-300 glass:bg-sky-400/20 glass:text-sky-200 glass:border glass:border-sky-300/30">
-        ★ New
+      <span className="px-2 py-0.5 rounded-md text-xs font-medium bg-sky-50 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300 glass:bg-sky-400/20 glass:text-sky-200 glass:border glass:border-sky-300/30">
+        New
       </span>
     );
   }
   return (
-    <span className="px-2 py-0.5 rounded glass:rounded-full text-xs font-medium bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300 glass:bg-white/10 glass:text-glass-on-surface-variant glass:border glass:border-white/15">
+    <span className="px-2 py-0.5 rounded-md text-xs font-medium bg-slate-100 text-slate-700 dark:bg-slate-700 dark:text-slate-300 glass:bg-white/10 glass:text-slate-300 glass:border glass:border-white/15">
       — Flat
     </span>
   );

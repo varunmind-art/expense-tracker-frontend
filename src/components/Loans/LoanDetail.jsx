@@ -264,44 +264,44 @@ const LoanDetail = () => {
 
       <div className="snap-rail md:grid-cols-2 lg:grid-cols-4 md:gap-4 mb-6">
         <div className={CARD}>
-          <p className="text-sm text-gray-500 dark:text-gray-400">Reconciled bank balance</p>
-          <p className="text-2xl font-bold text-blue-700 dark:text-blue-300">
+          <p className="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">Reconciled bank balance</p>
+          <p className="text-2xl font-bold text-teal-700 dark:text-sky-300 tabular-nums mt-2">
             {activeSummary.bankBalance === null || activeSummary.bankBalance === undefined
               ? '—'
               : formatIndianCurrency(activeSummary.bankBalance)}
           </p>
-          <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
             {activeSummary.bankBalanceAsOf
               ? `as of ${formatDate(activeSummary.bankBalanceAsOf)}`
               : 'no statement date'}
           </p>
         </div>
         <div className={CARD}>
-          <p className="text-sm text-gray-500 dark:text-gray-400">Repaid (recorded)</p>
-          <p className="text-2xl font-bold text-gray-800 dark:text-white">
+          <p className="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">Repaid (recorded)</p>
+          <p className="text-2xl font-bold text-slate-900 dark:text-white tabular-nums mt-2">
             {formatIndianCurrency(activeSummary.totalRepaid)}
           </p>
-          <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 tabular-nums">
             {activeSummary.paymentCount ?? 0} payment{(activeSummary.paymentCount ?? 0) === 1 ? '' : 's'} ·{' '}
             interest posted {formatIndianCurrency(activeSummary.totalInterestPosted)}
           </p>
         </div>
         <div className={CARD}>
-          <p className="text-sm text-gray-500 dark:text-gray-400">Status</p>
-          <p className="text-2xl font-bold text-gray-800 dark:text-white">
+          <p className="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">Status</p>
+          <p className="text-2xl font-bold text-slate-900 dark:text-white mt-2">
             {loanStatusLabel(activeSummary.status)}
           </p>
-          <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 tabular-nums">
             {formatPercent(loan.interestRate)} current rate
             {loan.emiAmount ? ` · EMI ${formatIndianCurrency(loan.emiAmount)}` : ''}
           </p>
         </div>
         <div className={CARD}>
-          <p className="text-sm text-gray-500 dark:text-gray-400">Next scheduled deduction</p>
-          <p className="text-2xl font-bold text-gray-800 dark:text-white">
+          <p className="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">Next scheduled deduction</p>
+          <p className="text-2xl font-bold text-slate-900 dark:text-white tabular-nums mt-2">
             {activeSummary.nextScheduledDueDate ? formatDate(activeSummary.nextScheduledDueDate) : 'None'}
           </p>
-          <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 tabular-nums">
             {activeSummary.nextScheduledAmount === null || activeSummary.nextScheduledAmount === undefined
               ? 'no future instalments'
               : `${formatIndianCurrency(activeSummary.nextScheduledAmount)} · ${activeSummary.scheduledAwaitingConfirmation} awaiting confirmation`}
@@ -311,7 +311,7 @@ const LoanDetail = () => {
 
       <div className={`${CARD} mb-6`}>
         {principalAllocationPending(activeSummary) ? (
-          <div className="rounded-lg glass:rounded-xl bg-amber-50 dark:bg-amber-900/20 glass:bg-amber-400/15 glass:border glass:border-amber-300/25 px-3 py-2.5">
+          <div className="rounded-lg bg-amber-50 dark:bg-amber-950/40 glass:bg-amber-400/12 border border-amber-200 dark:border-amber-800/50 glass:border-amber-300/25 px-4 py-3">
             <p className="text-sm font-semibold text-amber-800 dark:text-amber-200 glass:text-amber-200">
               Principal allocation pending
             </p>
@@ -323,16 +323,16 @@ const LoanDetail = () => {
           </div>
         ) : (
           <>
-            <div className="flex justify-between text-sm text-gray-600 dark:text-gray-300 glass:text-glass-on-surface mb-2 tabular-nums">
+            <div className="flex justify-between text-sm text-slate-600 dark:text-slate-300 glass:text-slate-200 mb-2 tabular-nums">
               <span className="font-medium">{formatPercent(activeSummary.progressPercent)} repaid</span>
               <span>
                 {formatIndianCurrency(activeSummary.principalRepaid)} of{' '}
                 {formatIndianCurrency(loan.originalPrincipal)}
               </span>
             </div>
-            <div className="w-full h-3 bg-gray-200 dark:bg-gray-700 glass:bg-white/10 rounded-full overflow-hidden">
+            <div className="w-full h-2.5 bg-slate-200 dark:bg-slate-700 glass:bg-white/10 rounded-full overflow-hidden">
               <div
-                className="h-full bg-blue-600 dark:bg-blue-500 glass-aurora:bg-gradient-to-r glass-aurora:from-indigo-400 glass-aurora:to-pink-400 glass-fintech:bg-gradient-to-r glass-fintech:from-sky-400 glass-fintech:to-emerald-400 rounded-full transition-[width] duration-500"
+                className="h-full bg-teal-600 dark:bg-sky-500 glass:bg-emerald-400 rounded-full transition-[width] duration-500"
                 style={{ width: progressWidth(activeSummary.progressPercent) }}
               />
             </div>

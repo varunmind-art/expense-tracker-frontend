@@ -559,24 +559,24 @@ const CategorizationRulesPage = () => {
               >
                 <div className="space-y-1 min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="px-2 py-0.5 text-[10px] font-semibold rounded-full bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-200 glass:bg-white/10 glass:text-white tabular-nums">
+                    <span className="px-2 py-0.5 text-xs font-medium rounded-md bg-slate-100 text-slate-700 dark:bg-slate-700 dark:text-slate-200 glass:bg-white/10 glass:text-white tabular-nums">
                       P{rule.priority}
                     </span>
-                    <span className="font-semibold text-sm text-gray-900 dark:text-white glass:text-white">
+                    <span className="font-semibold text-sm text-slate-900 dark:text-white glass:text-white">
                       {rule.name || rule.pattern}
                     </span>
                     {rule.category && (
-                      <span className="px-2 py-0.5 text-[11px] font-medium rounded-full bg-blue-50 text-blue-700 dark:bg-blue-900/40 dark:text-blue-200 glass:bg-sky-400/15 glass:text-sky-200">
+                      <span className="px-2 py-0.5 text-xs font-medium rounded-md bg-sky-50 text-sky-700 dark:bg-sky-950/50 dark:text-sky-200 glass:bg-sky-400/15 glass:text-sky-200">
                         {rule.category.icon} {rule.category.name}
                       </span>
                     )}
                     {rule.defaultPaymentChannel && (
-                      <span className="px-2 py-0.5 text-[11px] font-medium rounded-full bg-indigo-50 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-200 glass:bg-indigo-400/15 glass:text-indigo-200">
+                      <span className="px-2 py-0.5 text-xs font-medium rounded-md bg-slate-100 text-slate-700 dark:bg-slate-700 dark:text-slate-200 glass:bg-white/10 glass:text-slate-200">
                         {getModeDisplay(rule.defaultPaymentChannel).label}
                       </span>
                     )}
                     {rule.entryType && (
-                      <span className="px-2 py-0.5 text-[11px] font-medium rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-200 glass:bg-emerald-400/15 glass:text-emerald-200">
+                      <span className="px-2 py-0.5 text-xs font-medium rounded-md bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-200 glass:bg-emerald-400/15 glass:text-emerald-200">
                         {rule.entryType}
                       </span>
                     )}
@@ -623,8 +623,8 @@ const CategorizationRulesPage = () => {
       {/* Section 4: Learned Merchant Defaults */}
       <div className="glass-surface p-5 space-y-4">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="section-title text-gray-800 dark:text-white glass:text-white flex items-center gap-2">
-            <SparklesIcon className="h-5 w-5 text-indigo-500 glass:text-violet-300" />
+          <h2 className="section-title text-slate-900 dark:text-white glass:text-white flex items-center gap-2">
+            <SparklesIcon className="h-5 w-5 text-teal-600 dark:text-sky-400 glass:text-sky-300" />
             <span>Learned Merchant Defaults ({merchants.length})</span>
           </h2>
           <span className="text-xs text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant">

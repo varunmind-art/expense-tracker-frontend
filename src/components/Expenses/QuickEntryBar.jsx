@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { BoltIcon } from '@heroicons/react/24/outline';
 import api from '../../api/client';
 import toast from 'react-hot-toast';
 import { formatIndianCurrency } from '../../utils/helpers';
@@ -107,73 +108,80 @@ const QuickEntryBar = ({ onCreated, onPrefillEdit, className = '' }) => {
   const p = preview?.parsed;
 
   return (
-    <div className={`glass-surface p-3.5 sm:p-4 space-y-2.5 ${className}`}>
-      <form onSubmit={handleQuickLog} className="flex flex-wrap items-center gap-2.5">
-        <div className="flex-1 min-w-[220px] relative">
+    <div className={`glass-surface p-4 space-y-3 ${className}`}>
+      <form onSubmit={handleQuickLog} className="flex flex-col sm:flex-row sm:items-center gap-3">
+        <div className="flex-1 min-w-0 relative">
+          <BoltIcon
+            className="h-4 w-4 text-slate-400 dark:text-slate-400 glass:text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+            aria-hidden="true"
+          />
           <input
             type="text"
-            placeholder='⚡ Quick log: "450 lunch swiggy hdfc" or "save 15000 sip sbi"'
+            placeholder='Quick log: "450 lunch swiggy hdfc" or "save 15000 sip sbi"'
             value={text}
             onChange={handleTextChange}
-            className="w-full px-3.5 py-2 text-sm glass-input"
+            className="w-full pl-9 pr-3 py-2 text-sm glass-input"
             aria-label="Quick natural language expense entry"
             maxLength={240}
           />
         </div>
-        {p && onPrefillEdit && (
+        <div className="flex items-center gap-2 shrink-0">
+          {p && onPrefillEdit && (
+            <button
+              type="button"
+              onClick={() => {
+                onPrefillEdit(p);
+                setText('');
+                setPreview(null);
+              }}
+              className="flex-1 sm:flex-none px-3 py-2 text-xs sm:text-sm glass-btn-ghost"
+            >
+              Edit Details
+            </button>
+          )}
           <button
-            type="button"
-            onClick={() => {
-              onPrefillEdit(p);
-              setText('');
-              setPreview(null);
-            }}
-            className="px-3 py-2 text-xs font-medium glass-btn-ghost"
+            type="submit"
+            disabled={saving || parsing || !text.trim()}
+            className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2 text-xs sm:text-sm glass-btn-primary disabled:opacity-40"
           >
-            Edit Details
+            <BoltIcon className="h-4 w-4" aria-hidden="true" />
+            <span>{saving ? 'Logging...' : parsing ? 'Parsing...' : 'Quick Log'}</span>
           </button>
-        )}
-        <button
-          type="submit"
-          disabled={saving || parsing || !text.trim()}
-          className="px-4 py-2 text-xs sm:text-sm font-semibold glass-btn-primary disabled:opacity-40"
-        >
-          {saving ? 'Logging...' : parsing ? 'Parsing...' : '⚡ Quick Log'}
-        </button>
+        </div>
       </form>
 
       {p && (
-        <div className="flex flex-wrap items-center gap-1.5 text-xs">
-          <span className="px-2 py-0.5 rounded-full font-semibold tabular-nums bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-200 glass:bg-emerald-400/20 glass:text-emerald-200">
-            {p.type === 'SAVINGS' ? '🏦 Save ' : '💸 '}
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <span className="px-2 py-1 rounded-md font-medium tabular-nums bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-900/35 dark:text-emerald-200 dark:border-emerald-700/50 glass:bg-emerald-400/15 glass:text-emerald-200 glass:border-emerald-300/30">
+            {p.type === 'SAVINGS' ? 'Savings · ' : 'Expense · '}
             {formatIndianCurrency(p.amount)}
           </span>
           {preview.matchedCategory && (
-            <span className="px-2 py-0.5 rounded-full glass-subcard text-gray-700 dark:text-gray-200 glass:text-glass-on-surface">
-              {preview.matchedCategory.icon} {preview.matchedCategory.name}
+            <span className="px-2 py-1 rounded-md glass-subcard text-slate-700 dark:text-slate-200 glass:text-slate-200">
+              {preview.matchedCategory.name}
             </span>
           )}
           {p.merchant && (
-            <span className="px-2 py-0.5 rounded-full glass-subcard text-gray-700 dark:text-gray-200 glass:text-glass-on-surface">
-              🏪 {p.merchant}
+            <span className="px-2 py-1 rounded-md glass-subcard text-slate-700 dark:text-slate-200 glass:text-slate-200">
+              Merchant: {p.merchant}
             </span>
           )}
           {preview.matchedAccount && (
-            <span className="px-2 py-0.5 rounded-full glass-subcard text-gray-700 dark:text-gray-200 glass:text-glass-on-surface">
-              🏦 {preview.matchedAccount.name}
+            <span className="px-2 py-1 rounded-md glass-subcard text-slate-700 dark:text-slate-200 glass:text-slate-200">
+              Account: {preview.matchedAccount.name}
             </span>
           )}
           {p.paymentChannel && (
-            <span className="px-2 py-0.5 rounded-full glass-subcard text-gray-600 dark:text-gray-300 glass:text-glass-on-surface-variant">
+            <span className="px-2 py-1 rounded-md glass-subcard text-slate-600 dark:text-slate-300 glass:text-slate-300">
               {p.paymentChannel}
             </span>
           )}
           {p.note && (
-            <span className="px-2 py-0.5 rounded-full glass-subcard text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant">
+            <span className="px-2 py-1 rounded-md glass-subcard text-slate-500 dark:text-slate-400 glass:text-slate-400">
               &quot;{p.note}&quot;
             </span>
           )}
-          <span className="text-[11px] text-gray-400 glass:text-white/50 ml-auto">
+          <span className="text-xs text-slate-500 dark:text-slate-400 glass:text-slate-400 ml-auto tabular-nums">
             {p.date}
           </span>
         </div>

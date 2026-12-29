@@ -99,12 +99,11 @@ const CopilotPage = () => {
     <div className="space-y-6 max-w-5xl mx-auto">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="page-title text-gray-800 dark:text-white glass:text-white glass-text-shadow flex items-center gap-2">
-            <span aria-hidden="true">✨</span>
-            <span>Ask Your Money — Finance Copilot</span>
+          <h1 className="page-title text-slate-900 dark:text-white glass:text-white">
+            Ask Your Money — Finance Copilot
           </h1>
-          <p className="text-xs text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant mt-0.5">
-            100% ledger-grounded answers & Home Loan what-if simulations in under 3 seconds.
+          <p className="text-sm text-slate-500 dark:text-slate-400 glass:text-slate-400 mt-1">
+            Ledger-grounded answers and Home Loan what-if simulations from your real data.
           </p>
         </div>
 
@@ -164,7 +163,7 @@ const CopilotPage = () => {
                     type="button"
                     disabled={asking}
                     onClick={() => askQuestion(p)}
-                    className="px-3 py-1.5 rounded-full text-xs font-medium bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-900/50 dark:text-indigo-200 glass:bg-white/10 glass:text-glass-secondary glass:border glass:border-white/15 glass:hover:bg-white/20 transition disabled:opacity-50"
+                    className="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 glass:bg-white/[0.08] glass:text-slate-200 glass:border glass:border-white/15 glass:hover:bg-white/15 transition-colors disabled:opacity-50"
                   >
                     {p}
                   </button>

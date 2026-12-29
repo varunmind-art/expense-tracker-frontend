@@ -131,13 +131,13 @@ export const BUTTON = {
   secondary:
     'px-4 py-2 text-sm font-medium glass-btn-ghost',
   danger:
-    'px-4 py-2 text-sm font-medium bg-red-600 hover:bg-red-700 text-white rounded-lg transition glass:bg-rose-500/85 glass:hover:bg-rose-500 glass:rounded-[0.875rem] disabled:opacity-50',
+    'px-4 py-2 text-sm font-medium bg-rose-600 hover:bg-rose-700 text-white rounded-lg transition glass:bg-rose-500/85 glass:hover:bg-rose-500 glass:rounded-lg disabled:opacity-50',
   subtle:
-    'px-2.5 py-1 text-xs font-medium rounded bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-200 hover:bg-blue-200 dark:hover:bg-blue-800 glass:bg-white/15 glass:text-white glass:border glass:border-white/20 glass:hover:bg-white/25 glass:rounded-lg transition',
+    'px-3 py-1 text-xs font-medium rounded-md bg-teal-50 dark:bg-teal-950/50 text-teal-800 dark:text-teal-200 hover:bg-teal-100 dark:hover:bg-teal-900/60 glass:bg-white/10 glass:text-white glass:border glass:border-white/15 glass:hover:bg-white/20 transition-colors',
   subtleDanger:
-    'px-2.5 py-1 text-xs font-medium rounded bg-red-100 dark:bg-red-900 text-red-700 dark:text-red-200 hover:bg-red-200 dark:hover:bg-red-800 glass:bg-rose-500/20 glass:text-rose-200 glass:border glass:border-rose-400/30 glass:hover:bg-rose-500/30 glass:rounded-lg transition',
+    'px-3 py-1 text-xs font-medium rounded-md bg-rose-50 dark:bg-rose-900/40 text-rose-700 dark:text-rose-200 hover:bg-rose-100 dark:hover:bg-rose-900/60 glass:bg-rose-500/15 glass:text-rose-200 glass:border glass:border-rose-400/30 glass:hover:bg-rose-500/25 transition',
   subtleNeutral:
-    'px-2.5 py-1 text-xs font-medium rounded bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 hover:bg-gray-200 dark:hover:bg-gray-600 glass:bg-white/10 glass:text-glass-on-surface glass:border glass:border-white/15 glass:hover:bg-white/20 glass:rounded-lg transition',
+    'px-3 py-1 text-xs font-medium rounded-md bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-600 glass:bg-white/10 glass:text-glass-on-surface glass:border glass:border-white/15 glass:hover:bg-white/15 transition',
 };
 
 export const INPUT = 'w-full px-3 py-2 text-sm glass-input';
@@ -166,13 +166,13 @@ export const loanStatusLabel = (status) => LOAN_STATUS_LABELS[status] || 'Active
 export const loanStatusClasses = (status) => {
   switch (status) {
     case 'SETTLEMENT_PENDING':
-      return 'bg-amber-100 dark:bg-amber-900 text-amber-800 dark:text-amber-200 glass:bg-amber-400/20 glass:text-amber-200 glass:border glass:border-amber-300/30 glass:rounded-full';
+      return 'bg-amber-50 dark:bg-amber-900/35 text-amber-800 dark:text-amber-200 border border-amber-200 dark:border-amber-700/50 glass:bg-amber-400/15 glass:text-amber-200 glass:border-amber-300/30 rounded-md';
     case 'CLOSED':
-      return 'bg-green-100 dark:bg-green-900 text-green-700 dark:text-green-200 glass:bg-emerald-400/20 glass:text-emerald-200 glass:border glass:border-emerald-300/30 glass:rounded-full';
+      return 'bg-emerald-50 dark:bg-emerald-900/35 text-emerald-700 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-700/50 glass:bg-emerald-400/15 glass:text-emerald-200 glass:border-emerald-300/30 rounded-md';
     case 'PAUSED':
-      return 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 glass:bg-white/10 glass:text-glass-on-surface-variant glass:border glass:border-white/15 glass:rounded-full';
+      return 'bg-slate-100 dark:bg-slate-700/70 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-600 glass:bg-white/10 glass:text-glass-on-surface-variant glass:border-white/15 rounded-md';
     default:
-      return 'bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-200 glass:bg-sky-400/20 glass:text-sky-200 glass:border glass:border-sky-300/30 glass:rounded-full';
+      return 'bg-teal-50 dark:bg-teal-950/50 text-teal-800 dark:text-teal-200 border border-teal-200 dark:border-teal-800/50 glass:bg-teal-400/15 glass:text-teal-200 glass:border-teal-300/30 rounded-md';
   }
 };
 

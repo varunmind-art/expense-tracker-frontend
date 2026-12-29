@@ -102,7 +102,7 @@ const ModeFormFields = ({ value, onChange, disabled, idPrefix }) => (
       <div
         role="group"
         aria-label="Settlement type"
-        className="inline-flex rounded-full p-0.5 bg-gray-100 dark:bg-gray-700/80 glass:bg-white/10 glass:border glass:border-white/20"
+        className="inline-flex rounded-lg p-1 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 glass:bg-white/[0.06] glass:border-white/15"
       >
         {[
           { isDigital: true, label: 'Digital' },
@@ -116,10 +116,10 @@ const ModeFormFields = ({ value, onChange, disabled, idPrefix }) => (
               disabled={disabled}
               onClick={() => onChange({ ...value, isDigital: opt.isDigital })}
               aria-pressed={active}
-              className={`px-3 py-1 rounded-full text-xs font-medium transition-colors ${
+              className={`px-3 py-1 rounded-md text-xs font-medium transition-colors ${
                 active
-                  ? 'bg-white text-blue-600 shadow-sm dark:bg-gray-900 dark:text-blue-400 glass:bg-white glass:text-[#2f3131]'
-                  : 'text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white glass:text-white/80 glass:hover:text-white'
+                  ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white glass:bg-white glass:text-slate-900'
+                  : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white glass:text-slate-300 glass:hover:text-white'
               }`}
             >
               {opt.label}

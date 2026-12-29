@@ -81,7 +81,7 @@ const PaymentMethodDrawer = ({ selected, mode, expenses, periodLabel, onClose })
             type="button"
             onClick={onClose}
             aria-label="Close payment breakdown drawer"
-            className="touch-target inline-flex items-center justify-center rounded-full p-1.5 text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-white glass:text-white/80 glass:hover:text-white glass:hover:bg-white/10"
+            className="touch-target inline-flex items-center justify-center rounded-lg p-2 text-slate-500 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-700 glass:text-slate-300 glass:hover:text-white glass:hover:bg-white/10"
           >
             <XMarkIcon className="h-5 w-5" />
           </button>
@@ -223,20 +223,20 @@ const PaymentMethodBreakdown = ({ expenses = [], accounts = [], periodLabel = ''
 
   if (breakdown.totalCount === 0) {
     return (
-      <div className="glass-surface cq-card p-5 glass:p-6">
+      <div className="glass-surface cq-card p-4 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-          <h3 className="section-title text-gray-800 dark:text-white glass:text-white glass-text-shadow">
+          <h3 className="section-title text-slate-900 dark:text-white glass:text-white">
             Payment methods
           </h3>
           <button
             type="button"
             onClick={() => navigate('/accounts?tab=modes')}
-            className="text-xs font-medium text-blue-600 dark:text-blue-400 glass:text-glass-secondary hover:underline"
+            className="text-xs font-medium text-teal-700 dark:text-sky-400 glass:text-sky-300 hover:underline"
           >
             Manage modes
           </button>
         </div>
-        <p className="text-sm text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant">
+        <p className="text-sm text-slate-500 dark:text-slate-400 glass:text-slate-400">
           No expenses logged in this period yet. Tag UPI, card, cash, or account when adding expenses to see payment analytics here.
         </p>
       </div>
@@ -245,25 +245,25 @@ const PaymentMethodBreakdown = ({ expenses = [], accounts = [], periodLabel = ''
 
   return (
     <>
-      <section className="glass-surface cq-card p-5 glass:p-6 space-y-4">
+      <section className="glass-surface cq-card p-4 sm:p-6 space-y-4">
         {/* Header row */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 className="section-title text-gray-800 dark:text-white glass:text-white glass-text-shadow">
+            <h3 className="section-title text-slate-900 dark:text-white glass:text-white">
               Payment methods
             </h3>
-            <p className="text-xs text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant mt-0.5 tabular-nums">
+            <p className="text-xs text-slate-500 dark:text-slate-400 glass:text-slate-400 mt-0.5 tabular-nums">
               {breakdown.taggedPct >= 99.5
                 ? `100% of ${breakdown.totalCount} transactions tagged`
                 : `${breakdown.taggedPct.toFixed(0)}% tagged (${breakdown.taggedCount} of ${breakdown.totalCount})`}
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-3">
             <div
               role="group"
               aria-label="Payment breakdown grouping"
-              className="inline-flex rounded-full p-0.5 bg-gray-100 dark:bg-gray-700/80 glass:bg-white/10 glass:border glass:border-white/20"
+              className="inline-flex rounded-lg p-1 bg-slate-100 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 glass:bg-white/[0.06] glass:border-white/15"
             >
               {[
                 { key: 'channel', label: 'By mode' },
@@ -274,10 +274,10 @@ const PaymentMethodBreakdown = ({ expenses = [], accounts = [], periodLabel = ''
                   type="button"
                   onClick={() => switchMode(opt.key)}
                   aria-pressed={mode === opt.key}
-                  className={`px-3 py-1 rounded-full text-xs font-medium transition-colors ${
+                  className={`px-3 py-1 rounded-md text-xs font-medium transition-colors ${
                     mode === opt.key
-                      ? 'bg-white text-blue-600 shadow-sm dark:bg-gray-900 dark:text-blue-400 glass:bg-white glass:text-[#2f3131]'
-                      : 'text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white glass:text-white/75 glass:hover:text-white'
+                      ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white glass:bg-white/20 glass:text-white'
+                      : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white glass:text-slate-300 glass:hover:text-white'
                   }`}
                 >
                   {opt.label}
@@ -288,49 +288,49 @@ const PaymentMethodBreakdown = ({ expenses = [], accounts = [], periodLabel = ''
             <button
               type="button"
               onClick={() => navigate('/accounts?tab=modes')}
-              className="text-xs font-medium text-gray-600 dark:text-gray-300 glass:text-glass-on-surface-variant hover:text-blue-600 dark:hover:text-blue-400 glass:hover:text-white hover:underline"
+              className="text-xs font-medium text-slate-600 dark:text-slate-300 glass:text-slate-300 hover:text-teal-700 dark:hover:text-sky-400 glass:hover:text-white hover:underline"
             >
               Manage modes
             </button>
             <button
               type="button"
               onClick={() => navigate('/expenses?view=insights')}
-              className="text-xs font-medium text-blue-600 dark:text-blue-400 glass:text-glass-secondary hover:underline"
+              className="text-xs font-medium text-teal-700 dark:text-sky-400 glass:text-sky-300 hover:underline"
             >
               Full insights →
             </button>
           </div>
         </div>
 
-        {/* High-signal analytical callout strip */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div className="rounded-xl bg-gray-50/90 dark:bg-gray-700/40 glass:bg-white/[0.06] glass:border glass:border-white/10 px-3.5 py-2.5">
-            <p className="text-xs text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant">
+        {/* Unified divided tonal callout strip */}
+        <div className="rounded-lg bg-slate-50/90 dark:bg-slate-900/45 glass:bg-white/[0.045] grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-slate-200/70 dark:divide-slate-700/70 glass:divide-white/10">
+          <div className="p-3">
+            <p className="text-xs text-slate-500 dark:text-slate-400 glass:text-slate-400">
               Top by spend
             </p>
-            <p className="text-sm font-semibold text-gray-800 dark:text-white glass:text-white mt-0.5 truncate tabular-nums">
+            <p className="text-sm font-semibold text-slate-900 dark:text-white glass:text-white mt-1 truncate tabular-nums">
               {breakdown.topMethod
                 ? `${breakdown.topMethod.icon} ${breakdown.topMethod.label} · ${breakdown.topMethod.sharePct.toFixed(1)}%`
                 : '—'}
             </p>
           </div>
 
-          <div className="rounded-xl bg-gray-50/90 dark:bg-gray-700/40 glass:bg-white/[0.06] glass:border glass:border-white/10 px-3.5 py-2.5">
-            <p className="text-xs text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant">
+          <div className="p-3">
+            <p className="text-xs text-slate-500 dark:text-slate-400 glass:text-slate-400">
               Most frequent
             </p>
-            <p className="text-sm font-semibold text-gray-800 dark:text-white glass:text-white mt-0.5 truncate tabular-nums">
+            <p className="text-sm font-semibold text-slate-900 dark:text-white glass:text-white mt-1 truncate tabular-nums">
               {breakdown.mostFrequent
                 ? `${breakdown.mostFrequent.icon} ${breakdown.mostFrequent.label} · ${breakdown.mostFrequent.count} txns`
                 : '—'}
             </p>
           </div>
 
-          <div className="rounded-xl bg-gray-50/90 dark:bg-gray-700/40 glass:bg-white/[0.06] glass:border glass:border-white/10 px-3.5 py-2.5">
-            <p className="text-xs text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant">
+          <div className="p-3">
+            <p className="text-xs text-slate-500 dark:text-slate-400 glass:text-slate-400">
               {breakdown.creditCardAmount > 0 ? 'Credit card share' : 'Digital share'}
             </p>
-            <p className="text-sm font-semibold text-gray-800 dark:text-white glass:text-white mt-0.5 truncate tabular-nums">
+            <p className="text-sm font-semibold text-slate-900 dark:text-white glass:text-white mt-1 truncate tabular-nums">
               {breakdown.creditCardAmount > 0
                 ? `${formatIndianCurrency(breakdown.creditCardAmount)} · ${breakdown.creditCardSharePct.toFixed(1)}%`
                 : breakdown.digitalSharePct !== null
@@ -343,7 +343,7 @@ const PaymentMethodBreakdown = ({ expenses = [], accounts = [], periodLabel = ''
         {/* Proportional stacked distribution bar */}
         <div>
           <div
-            className="w-full h-3.5 rounded-full bg-gray-200 dark:bg-gray-700 glass:bg-white/10 glass:ring-1 glass:ring-white/15 overflow-hidden flex"
+            className="w-full h-3 rounded-md bg-slate-200 dark:bg-slate-700 glass:bg-white/10 overflow-hidden flex"
             onMouseLeave={() => setHoveredKey(null)}
           >
             {breakdown.items.map((item) => {
@@ -369,25 +369,25 @@ const PaymentMethodBreakdown = ({ expenses = [], accounts = [], periodLabel = ''
             })}
           </div>
 
-          {/* Fixed-height hover readout (zero layout shift!) */}
-          <div className="mt-2.5 min-h-[2.125rem] px-3 py-1.5 rounded-xl bg-gray-50/90 dark:bg-gray-700/40 glass:bg-white/[0.06] glass:border glass:border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs">
+          {/* Fixed-height hover readout */}
+          <div className="mt-3 min-h-[2.25rem] px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-900/45 glass:bg-white/[0.045] flex flex-wrap items-center justify-between gap-2 text-xs">
             {activeItem ? (
               <>
-                <span className="inline-flex items-center gap-2 text-gray-700 dark:text-gray-200 glass:text-white tabular-nums">
+                <span className="inline-flex items-center gap-2 text-slate-700 dark:text-slate-200 glass:text-white tabular-nums">
                   <span
                     className="w-2.5 h-2.5 rounded-full shrink-0"
                     style={{ backgroundColor: isGlass ? activeItem.color : activeItem.classicColor }}
                   />
-                  <strong>{activeItem.label}:</strong> {formatIndianCurrency(activeItem.amount)} (
+                  <strong className="font-semibold">{activeItem.label}:</strong> {formatIndianCurrency(activeItem.amount)} (
                   {activeItem.sharePct.toFixed(1)}%) · avg {formatIndianCurrency(activeItem.avgTicket)}
                 </span>
-                <span className="text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant tabular-nums">
+                <span className="text-slate-500 dark:text-slate-400 glass:text-slate-400 tabular-nums">
                   Largest: {formatIndianCurrency(activeItem.maxTicket)}
                 </span>
               </>
             ) : (
-              <span className="text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant">
-                Click any payment method below to inspect its transactions & categories
+              <span className="text-slate-500 dark:text-slate-400 glass:text-slate-400">
+                Click any payment method below to inspect its transactions &amp; categories
               </span>
             )}
           </div>
@@ -408,34 +408,34 @@ const PaymentMethodBreakdown = ({ expenses = [], accounts = [], periodLabel = ''
                 onMouseEnter={() => setHoveredKey(item.key)}
                 onFocus={() => setHoveredKey(item.key)}
                 onClick={() => setSelectedItem(item)}
-                className={`text-left rounded-xl p-3 border transition-colors ${
+                className={`text-left rounded-lg p-3 transition-colors ${
                   isHighlighted
-                    ? 'bg-blue-50/70 border-blue-200 dark:bg-gray-700/70 dark:border-blue-500/40 glass:bg-white/15 glass:border-white/30'
-                    : 'bg-gray-50/60 border-gray-200/70 hover:bg-gray-50 dark:bg-gray-700/30 dark:border-gray-700 dark:hover:bg-gray-700/50 glass:bg-white/[0.05] glass:border-white/10 glass:hover:bg-white/10'
+                    ? 'bg-teal-50/70 dark:bg-slate-700/70 glass:bg-white/12'
+                    : 'bg-slate-50/75 hover:bg-slate-100/80 dark:bg-slate-900/40 dark:hover:bg-slate-700/50 glass:bg-white/[0.045] glass:hover:bg-white/[0.09]'
                 }`}
               >
                 <div className="flex items-start justify-between gap-3 mb-2">
                   <div className="min-w-0">
-                    <p className="text-sm font-semibold text-gray-800 dark:text-white glass:text-white truncate">
+                    <p className="text-sm font-medium text-slate-900 dark:text-white glass:text-white truncate">
                       <span className="mr-1.5" aria-hidden="true">{item.icon}</span>
                       {item.label}
                     </p>
-                    <p className="text-xs text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant tabular-nums">
+                    <p className="text-xs text-slate-500 dark:text-slate-400 glass:text-slate-400 tabular-nums mt-0.5">
                       {item.count} txn{item.count === 1 ? '' : 's'} · avg {formatIndianCurrency(item.avgTicket)}
                       {item.sublabel ? ` · ${item.sublabel}` : ''}
                     </p>
                   </div>
                   <div className="text-right shrink-0 tabular-nums">
-                    <p className="text-sm font-bold text-gray-800 dark:text-white glass:text-white">
+                    <p className="text-sm font-semibold text-slate-900 dark:text-white glass:text-white">
                       {formatIndianCurrency(item.amount)}
                     </p>
-                    <p className="text-xs font-medium text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant">
+                    <p className="text-xs text-slate-500 dark:text-slate-400 glass:text-slate-400">
                       {item.sharePct.toFixed(1)}%
                     </p>
                   </div>
                 </div>
 
-                <div className="w-full h-1.5 rounded-full bg-gray-200 dark:bg-gray-600 glass:bg-white/10 overflow-hidden">
+                <div className="w-full h-1.5 rounded-full bg-slate-200 dark:bg-slate-700 glass:bg-white/10 overflow-hidden">
                   <div
                     className="h-full rounded-full transition-[width] duration-500"
                     style={{

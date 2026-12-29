@@ -7,33 +7,44 @@ const THEME_OPTIONS = [
   { key: 'glass', label: 'Glass', icon: SparklesIcon },
 ];
 
-const PALETTE_OPTIONS = [
-  {
-    key: 'aurora',
-    label: 'Aurora',
-    title: 'Aurora palette (Indigo · Violet · Pink)',
-    swatch: 'from-blue-600 via-purple-600 to-pink-500',
-  },
-  {
-    key: 'fintech',
-    label: 'Fintech',
-    title: 'Fintech palette (Deep Navy · Indigo · Emerald)',
-    swatch: 'from-slate-800 via-indigo-700 to-emerald-500',
-  },
-];
-
 const ThemeToggle = ({ showLabels = false }) => {
-  const { theme, setTheme, isGlass, glassPalette, setGlassPalette, livePulse, toggleLivePulse } =
-    useTheme();
+  const {
+    theme,
+    setTheme,
+    isGlass,
+    glassPalette,
+    setGlassPalette,
+    isClassicLook,
+    livePulse,
+    toggleLivePulse,
+  } = useTheme();
   const labelClass = showLabels ? 'inline' : 'hidden xl:inline';
   const paletteLabelClass = showLabels ? 'inline' : 'hidden 2xl:inline';
+  const paletteOptions = [
+    {
+      key: 'aurora',
+      label: isClassicLook ? 'Aurora' : 'Ocean',
+      title: isClassicLook
+        ? 'Aurora palette (Indigo · Violet · Pink)'
+        : 'Slate Ocean glass backdrop',
+      swatch: isClassicLook
+        ? 'bg-gradient-to-tr from-blue-600 via-purple-600 to-pink-500'
+        : 'bg-sky-600',
+    },
+    {
+      key: 'fintech',
+      label: 'Fintech',
+      title: 'Fintech Emerald glass backdrop',
+      swatch: 'bg-emerald-600',
+    },
+  ];
 
   return (
-    <div className="flex items-center gap-1.5">
+    <div className="flex items-center gap-2">
       <div
         role="group"
         aria-label="Theme selector"
-        className="inline-flex items-center p-0.5 rounded-full bg-gray-100 dark:bg-gray-700/80 glass:bg-white/10 glass:border glass:border-white/20 glass:backdrop-blur-md"
+        className="inline-flex items-center p-1 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 glass:bg-white/[0.06] glass:border-white/15"
       >
         {THEME_OPTIONS.map((option) => {
           const Icon = option.icon;
@@ -45,13 +56,13 @@ const ThemeToggle = ({ showLabels = false }) => {
               onClick={() => setTheme(option.key)}
               aria-pressed={active}
               title={`${option.label} theme`}
-              className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium transition ${
+              className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-md text-xs font-medium transition-colors ${
                 active
-                  ? 'bg-white text-blue-600 shadow-sm dark:bg-gray-900 dark:text-blue-400 glass:bg-white glass:text-[#2f3131] glass:shadow'
-                  : 'text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white glass:text-white/75 glass:hover:text-white'
+                  ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white glass:bg-white glass:text-slate-900'
+                  : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white glass:text-slate-300 glass:hover:text-white'
               }`}
             >
-              <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+              <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span className={labelClass}>{option.label}</span>
             </button>
           );
@@ -62,9 +73,9 @@ const ThemeToggle = ({ showLabels = false }) => {
         <div
           role="group"
           aria-label="Glass backdrop palette"
-          className="inline-flex items-center p-0.5 rounded-full bg-white/10 border border-white/20 backdrop-blur-md"
+          className="inline-flex items-center p-1 rounded-lg bg-white/[0.06] border border-white/15"
         >
-          {PALETTE_OPTIONS.map((option) => {
+          {paletteOptions.map((option) => {
             const active = glassPalette === option.key;
             return (
               <button
@@ -73,14 +84,14 @@ const ThemeToggle = ({ showLabels = false }) => {
                 onClick={() => setGlassPalette(option.key)}
                 aria-pressed={active}
                 title={option.title}
-                className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-[11px] font-medium transition ${
+                className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-md text-xs font-medium transition-colors ${
                   active
-                    ? 'bg-white/20 text-white shadow-sm'
-                    : 'text-white/65 hover:text-white'
+                    ? 'bg-white/20 text-white'
+                    : 'text-slate-300 hover:text-white'
                 }`}
               >
                 <span
-                  className={`h-2.5 w-2.5 rounded-full bg-gradient-to-tr ${option.swatch} ring-1 ring-white/40`}
+                  className={`h-2 w-2 rounded-full ${option.swatch}`}
                   aria-hidden="true"
                 />
                 <span className={paletteLabelClass}>{option.label}</span>
@@ -93,18 +104,18 @@ const ThemeToggle = ({ showLabels = false }) => {
             aria-pressed={livePulse}
             title={
               livePulse
-                ? 'Live Energy Pulse on — backdrop shifts with your monthly health'
-                : 'Live Energy Pulse off — static backdrop'
+                ? 'Live mood tint on — subtle backdrop shifts with monthly health'
+                : 'Live mood tint off — static backdrop'
             }
-            className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-[11px] font-medium transition ${
+            className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-md text-xs font-medium transition-colors ${
               livePulse
-                ? 'bg-emerald-400/20 text-emerald-200 ring-1 ring-emerald-300/35'
-                : 'text-white/55 hover:text-white'
+                ? 'bg-emerald-400/20 text-emerald-200'
+                : 'text-slate-400 hover:text-white'
             }`}
           >
             <span
               className={`h-2 w-2 rounded-full ${
-                livePulse ? 'bg-emerald-300 animate-pulse' : 'bg-white/40'
+                livePulse ? 'bg-emerald-400' : 'bg-white/35'
               }`}
               aria-hidden="true"
             />

@@ -154,8 +154,8 @@ const BudgetManager = () => {
           </p>
         </div>
         {reimbursablePending > 0 && (
-          <div className="glass-subcard px-3.5 py-2 text-xs text-amber-700 dark:text-amber-300 glass:text-amber-200 tabular-nums">
-            🤝 {formatIndianCurrency(reimbursablePending)} owed to you excluded from budget spend
+          <div className="glass-subcard px-4 py-2 text-xs text-amber-800 dark:text-amber-200 glass:text-amber-200 tabular-nums">
+            {formatIndianCurrency(reimbursablePending)} owed to you excluded from budget spend
           </div>
         )}
       </div>
@@ -236,15 +236,15 @@ const BudgetManager = () => {
             return (
               <div
                 key={b.id}
-                className="glass-surface p-5 space-y-3"
+                className="glass-surface p-4 sm:p-6 space-y-3"
               >
                 <div className="flex justify-between items-start gap-2">
                   <div>
-                    <p className="font-semibold text-gray-800 dark:text-white glass:text-white flex items-center gap-2">
+                    <p className="font-semibold text-slate-900 dark:text-white glass:text-white flex flex-wrap items-center gap-2">
                       <span>{b.category?.icon} {b.category?.name}</span>
                       {b.rolloverEnabled && b.period === 'MONTHLY' && (
-                        <span className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-100 text-emerald-700 dark:bg-emerald-900/60 dark:text-emerald-200 glass:bg-emerald-400/20 glass:text-emerald-200">
-                          ♻️ Rollover
+                        <span className="px-2 py-0.5 rounded-md text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-200 dark:border-emerald-800/50 glass:bg-emerald-400/15 glass:text-emerald-200 glass:border-emerald-300/30">
+                          Rollover
                         </span>
                       )}
                     </p>

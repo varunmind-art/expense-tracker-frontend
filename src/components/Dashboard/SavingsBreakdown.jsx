@@ -3,7 +3,7 @@ import { formatIndianCurrency } from '../../utils/helpers';
 import { useTheme } from '../../context/ThemeContext';
 import { getChartTheme, GLASS_EXPENSE_COLORS } from '../../utils/chartTheme';
 
-const CLASSIC_COLORS = ['#10B981', '#3B82F6', '#8B5CF6', '#F59E0B', '#EF4444', '#06B6D4', '#EC4899', '#84CC16'];
+const CLASSIC_COLORS = ['#059669', '#0D9488', '#0284C7', '#D97706', '#2563EB', '#0891B2', '#475569', '#65A30D'];
 
 const SavingsBreakdown = ({ summary }) => {
   const { isGlass, darkMode, glassPalette } = useTheme();
@@ -20,11 +20,11 @@ const SavingsBreakdown = ({ summary }) => {
 
   if (data.length === 0) {
     return (
-      <div className="glass-surface p-4 glass:p-5 flex flex-col">
-        <h3 className="text-lg font-semibold text-gray-800 dark:text-white glass:text-white glass-text-shadow mb-4">
+      <div className="glass-surface p-4 sm:p-6 flex flex-col">
+        <h3 className="section-title text-slate-900 dark:text-white glass:text-white mb-4">
           Savings Breakdown
         </h3>
-        <div className="flex-1 flex items-center justify-center text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant py-8">
+        <div className="flex-1 flex items-center justify-center text-sm text-slate-500 dark:text-slate-400 glass:text-slate-400 py-8">
           No savings logged this month
         </div>
       </div>
@@ -32,12 +32,12 @@ const SavingsBreakdown = ({ summary }) => {
   }
 
   return (
-    <div className="glass-surface p-4 glass:p-5">
-      <div className="flex items-center justify-between mb-2">
-        <h3 className="text-lg font-semibold text-gray-800 dark:text-white glass:text-white glass-text-shadow">
+    <div className="glass-surface p-4 sm:p-6">
+      <div className="flex items-baseline justify-between mb-4">
+        <h3 className="section-title text-slate-900 dark:text-white glass:text-white">
           Savings Breakdown
         </h3>
-        <span className="text-sm font-semibold text-green-600 dark:text-green-400 glass:text-emerald-300 tabular-nums">
+        <span className="text-sm font-semibold text-emerald-700 dark:text-emerald-400 glass:text-emerald-300 tabular-nums">
           {formatIndianCurrency(total)}
         </span>
       </div>

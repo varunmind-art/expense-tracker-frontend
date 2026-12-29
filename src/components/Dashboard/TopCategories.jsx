@@ -11,39 +11,44 @@ const TopCategories = ({ expenses, onSelectCategory }) => {
 
   if (sorted.length === 0) {
     return (
-      <div className="glass-surface p-4 glass:p-5 text-center text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant">
-        No data
+      <div className="glass-surface p-4 sm:p-6">
+        <h3 className="section-title text-slate-900 dark:text-white glass:text-white mb-4">
+          Top Spending Categories
+        </h3>
+        <p className="text-sm text-slate-500 dark:text-slate-400 glass:text-slate-400 text-center py-6">
+          No category spending recorded for this period.
+        </p>
       </div>
     );
   }
 
   return (
-    <div className="glass-surface p-4 glass:p-5">
+    <div className="glass-surface p-4 sm:p-6">
       <div className="flex items-baseline justify-between gap-2 mb-4">
-        <h3 className="text-lg font-semibold text-gray-800 dark:text-white glass:text-white glass-text-shadow">
+        <h3 className="section-title text-slate-900 dark:text-white glass:text-white">
           Top Spending Categories
         </h3>
         {onSelectCategory && (
-          <span className="text-xs text-gray-400 dark:text-gray-500 glass:text-glass-on-surface-variant">
+          <span className="text-xs text-slate-500 dark:text-slate-400 glass:text-slate-400">
             Click to inspect
           </span>
         )}
       </div>
-      <ul className="space-y-1.5">
+      <ul className="divide-y divide-slate-200/80 dark:divide-slate-700/80 glass:divide-white/10">
         {sorted.map(([name, amount], idx) => (
-          <li key={name} className="border-b dark:border-gray-700 glass:border-white/10 last:border-b-0">
+          <li key={name}>
             <button
               type="button"
               onClick={() => onSelectCategory?.(name)}
-              className="w-full flex justify-between items-center py-2 px-2 -mx-2 rounded-xl text-left hover:bg-gray-50 dark:hover:bg-gray-700/60 glass:hover:bg-white/10 transition-colors"
+              className="w-full flex justify-between items-center py-3 px-2 -mx-2 rounded-lg text-left hover:bg-slate-50 dark:hover:bg-slate-700/50 glass:hover:bg-white/[0.06] transition-colors"
             >
-              <span className="text-gray-700 dark:text-gray-300 glass:text-glass-on-surface glass:font-medium">
-                <span className="text-gray-400 dark:text-gray-500 glass:text-glass-on-surface-variant mr-1.5 tabular-nums">
+              <span className="text-sm text-slate-700 dark:text-slate-200 glass:text-slate-200 font-medium truncate">
+                <span className="text-slate-400 dark:text-slate-500 glass:text-slate-400 mr-2 tabular-nums font-normal">
                   {idx + 1}.
                 </span>
                 {name}
               </span>
-              <span className="font-semibold text-gray-800 dark:text-white glass:text-white tabular-nums">
+              <span className="text-sm font-semibold text-slate-900 dark:text-white glass:text-white tabular-nums shrink-0 ml-3">
                 {formatIndianCurrency(amount)}
               </span>
             </button>

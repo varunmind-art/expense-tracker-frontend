@@ -37,21 +37,21 @@ const WEEKDAY_HEADERS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const SOURCE_META = Object.freeze({
   CARD_STATEMENT: {
     label: 'Card Bill',
-    dot: 'bg-indigo-500 glass:bg-indigo-400',
+    dot: 'bg-sky-600 glass:bg-sky-400',
     badge:
-      'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-900/30 dark:text-indigo-200 dark:border-indigo-700/50 glass:bg-indigo-400/15 glass:text-indigo-200 glass:border-indigo-300/30',
+      'bg-sky-50 text-sky-800 border-sky-200 dark:bg-sky-950/50 dark:text-sky-200 dark:border-sky-800/50 glass:bg-sky-400/15 glass:text-sky-200 glass:border-sky-300/30',
   },
   LOAN_EMI: {
     label: 'Loan EMI',
-    dot: 'bg-violet-500 glass:bg-violet-400',
+    dot: 'bg-teal-600 glass:bg-emerald-400',
     badge:
-      'bg-violet-50 text-violet-700 border-violet-200 dark:bg-violet-900/30 dark:text-violet-200 dark:border-violet-700/50 glass:bg-violet-400/15 glass:text-violet-200 glass:border-violet-300/30',
+      'bg-teal-50 text-teal-800 border-teal-200 dark:bg-teal-950/50 dark:text-teal-200 dark:border-teal-800/50 glass:bg-teal-400/15 glass:text-teal-200 glass:border-teal-300/30',
   },
   RECURRING_RULE: {
     label: 'Recurring',
-    dot: 'bg-sky-500 glass:bg-sky-400',
+    dot: 'bg-slate-500 glass:bg-slate-300',
     badge:
-      'bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-900/30 dark:text-sky-200 dark:border-sky-700/50 glass:bg-sky-400/15 glass:text-sky-200 glass:border-sky-300/30',
+      'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 glass:bg-white/10 glass:text-slate-200 glass:border-white/15',
   },
 });
 
@@ -280,10 +280,10 @@ const BillCalendarPage = () => {
           <button
             type="button"
             onClick={() => handleTabChange('calendar')}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-sm font-medium transition-colors ${
+            className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
               activeTab === 'calendar'
-                ? 'bg-white text-blue-600 shadow-sm dark:bg-gray-700 dark:text-white glass:bg-white/20 glass:text-white'
-                : 'text-gray-600 hover:text-gray-900 dark:text-gray-300 glass:text-glass-on-surface-variant glass:hover:text-white'
+                ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white glass:bg-white/20 glass:text-white'
+                : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 glass:text-slate-300 glass:hover:text-white'
             }`}
           >
             <CalendarDaysIcon className="h-4 w-4" aria-hidden="true" />
@@ -292,17 +292,17 @@ const BillCalendarPage = () => {
           <button
             type="button"
             onClick={() => handleTabChange('radar')}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-sm font-medium transition-colors ${
+            className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
               activeTab === 'radar'
-                ? 'bg-white text-blue-600 shadow-sm dark:bg-gray-700 dark:text-white glass:bg-white/20 glass:text-white'
-                : 'text-gray-600 hover:text-gray-900 dark:text-gray-300 glass:text-glass-on-surface-variant glass:hover:text-white'
+                ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white glass:bg-white/20 glass:text-white'
+                : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 glass:text-slate-300 glass:hover:text-white'
             }`}
           >
             <SparklesIcon className="h-4 w-4" aria-hidden="true" />
             <span>Subscription Radar</span>
             {radarData?.summary &&
               radarData.summary.priceHikeCount + visibleDuplicateCharges.length > 0 && (
-                <span className="px-1.5 py-0.2 text-[10px] font-bold rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-200 glass:bg-amber-400/20 glass:text-amber-200 tabular-nums">
+                <span className="px-1.5 py-0.5 text-[11px] font-semibold rounded-md bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-200 glass:bg-amber-400/20 glass:text-amber-200 tabular-nums">
                   {radarData.summary.priceHikeCount + visibleDuplicateCharges.length}
                 </span>
               )}
@@ -315,17 +315,17 @@ const BillCalendarPage = () => {
           {/* Controls */}
           <div className="glass-surface p-4 flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2">
-              <div className="inline-flex rounded-xl border border-gray-200 dark:border-gray-700 glass:border-white/20 p-0.5 bg-gray-100/80 dark:bg-gray-800/70 glass:bg-white/[0.06]">
+              <div className="inline-flex rounded-lg border border-slate-200 dark:border-slate-700 glass:border-white/15 p-1 bg-slate-100 dark:bg-slate-800 glass:bg-white/[0.06]">
                 <button
                   type="button"
                   onClick={() => {
                     setViewMode('month');
                     setSelectedDateKey(null);
                   }}
-                  className={`px-3 py-1 text-xs font-semibold rounded-lg transition-colors ${
+                  className={`px-3 py-1 text-xs font-medium rounded-md transition-colors ${
                     viewMode === 'month'
-                      ? 'bg-white text-blue-600 shadow-sm dark:bg-gray-700 dark:text-white glass:bg-white/20 glass:text-white'
-                      : 'text-gray-600 dark:text-gray-300 glass:text-glass-on-surface-variant'
+                      ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white glass:bg-white/20 glass:text-white'
+                      : 'text-slate-600 dark:text-slate-300 glass:text-slate-300'
                   }`}
                 >
                   Month Grid
@@ -336,10 +336,10 @@ const BillCalendarPage = () => {
                     setViewMode('rolling');
                     setSelectedDateKey(null);
                   }}
-                  className={`px-3 py-1 text-xs font-semibold rounded-lg transition-colors ${
+                  className={`px-3 py-1 text-xs font-medium rounded-md transition-colors ${
                     viewMode === 'rolling'
-                      ? 'bg-white text-blue-600 shadow-sm dark:bg-gray-700 dark:text-white glass:bg-white/20 glass:text-white'
-                      : 'text-gray-600 dark:text-gray-300 glass:text-glass-on-surface-variant'
+                      ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white glass:bg-white/20 glass:text-white'
+                      : 'text-slate-600 dark:text-slate-300 glass:text-slate-300'
                   }`}
                 >
                   Rolling Horizon
@@ -445,30 +445,30 @@ const BillCalendarPage = () => {
                 </p>
               </div>
               <div className="glass-surface p-4 space-y-1 text-xs">
-                <div className="flex items-center justify-between">
-                  <span className="inline-flex items-center gap-1.5 text-gray-600 dark:text-gray-300 glass:text-glass-on-surface-variant">
-                    <span className="h-2 w-2 rounded-full bg-indigo-500 glass:bg-indigo-400" />
+                  <div className="flex items-center justify-between">
+                  <span className="inline-flex items-center gap-2 text-slate-600 dark:text-slate-300 glass:text-slate-300">
+                    <span className="h-2 w-2 rounded-full bg-sky-600 glass:bg-sky-400" />
                     Card Bills ({summary.bySource?.CARD_STATEMENT?.count || 0})
                   </span>
-                  <span className="font-semibold text-gray-900 dark:text-white glass:text-white tabular-nums">
+                  <span className="font-semibold text-slate-900 dark:text-white glass:text-white tabular-nums">
                     {formatIndianCurrency(summary.bySource?.CARD_STATEMENT?.amount || 0)}
                   </span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="inline-flex items-center gap-1.5 text-gray-600 dark:text-gray-300 glass:text-glass-on-surface-variant">
-                    <span className="h-2 w-2 rounded-full bg-violet-500 glass:bg-violet-400" />
+                  <span className="inline-flex items-center gap-2 text-slate-600 dark:text-slate-300 glass:text-slate-300">
+                    <span className="h-2 w-2 rounded-full bg-teal-600 glass:bg-emerald-400" />
                     Loan EMIs ({summary.bySource?.LOAN_EMI?.count || 0})
                   </span>
-                  <span className="font-semibold text-gray-900 dark:text-white glass:text-white tabular-nums">
+                  <span className="font-semibold text-slate-900 dark:text-white glass:text-white tabular-nums">
                     {formatIndianCurrency(summary.bySource?.LOAN_EMI?.amount || 0)}
                   </span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="inline-flex items-center gap-1.5 text-gray-600 dark:text-gray-300 glass:text-glass-on-surface-variant">
-                    <span className="h-2 w-2 rounded-full bg-sky-500 glass:bg-sky-400" />
+                  <span className="inline-flex items-center gap-2 text-slate-600 dark:text-slate-300 glass:text-slate-300">
+                    <span className="h-2 w-2 rounded-full bg-slate-500 glass:bg-slate-300" />
                     Recurring ({summary.bySource?.RECURRING_RULE?.count || 0})
                   </span>
-                  <span className="font-semibold text-gray-900 dark:text-white glass:text-white tabular-nums">
+                  <span className="font-semibold text-slate-900 dark:text-white glass:text-white tabular-nums">
                     {formatIndianCurrency(summary.bySource?.RECURRING_RULE?.amount || 0)}
                   </span>
                 </div>
@@ -492,7 +492,7 @@ const BillCalendarPage = () => {
                     return (
                       <div
                         key={cell.key}
-                        className="h-20 sm:h-24 rounded-xl bg-gray-100/40 dark:bg-gray-800/30 glass:bg-white/[0.02]"
+                        className="h-20 sm:h-24 rounded-lg bg-slate-100/50 dark:bg-slate-800/30 glass:bg-white/[0.02]"
                       />
                     );
                   }
@@ -510,20 +510,20 @@ const BillCalendarPage = () => {
                           cur === cell.dateKey ? null : cell.dateKey
                         )
                       }
-                      className={`h-20 sm:h-24 rounded-xl p-1.5 sm:p-2 text-left flex flex-col justify-between border transition-all ${
+                      className={`h-20 sm:h-24 rounded-lg p-2 text-left flex flex-col justify-between border transition-colors ${
                         isSelected
-                          ? 'border-blue-500 bg-blue-50/80 dark:bg-blue-900/30 dark:border-blue-400 glass:bg-white/20 glass:border-white/50'
+                          ? 'border-teal-600 bg-teal-50/70 dark:bg-teal-950/40 dark:border-teal-400 glass:bg-white/15 glass:border-white/40'
                           : entry?.hasAlert
-                            ? 'border-amber-300 bg-amber-50/50 dark:border-amber-600/50 dark:bg-amber-900/15 glass:border-amber-300/40 glass:bg-amber-400/10'
-                            : 'border-gray-200/80 bg-white/70 hover:bg-gray-50 dark:border-gray-700/70 dark:bg-gray-800/50 dark:hover:bg-gray-800 glass:border-white/10 glass:bg-white/[0.05] glass:hover:bg-white/10'
+                            ? 'border-amber-300 bg-amber-50/60 dark:border-amber-600/50 dark:bg-amber-950/30 glass:border-amber-300/40 glass:bg-amber-400/10'
+                            : 'border-slate-200/80 bg-white hover:bg-slate-50 dark:border-slate-700/70 dark:bg-slate-800/50 dark:hover:bg-slate-800 glass:border-white/10 glass:bg-white/[0.04] glass:hover:bg-white/10'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-1">
                         <span
                           className={`text-xs font-semibold tabular-nums ${
                             cell.isToday
-                              ? 'px-1.5 py-0.5 rounded-md bg-blue-600 text-white glass:bg-white glass:text-[#0b1326]'
-                              : 'text-gray-700 dark:text-gray-200 glass:text-white'
+                              ? 'px-1.5 py-0.5 rounded-md bg-slate-900 text-white dark:bg-teal-500 dark:text-slate-950 glass:bg-white glass:text-slate-900'
+                              : 'text-slate-700 dark:text-slate-200 glass:text-white'
                           }`}
                         >
                           {cell.day}
@@ -613,12 +613,12 @@ const BillCalendarPage = () => {
                             <div className="space-y-1 min-w-0">
                               <div className="flex flex-wrap items-center gap-2">
                                 <span
-                                  className={`px-2 py-0.5 text-[10px] font-semibold rounded-full border ${sourceMeta.badge}`}
+                                  className={`px-2 py-0.5 text-[11px] font-medium rounded-md border ${sourceMeta.badge}`}
                                 >
                                   {sourceMeta.label}
                                 </span>
                                 <span
-                                  className={`px-2 py-0.5 text-[10px] font-semibold rounded-full border tabular-nums ${
+                                  className={`px-2 py-0.5 text-[11px] font-medium rounded-md border tabular-nums ${
                                     URGENCY_BADGE_TONES[urgencyMeta.tone]
                                   }`}
                                 >
@@ -728,7 +728,7 @@ const BillCalendarPage = () => {
                             <span className="font-semibold text-gray-900 dark:text-white glass:text-white">
                               {hike.merchant}
                             </span>
-                            <span className="text-[10px] px-2 py-0.5 rounded-full bg-gray-100 dark:bg-gray-700 glass:bg-white/10 text-gray-600 dark:text-gray-300 glass:text-glass-on-surface-variant">
+                            <span className="text-[11px] px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-700 glass:bg-white/10 text-slate-600 dark:text-slate-300 glass:text-slate-300">
                               {hike.cadence}
                             </span>
                           </div>
@@ -741,7 +741,7 @@ const BillCalendarPage = () => {
                           </p>
                         </div>
                         <div className="text-right shrink-0">
-                          <span className="inline-block px-2 py-0.5 text-xs font-bold rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200 glass:bg-amber-400/20 glass:text-amber-200 tabular-nums">
+                          <span className="inline-block px-2 py-0.5 text-xs font-semibold rounded-md bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200 glass:bg-amber-400/20 glass:text-amber-200 tabular-nums">
                             +{hike.increasePct}%
                           </span>
                           <p className="text-[11px] text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant tabular-nums mt-1">
@@ -788,7 +788,7 @@ const BillCalendarPage = () => {
                             <span className="font-semibold text-gray-900 dark:text-white glass:text-white">
                               {dup.merchant}
                             </span>
-                            <span className="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-200 glass:bg-rose-400/20 glass:text-rose-200 tabular-nums">
+                            <span className="px-2 py-0.5 text-xs font-medium rounded-md bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-200 glass:bg-rose-400/20 glass:text-rose-200 tabular-nums">
                               {dup.hoursApart}h apart
                             </span>
                           </div>
@@ -846,18 +846,18 @@ const BillCalendarPage = () => {
                             <span className="font-semibold text-gray-900 dark:text-white glass:text-white">
                               {sub.merchant}
                             </span>
-                            <span className="px-2 py-0.5 text-[10px] font-semibold rounded-full bg-indigo-50 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-200 glass:bg-indigo-400/15 glass:text-indigo-200">
+                            <span className="px-2 py-0.5 text-[11px] font-medium rounded-md bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200 glass:bg-white/10 glass:text-slate-200">
                               {sub.cadence}
                             </span>
-                            <span className="px-2 py-0.5 text-[10px] font-medium rounded-full bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-200 glass:bg-white/10 glass:text-glass-on-surface-variant">
+                            <span className="px-2 py-0.5 text-[11px] font-medium rounded-md bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300 glass:bg-white/10 glass:text-slate-300">
                               {sub.confidence} confidence
                             </span>
                             {sub.isRegistered ? (
-                              <span className="px-2 py-0.5 text-[10px] font-semibold rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-200 glass:bg-emerald-400/15 glass:text-emerald-200">
+                              <span className="px-2 py-0.5 text-[11px] font-medium rounded-md bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-200 glass:bg-emerald-400/15 glass:text-emerald-200">
                                 Tracked
                               </span>
                             ) : (
-                              <span className="px-2 py-0.5 text-[10px] font-semibold rounded-full bg-amber-50 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200 glass:bg-amber-400/15 glass:text-amber-200">
+                              <span className="px-2 py-0.5 text-[11px] font-medium rounded-md bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-200 glass:bg-amber-400/15 glass:text-amber-200">
                                 Unregistered
                               </span>
                             )}
