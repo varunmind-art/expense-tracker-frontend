@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import api from '../../api/client';
@@ -6,6 +6,11 @@ import toast from 'react-hot-toast';
 import { usePaymentModes } from '../../context/PaymentModesContext';
 import { extractExpenseTags } from '../../utils/phase2';
 import { isLikelyEmiText } from '../../utils/emiDetection';
+import {
+  fetchExpenseFormMerchants,
+  getSelectedMerchantStatus,
+  getMerchantHelperState,
+} from '../../utils/merchantOptions';
 
 const buildInitialFormData = (initialData, categories) => {
   if (initialData) {
@@ -48,8 +53,14 @@ const ExpenseFormBody = ({ onClose, onSubmit, initialData, categories, accounts 
   const [formData, setFormData] = useState(() => buildInitialFormData(initialData, categories));
   const isEditing = Boolean(initialData?.id);
 
-  // ⭐ Managed merchant list
+  // ⭐ Saved merchant list (loaded independently of tags and goals)
   const [managedMerchants, setManagedMerchants] = useState([]);
+  const [inactiveMerchants, setInactiveMerchants] = useState([]);
+  const [merchantSource, setMerchantSource] = useState('managed');
+  const [merchantsLoading, setMerchantsLoading] = useState(true);
+  const [merchantsError, setMerchantsError] = useState(null);
+  const [usedMerchantFallback, setUsedMerchantFallback] = useState(false);
+  const merchantReqIdRef = useRef(0);
   const [isAddingNew, setIsAddingNew] = useState(false);
   const [newMerchantName, setNewMerchantName] = useState('');
 
@@ -65,20 +76,64 @@ const ExpenseFormBody = ({ onClose, onSubmit, initialData, categories, accounts 
 
   const selectedCategory = categories.find((c) => c.id === formData.categoryId);
 
-  // Load managed merchants, tags, and goals when form opens
+  const applyMerchantResult = (result) => {
+    setManagedMerchants(result.merchants);
+    setInactiveMerchants(result.inactiveMerchants);
+    setMerchantSource(result.source);
+    setMerchantsError(result.error);
+    setUsedMerchantFallback(result.usedFallback);
+    setMerchantsLoading(false);
+  };
+
+  // Load saved merchants independently so slow/failing tags or goals never block the dropdown
+  useEffect(() => {
+    const reqId = ++merchantReqIdRef.current;
+    fetchExpenseFormMerchants(api).then((result) => {
+      if (merchantReqIdRef.current !== reqId) return;
+      applyMerchantResult(result);
+    });
+    return () => {
+      merchantReqIdRef.current += 1;
+    };
+  }, []);
+
+  const handleRetryMerchants = async () => {
+    const reqId = ++merchantReqIdRef.current;
+    setMerchantsLoading(true);
+    setMerchantsError(null);
+    const result = await fetchExpenseFormMerchants(api, { skipCache: true });
+    if (merchantReqIdRef.current !== reqId) return;
+    applyMerchantResult(result);
+  };
+
+  // Load tags independently
   useEffect(() => {
     let cancelled = false;
-    Promise.all([
-      api.get('/merchant-list').catch(() => ({ data: [] })),
-      api.get('/tags').catch(() => ({ data: [] })),
-      api.get('/goals').catch(() => ({ data: { goals: [] } })),
-    ]).then(([merRes, tagRes, goalRes]) => {
-      if (cancelled) return;
-      setManagedMerchants(merRes.data || []);
-      setAvailableTags(tagRes.data || []);
-      setGoals((goalRes.data?.goals || []).filter((g) => g.status !== 'PAUSED'));
-    });
-    return () => { cancelled = true; };
+    api
+      .get('/tags')
+      .then((res) => {
+        if (!cancelled) setAvailableTags(res.data || []);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Load goals independently
+  useEffect(() => {
+    let cancelled = false;
+    api
+      .get('/goals')
+      .then((res) => {
+        if (!cancelled) {
+          setGoals((res.data?.goals || []).filter((g) => g.status !== 'PAUSED'));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const activeMerchantText = (isAddingNew ? newMerchantName : formData.merchant).trim();
@@ -287,9 +342,20 @@ const ExpenseFormBody = ({ onClose, onSubmit, initialData, categories, accounts 
   const categoryType = selectedCategory?.type || 'EXPENSE';
   const typeOverridden = categoryType !== formData.type;
 
-  // Is current merchant not in the managed list?
-  const merchantNotInList =
-    formData.merchant && !managedMerchants.some((m) => m.name === formData.merchant);
+  // Is current merchant missing from the active dropdown list?
+  const merchantStatus = getSelectedMerchantStatus(
+    formData.merchant,
+    managedMerchants,
+    inactiveMerchants
+  );
+  const merchantHelper = getMerchantHelperState({
+    loading: merchantsLoading,
+    error: merchantsError,
+    merchants: managedMerchants,
+    inactiveMerchants,
+    source: merchantSource,
+    usedFallback: usedMerchantFallback,
+  });
   const showEmiHint =
     !initialData?.id &&
     !isSavings &&
@@ -414,15 +480,22 @@ const ExpenseFormBody = ({ onClose, onSubmit, initialData, categories, accounts 
                 <select
                   value={formData.merchant}
                   onChange={handleMerchantSelect}
+                  aria-busy={merchantsLoading}
                   className="w-full px-4 py-2 glass-input"
                 >
-                  <option value="">— No merchant —</option>
-                  {managedMerchants.filter((m) => m.isActive).map((m) => (
+                  <option value="">
+                    {merchantsLoading ? '— Loading saved merchants… —' : '— No merchant —'}
+                  </option>
+                  {managedMerchants.map((m) => (
                     <option key={m.id} value={m.name}>{m.name}</option>
                   ))}
-                  {/* Show legacy merchant not in list yet */}
-                  {merchantNotInList && (
-                    <option value={formData.merchant}>{formData.merchant} (not in list)</option>
+                  {/* Preserve existing merchant when editing if inactive or not in list */}
+                  {!merchantStatus.inList && formData.merchant && (
+                    <option value={formData.merchant}>
+                      {merchantsLoading
+                        ? formData.merchant
+                        : `${formData.merchant} (${merchantStatus.isInactive ? 'inactive' : 'not in list'})`}
+                    </option>
                   )}
                   <option value="__NEW__">+ Add new merchant…</option>
                 </select>
@@ -460,18 +533,40 @@ const ExpenseFormBody = ({ onClose, onSubmit, initialData, categories, accounts 
               </div>
             )}
 
-            {managedMerchants.length > 0 && !isAddingNew && (
-              <p className="text-xs text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant mt-1">
-                {managedMerchants.filter((m) => m.isActive).length} saved merchant{managedMerchants.length === 1 ? '' : 's'} ·{' '}
-                <Link
-                  to="/merchants"
-                  onClick={onClose}
-                  className="text-blue-600 dark:text-blue-400 glass:text-glass-secondary hover:underline"
-                >
-                  Manage
-                </Link>
-              </p>
-            )}
+            <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs tabular-nums">
+              <span
+                role={merchantHelper.tone === 'error' ? 'alert' : undefined}
+                className={
+                  merchantHelper.tone === 'error'
+                    ? 'text-rose-600 dark:text-rose-400 glass:text-rose-300 font-medium'
+                    : merchantHelper.tone === 'warning'
+                      ? 'text-amber-700 dark:text-amber-300 glass:text-amber-300'
+                      : 'text-slate-600 dark:text-slate-400 glass:text-glass-on-surface-variant'
+                }
+              >
+                {merchantHelper.text}
+              </span>
+              {merchantHelper.showRetry && (
+                <>
+                  <span aria-hidden="true" className="text-slate-400 dark:text-slate-500 glass:text-white/40">·</span>
+                  <button
+                    type="button"
+                    onClick={handleRetryMerchants}
+                    className="font-medium text-blue-600 dark:text-blue-400 glass:text-glass-secondary hover:underline"
+                  >
+                    Retry
+                  </button>
+                </>
+              )}
+              <span aria-hidden="true" className="text-slate-400 dark:text-slate-500 glass:text-white/40">·</span>
+              <Link
+                to="/merchants"
+                onClick={onClose}
+                className="font-medium text-blue-600 dark:text-blue-400 glass:text-glass-secondary hover:underline"
+              >
+                Manage
+              </Link>
+            </div>
 
             {!isEditing && suggestion?.matched && !suggestionDismissed && (
               <div className="mt-2 glass-subcard px-3 py-2 flex items-center justify-between gap-2 text-xs">
