@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { flushSync } from 'react-dom';
 import { PlusIcon } from '@heroicons/react/24/outline';
 import api from '../../api/client';
@@ -9,10 +9,10 @@ import TopCategories from './TopCategories';
 import TopMerchants from './TopMerchants';
 import BudgetProgress from './BudgetProgress';
 import MonthlyFlowCard from './MonthlyFlowCard';
+import MonthlySpendingChart from './MonthlySpendingChart';
 import SafeToSpendRunway from './SafeToSpendRunway';
 import SubscriptionRadarWidget from './SubscriptionRadarWidget';
 import WatchlistWidget from './WatchlistWidget';
-import SavingsRateRing from './SavingsRateRing';
 import SavingsBreakdown from './SavingsBreakdown';
 import CategoryTransactionsDrawer from './CategoryTransactionsDrawer';
 import PaymentMethodBreakdown from './PaymentMethodBreakdown';
@@ -25,6 +25,7 @@ import {
   formatMonthDisplay,
   buildDashboardMonthOptions,
 } from '../../utils/dateWindow.js';
+import { resolveFilterForMonth } from '../../utils/monthlySpending';
 import { runViewTransition } from '../../utils/viewTransitions';
 import { resolveEnergyMood } from '../../utils/energyState';
 import { useTheme } from '../../context/ThemeContext';
@@ -33,6 +34,10 @@ import { useAnimatedNumber } from '../../hooks/useAnimatedNumber';
 const Dashboard = () => {
   const { setEnergyMood, isClassicLook } = useTheme();
   const [expenses, setExpenses] = useState([]);
+  const [allExpenses, setAllExpenses] = useState([]);
+  const [monthlyHistoryLoading, setMonthlyHistoryLoading] = useState(true);
+  const [monthlyHistoryError, setMonthlyHistoryError] = useState(null);
+  const monthlyHistoryReqIdRef = useRef(0);
   const [budgets, setBudgets] = useState([]);
   const [categories, setCategories] = useState([]);
   const [accounts, setAccounts] = useState([]);
@@ -67,6 +72,48 @@ const Dashboard = () => {
       cancelled = true;
     };
   }, [refreshKey]);
+
+  // Load all logged expenses independently for the month-on-month spending bar chart
+  useEffect(() => {
+    const reqId = ++monthlyHistoryReqIdRef.current;
+    api
+      .get('/expenses', { params: { type: 'EXPENSE' } })
+      .then((res) => {
+        if (monthlyHistoryReqIdRef.current !== reqId) return;
+        setAllExpenses(Array.isArray(res.data) ? res.data : []);
+        setMonthlyHistoryError(null);
+        setMonthlyHistoryLoading(false);
+      })
+      .catch((err) => {
+        if (monthlyHistoryReqIdRef.current !== reqId) return;
+        setMonthlyHistoryError(err?.response?.data?.error || err?.message || 'Failed to load monthly spending');
+        setMonthlyHistoryLoading(false);
+      });
+    return () => {
+      monthlyHistoryReqIdRef.current += 1;
+    };
+  }, [refreshKey]);
+
+  const handleRetryMonthlyHistory = async () => {
+    const reqId = ++monthlyHistoryReqIdRef.current;
+    setMonthlyHistoryLoading(true);
+    setMonthlyHistoryError(null);
+    try {
+      const res = await api.get('/expenses', {
+        params: { type: 'EXPENSE' },
+        skipCache: true,
+      });
+      if (monthlyHistoryReqIdRef.current !== reqId) return;
+      setAllExpenses(Array.isArray(res.data) ? res.data : []);
+    } catch (err) {
+      if (monthlyHistoryReqIdRef.current !== reqId) return;
+      setMonthlyHistoryError(err?.response?.data?.error || err?.message || 'Failed to load monthly spending');
+    } finally {
+      if (monthlyHistoryReqIdRef.current === reqId) {
+        setMonthlyHistoryLoading(false);
+      }
+    }
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -123,12 +170,9 @@ const Dashboard = () => {
   }, [summary, setEnergyMood]);
 
   const totalSpent = expenses.reduce((sum, e) => sum + parseFloat(e.amount || 0), 0);
-  const categoryCount = new Set(expenses.map((e) => e.categoryId)).size;
   const avgPerTxn = expenses.length > 0 ? totalSpent / expenses.length : 0;
 
   const animatedTotalSpent = useAnimatedNumber(totalSpent);
-  const animatedTxCount = useAnimatedNumber(expenses.length);
-  const animatedCategoryCount = useAnimatedNumber(categoryCount);
 
   const handleAddExpense = async (data) => {
     setSubmitting(true);
@@ -156,6 +200,13 @@ const Dashboard = () => {
     runViewTransition(() => {
       flushSync(() => setFilter(nextFilter));
     });
+  };
+
+  const handleSelectHistoryMonth = (monthKey) => {
+    const nextFilter = resolveFilterForMonth(monthKey, monthOptions);
+    if (nextFilter && nextFilter !== filter) {
+      handlePeriodChange(nextFilter);
+    }
   };
 
   const periodDisplayLabel =
@@ -218,116 +269,63 @@ const Dashboard = () => {
 
       <QuickEntryBar onCreated={() => setRefreshKey((k) => k + 1)} />
 
-      {/* Asymmetric primary overview: 2:1 Monthly Flow + Savings Rate */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2">
-          <MonthlyFlowCard summary={summary} />
-        </div>
-        <SavingsRateRing summary={summary} />
-      </div>
-
-      {isClassicLook ? (
-        <>
-          <SafeToSpendRunway cashflow={cashflow} />
-
-          <div className="snap-rail md:grid-cols-3 md:gap-4">
-            <div data-spotlight="spent" className="glass-surface cq-card p-4 glass:p-5">
-              <p className="text-sm text-gray-500 dark:text-gray-400 glass:font-medium glass:text-glass-on-surface-variant glass-text-shadow">
-                Total spent
+      {/* Primary overview: Monthly Flow + Total Spent on left, Month-on-Month Spending bar chart on right */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+        <div className="lg:col-span-6 xl:col-span-5 flex flex-col gap-4 sm:gap-6">
+          <div className="flex-1">
+            <MonthlyFlowCard summary={summary} />
+          </div>
+          <div
+            data-spotlight="spent"
+            className="glass-surface cq-card p-4 sm:p-6 flex flex-wrap items-end justify-between gap-4"
+          >
+            <div>
+              <p className="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400 glass:text-slate-400">
+                Total spent · {periodDisplayLabel}
               </p>
-              <p className="kpi-hero text-gray-800 dark:text-white glass:text-white mt-1 glass-text-shadow">
+              <p className="kpi-hero text-slate-900 dark:text-white glass:text-white mt-2">
                 {formatIndianCurrency(animatedTotalSpent)}
               </p>
             </div>
-            <div className="glass-surface cq-card p-4 glass:p-5">
-              <p className="text-sm text-gray-500 dark:text-gray-400 glass:font-medium glass:text-glass-on-surface-variant glass-text-shadow">
-                Transactions
+            <div className="text-left sm:text-right">
+              <p className="text-xs text-slate-500 dark:text-slate-400 glass:text-slate-400">
+                Avg per entry
               </p>
-              <p className="kpi-hero text-gray-800 dark:text-white glass:text-white mt-1 glass-text-shadow">
-                {Math.round(animatedTxCount)}
-              </p>
-            </div>
-            <div className="glass-surface cq-card p-4 glass:p-5">
-              <p className="text-sm text-gray-500 dark:text-gray-400 glass:font-medium glass:text-glass-on-surface-variant glass-text-shadow">
-                Categories used
-              </p>
-              <p className="kpi-hero text-gray-800 dark:text-white glass:text-white mt-1 glass-text-shadow">
-                {Math.round(animatedCategoryCount)}
+              <p className="text-sm font-semibold text-slate-800 dark:text-slate-200 glass:text-white tabular-nums mt-1">
+                {expenses.length > 0 ? formatIndianCurrency(avgPerTxn) : '—'}
               </p>
             </div>
           </div>
+        </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="lg:col-span-6 xl:col-span-7">
+          <MonthlySpendingChart
+            expenses={allExpenses}
+            selectedMonthKey={dateWindow?.monthLabel}
+            onSelectMonth={handleSelectHistoryMonth}
+            loading={monthlyHistoryLoading}
+            error={monthlyHistoryError}
+            onRetry={handleRetryMonthlyHistory}
+          />
+        </div>
+      </div>
+
+      <SafeToSpendRunway cashflow={cashflow} />
+
+      {isClassicLook ? (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <ExpenseChart expenses={expenses} onSelectCategory={setSelectedCategory} />
+          <TrendChart expenses={expenses} />
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div className="lg:col-span-5">
             <ExpenseChart expenses={expenses} onSelectCategory={setSelectedCategory} />
+          </div>
+          <div className="lg:col-span-7">
             <TrendChart expenses={expenses} />
           </div>
-        </>
-      ) : (
-        <>
-          {/* Asymmetric spending snapshot: dominant Total Spent (2 cols) + compact supporting counts (1+1 cols) */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-            <div
-              data-spotlight="spent"
-              className="glass-surface cq-card col-span-2 p-4 sm:p-6 flex flex-wrap items-end justify-between gap-4"
-            >
-              <div>
-                <p className="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400 glass:text-slate-400">
-                  Total spent · {periodDisplayLabel}
-                </p>
-                <p className="kpi-hero text-slate-900 dark:text-white glass:text-white mt-2">
-                  {formatIndianCurrency(animatedTotalSpent)}
-                </p>
-              </div>
-              <div className="text-left sm:text-right">
-                <p className="text-xs text-slate-500 dark:text-slate-400 glass:text-slate-400">
-                  Avg per entry
-                </p>
-                <p className="text-sm font-semibold text-slate-800 dark:text-slate-200 glass:text-white tabular-nums mt-1">
-                  {expenses.length > 0 ? formatIndianCurrency(avgPerTxn) : '—'}
-                </p>
-              </div>
-            </div>
-
-            <div className="glass-surface cq-card p-4 sm:p-6 flex flex-col justify-between">
-              <p className="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400 glass:text-slate-400">
-                Transactions
-              </p>
-              <div className="mt-2 flex items-baseline justify-between gap-2">
-                <p className="text-2xl font-bold text-slate-900 dark:text-white glass:text-white tabular-nums">
-                  {Math.round(animatedTxCount)}
-                </p>
-                <span className="text-xs text-slate-500 dark:text-slate-400 glass:text-slate-400">
-                  logged
-                </span>
-              </div>
-            </div>
-
-            <div className="glass-surface cq-card p-4 sm:p-6 flex flex-col justify-between">
-              <p className="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400 glass:text-slate-400">
-                Categories
-              </p>
-              <div className="mt-2 flex items-baseline justify-between gap-2">
-                <p className="text-2xl font-bold text-slate-900 dark:text-white glass:text-white tabular-nums">
-                  {Math.round(animatedCategoryCount)}
-                </p>
-                <span className="text-xs text-slate-500 dark:text-slate-400 glass:text-slate-400">
-                  active
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <SafeToSpendRunway cashflow={cashflow} />
-
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <div className="lg:col-span-5">
-              <ExpenseChart expenses={expenses} onSelectCategory={setSelectedCategory} />
-            </div>
-            <div className="lg:col-span-7">
-              <TrendChart expenses={expenses} />
-            </div>
-          </div>
-        </>
+        </div>
       )}
 
       <PaymentMethodBreakdown
