@@ -1,10 +1,21 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { Link, useLocation, useParams } from 'react-router-dom';
+import {
+  BanknotesIcon,
+  CalculatorIcon,
+  DocumentArrowUpIcon,
+  InformationCircleIcon,
+  PauseCircleIcon,
+  PencilSquareIcon,
+  PlayCircleIcon,
+  TrashIcon,
+} from '@heroicons/react/24/outline';
 import api from '../../api/client';
 import toast from 'react-hot-toast';
 import { formatIndianCurrency } from '../../utils/helpers';
 import { useViewNavigate } from '../../hooks/useViewNavigate';
+import { useConfirm } from '../../context/ConfirmContext';
 import { runViewTransition } from '../../utils/viewTransitions';
 import {
   BUTTON,
@@ -17,6 +28,11 @@ import {
   principalAllocationPending,
   progressWidth,
 } from '../../utils/loans';
+import Breadcrumbs from '../Common/Breadcrumbs';
+import SplitButton from '../Common/SplitButton';
+import KebabMenu from '../Common/KebabMenu';
+import FloatingPopover from '../Common/FloatingPopover';
+import { LoanDetailSkeleton, SkeletonBlock } from '../Common/Skeleton';
 import AddPaymentModal from './AddPaymentModal';
 import AmortizationTable from './AmortizationTable';
 import LoanPayments from './LoanPayments';
@@ -39,7 +55,10 @@ const LoanDetail = () => {
   const { id } = useParams();
   const location = useLocation();
   const navigate = useViewNavigate();
+  const confirm = useConfirm();
   const previewLoanName = location.state?.loanName || '';
+  const [balanceInfoOpen, setBalanceInfoOpen] = useState(false);
+  const balanceInfoBtnRef = useRef(null);
 
   const [loan, setLoan] = useState(null);
   const [summary, setSummary] = useState(null);
@@ -149,7 +168,13 @@ const LoanDetail = () => {
   };
 
   const handleDelete = async () => {
-    if (!window.confirm(`Delete "${loan.name}" and its entire payment history?`)) return;
+    const ok = await confirm({
+      title: `Delete "${loan.name}"?`,
+      message: 'This loan and its entire payment history will be permanently deleted.',
+      confirmLabel: 'Delete Loan',
+      variant: 'danger',
+    });
+    if (!ok) return;
     try {
       await api.delete(`/loans/${id}`);
       toast.success('Loan deleted');
@@ -162,30 +187,21 @@ const LoanDetail = () => {
   if (loading) {
     return (
       <div>
-        <div className="mb-4">
-          <Link
-            to="/loans"
-            onClick={(e) => {
-              if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-              e.preventDefault();
-              navigate('/loans');
-            }}
-            className="text-sm text-blue-600 dark:text-blue-400 glass:text-glass-secondary hover:underline"
-          >
-            ← My Loans
-          </Link>
-        </div>
+        <Breadcrumbs
+          items={[
+            { label: 'My Loans', to: '/loans' },
+            { label: previewLoanName || 'Loading…' },
+          ]}
+        />
         {previewLoanName && (
           <h1
             style={{ viewTransitionName: 'loan-hero-title' }}
-            className="page-title vt-heading text-gray-800 dark:text-white glass:text-white glass-text-shadow mb-6"
+            className="page-title vt-heading text-slate-900 dark:text-white glass:text-white glass-text-shadow mb-6"
           >
             {previewLoanName}
           </h1>
         )}
-        <div className="text-center py-10 text-gray-600 dark:text-gray-300 glass:text-glass-on-surface-variant">
-          Loading...
-        </div>
+        <LoanDetailSkeleton />
       </div>
     );
   }
@@ -207,64 +223,116 @@ const LoanDetail = () => {
 
   return (
     <div>
-      <div className="mb-4">
-        <Link
-          to="/loans"
-          onClick={(e) => {
-            if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-            e.preventDefault();
-            navigate('/loans');
-          }}
-          className="text-sm text-blue-600 dark:text-blue-400 glass:text-glass-secondary hover:underline"
-        >
-          ← My Loans
-        </Link>
-      </div>
+      <Breadcrumbs
+        items={[
+          { label: 'My Loans', to: '/loans' },
+          { label: loan.name },
+        ]}
+      />
 
       <div className="flex flex-wrap justify-between items-start gap-4 mb-6">
         <div>
           <h1
             style={{ viewTransitionName: 'loan-hero-title' }}
-            className="page-title vt-heading text-gray-800 dark:text-white glass:text-white glass-text-shadow"
+            className="page-title vt-heading text-slate-900 dark:text-white glass:text-white glass-text-shadow"
           >
             {loan.name}
           </h1>
-          <p className="text-sm text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant mt-1">
+          <p className="text-sm text-slate-500 dark:text-slate-400 glass:text-glass-on-surface-variant mt-1">
             {loan.lender || 'No lender'} · {loanTypeLabel(loan.loanType)}
             {loan.isActive ? '' : ' · Paused'}
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => setShowPaymentModal(true)}
-            className={BUTTON.primary}
+        <div className="flex items-center gap-2">
+          <SplitButton
+            label="Record payment"
+            icon={BanknotesIcon}
             disabled={activeSummary.isClosed}
-          >
-            Record payment
-          </button>
-          <button
-            type="button"
-            onClick={() => runViewTransition(() => flushSync(() => setTab('import')))}
-            className={BUTTON.secondary}
-          >
-            Upload statement
-          </button>
-          <Link to={`/loans/${loan.id}/edit`} className={BUTTON.secondary}>
-            Edit
-          </Link>
-          <button type="button" onClick={handleToggle} className={BUTTON.secondary}>
-            {loan.isActive ? 'Pause' : 'Resume'}
-          </button>
-          <button type="button" onClick={handleDelete} className={BUTTON.danger}>
-            Delete
-          </button>
+            onClick={() => setShowPaymentModal(true)}
+            menuAriaLabel="More loan actions"
+            items={[
+              {
+                id: 'upload-stmt',
+                label: 'Upload bank statement',
+                icon: DocumentArrowUpIcon,
+                onClick: () => runViewTransition(() => flushSync(() => setTab('import'))),
+              },
+              {
+                id: 'simulate',
+                label: 'Simulate prepayment',
+                icon: CalculatorIcon,
+                onClick: () => runViewTransition(() => flushSync(() => setTab('simulator'))),
+              },
+            ]}
+          />
+          <KebabMenu
+            ariaLabel={`Manage ${loan.name}`}
+            buttonClassName="border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800/60 glass:bg-white/[0.06] glass:border-white/15 p-2"
+            items={[
+              {
+                id: 'edit',
+                label: 'Edit loan details',
+                icon: PencilSquareIcon,
+                onClick: () => navigate(`/loans/${loan.id}/edit`),
+              },
+              {
+                id: 'toggle',
+                label: loan.isActive ? 'Pause loan' : 'Resume loan',
+                icon: loan.isActive ? PauseCircleIcon : PlayCircleIcon,
+                onClick: handleToggle,
+              },
+              {
+                id: 'delete',
+                label: 'Delete loan',
+                icon: TrashIcon,
+                variant: 'danger',
+                dividerBefore: true,
+                onClick: handleDelete,
+              },
+            ]}
+          />
         </div>
       </div>
 
       <div className="snap-rail md:grid-cols-2 lg:grid-cols-4 md:gap-4 mb-6">
         <div className={CARD}>
-          <p className="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">Reconciled bank balance</p>
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Reconciled bank balance
+            </p>
+            <button
+              ref={balanceInfoBtnRef}
+              type="button"
+              onClick={() => setBalanceInfoOpen((o) => !o)}
+              aria-label="About reconciled bank balance"
+              aria-expanded={balanceInfoOpen}
+              className="rounded-md p-0.5 text-slate-400 hover:text-slate-700 dark:hover:text-white glass:hover:text-white"
+            >
+              <InformationCircleIcon className="h-4 w-4" aria-hidden="true" />
+            </button>
+            <FloatingPopover
+              open={balanceInfoOpen}
+              onClose={() => setBalanceInfoOpen(false)}
+              triggerRef={balanceInfoBtnRef}
+              panelWidth={290}
+              panelHeight={200}
+              align="left"
+              ariaLabel="Reconciled bank balance explanation"
+              className="p-4 space-y-2 text-xs text-slate-600 dark:text-slate-300 glass:text-slate-200"
+            >
+              <p className="font-semibold text-slate-900 dark:text-white glass:text-white">
+                Reconciled balance vs Principal
+              </p>
+              <p className="leading-relaxed">
+                Computed from bank statement entries: disbursements + bank-posted interest &amp;
+                charges minus repayments.
+              </p>
+              <p className="leading-relaxed text-slate-500 dark:text-slate-400 glass:text-slate-400">
+                When interest has been posted but not yet settled, this figure differs from
+                principal outstanding.
+              </p>
+            </FloatingPopover>
+          </div>
           <p className="text-2xl font-bold text-teal-700 dark:text-sky-300 tabular-nums mt-2">
             {activeSummary.bankBalance === null || activeSummary.bankBalance === undefined
               ? '—'
@@ -389,21 +457,23 @@ const LoanDetail = () => {
         </div>
       )}
 
-      <div className="flex flex-wrap gap-2 mb-4 border-b dark:border-gray-700 glass:border-white/15">
-        {TABS.map((option) => (
-          <button
-            key={option.value}
-            type="button"
-            onClick={() => runViewTransition(() => flushSync(() => setTab(option.value)))}
-            className={`px-4 py-2 text-sm font-medium -mb-px border-b-2 transition ${
-              tab === option.value
-                ? 'border-blue-600 text-blue-600 dark:text-blue-400 glass:border-white glass:text-white glass:bg-white/10 glass:rounded-t-xl'
-                : 'border-transparent text-gray-600 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 glass:text-glass-on-surface-variant glass:hover:text-white'
-            }`}
-          >
-            {option.label}
-          </button>
-        ))}
+      <div className="sticky top-0 z-20 -mx-4 px-4 sm:mx-0 sm:px-0 mb-5 bg-slate-50/95 dark:bg-slate-900/95 glass:bg-[#0b1326]/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-700 glass:border-white/15">
+        <div className="flex flex-nowrap overflow-x-auto overflow-y-hidden gap-1 sm:gap-2 no-scrollbar">
+          {TABS.map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              onClick={() => runViewTransition(() => flushSync(() => setTab(option.value)))}
+              className={`px-3.5 py-2.5 text-sm font-medium whitespace-nowrap border-b-2 transition ${
+                tab === option.value
+                  ? 'border-teal-600 text-teal-700 dark:border-sky-400 dark:text-sky-300 glass:border-white glass:text-white'
+                  : 'border-transparent text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white glass:text-glass-on-surface-variant glass:hover:text-white'
+              }`}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
       </div>
 
       {tab === 'overview' && (
@@ -467,7 +537,18 @@ const LoanDetail = () => {
 
       {tab === 'schedule' && (
         <div className="space-y-4">
-          {scheduleLoading && <div className={CARD}>Loading schedule...</div>}
+          {scheduleLoading && (
+            <div className={`${CARD} space-y-4`} role="status" aria-label="Loading amortization schedule">
+              <SkeletonBlock className="h-5 w-48" />
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <SkeletonBlock className="h-10" />
+                <SkeletonBlock className="h-10" />
+                <SkeletonBlock className="h-10" />
+                <SkeletonBlock className="h-10" />
+              </div>
+              <SkeletonBlock className="h-44 w-full" />
+            </div>
+          )}
 
           {scheduleError && (
             <div className={CARD}>

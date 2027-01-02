@@ -3,6 +3,8 @@ import api from '../../api/client';
 import toast from 'react-hot-toast';
 import { formatIndianCurrency } from '../../utils/helpers';
 import { BUTTON, CARD, INPUT, LABEL, formatDate } from '../../utils/loans';
+import { useConfirm } from '../../context/ConfirmContext';
+import { SkeletonBlock } from '../Common/Skeleton';
 
 const STATUS_STYLE = {
   SCHEDULED: 'text-gray-800 dark:text-gray-200 glass:text-glass-on-surface',
@@ -20,6 +22,7 @@ const STATUS_STYLE = {
  * confirmed again — that is the duplicate-posting guard.
  */
 const LoanEmiSchedule = ({ loanId, loan, onChanged }) => {
+  const confirm = useConfirm();
   const [schedule, setSchedule] = useState(null);
   const [loading, setLoading] = useState(true);
   const [form, setForm] = useState({
@@ -73,7 +76,13 @@ const LoanEmiSchedule = ({ loanId, loan, onChanged }) => {
   };
 
   const confirmRow = async (row) => {
-    if (!window.confirm(`Confirm instalment #${row.sequence} of ${formatIndianCurrency(row.amount)} as actually paid?`)) return;
+    const ok = await confirm({
+      title: `Confirm instalment #${row.sequence}?`,
+      message: `Record ${formatIndianCurrency(row.amount)} as actually paid and update the loan ledger.`,
+      confirmLabel: 'Confirm Paid',
+      variant: 'primary',
+    });
+    if (!ok) return;
     try {
       await api.post(`/loans/${loanId}/emi-schedule/${row.id}/confirm`, { amount: row.amount });
       toast.success('Instalment confirmed and recorded as a payment');
@@ -102,7 +111,13 @@ const LoanEmiSchedule = ({ loanId, loan, onChanged }) => {
   };
 
   const stopAll = async () => {
-    if (!window.confirm('Stop all future deductions? Recorded payments and confirmed instalments are preserved.')) return;
+    const ok = await confirm({
+      title: 'Stop all future deductions?',
+      message: 'Recorded payments and already-confirmed instalments are preserved.',
+      confirmLabel: 'Stop Future Deductions',
+      variant: 'danger',
+    });
+    if (!ok) return;
     try {
       const res = await api.post(`/loans/${loanId}/emi-schedule/stop`, {
         reason: 'Stopped by user',
@@ -114,7 +129,20 @@ const LoanEmiSchedule = ({ loanId, loan, onChanged }) => {
     }
   };
 
-  if (loading) return <div className={CARD}>Loading schedule...</div>;
+  if (loading) {
+    return (
+      <div className={`${CARD} space-y-4`}>
+        <SkeletonBlock className="h-5 w-44" />
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <SkeletonBlock className="h-12" />
+          <SkeletonBlock className="h-12" />
+          <SkeletonBlock className="h-12" />
+          <SkeletonBlock className="h-12" />
+        </div>
+        <SkeletonBlock className="h-32 w-full" />
+      </div>
+    );
+  }
 
   const rows = schedule?.rows || [];
   const next = schedule?.nextDeduction;

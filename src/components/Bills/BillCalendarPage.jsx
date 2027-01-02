@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   BellAlertIcon,
@@ -24,6 +24,9 @@ import {
 } from '../../utils/phase1';
 import { useViewNavigate } from '../../hooks/useViewNavigate';
 import { useAuth } from '../../context/AuthContext';
+import SegmentedControl from '../Common/SegmentedControl';
+import FloatingPopover from '../Common/FloatingPopover';
+import { SkeletonBlock } from '../Common/Skeleton';
 import {
   buildDuplicateChargeKey,
   buildDuplicateInspectUrl,
@@ -77,6 +80,8 @@ const BillCalendarPage = () => {
   const [rollingDays, setRollingDays] = useState(30);
   const [includeOverdue, setIncludeOverdue] = useState(true);
   const [selectedDateKey, setSelectedDateKey] = useState(null);
+  const [dayPopoverCell, setDayPopoverCell] = useState(null);
+  const dayPopoverTriggerRef = useRef(null);
 
   const [calendarData, setCalendarData] = useState(null);
   const [loadingBills, setLoadingBills] = useState(true);
@@ -276,38 +281,23 @@ const BillCalendarPage = () => {
           </p>
         </div>
 
-        <div className="inline-flex rounded-xl border border-gray-200 dark:border-gray-700 glass:border-white/20 p-1 bg-gray-100/80 dark:bg-gray-800/70 glass:bg-white/[0.06]">
-          <button
-            type="button"
-            onClick={() => handleTabChange('calendar')}
-            className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
-              activeTab === 'calendar'
-                ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white glass:bg-white/20 glass:text-white'
-                : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 glass:text-slate-300 glass:hover:text-white'
-            }`}
-          >
-            <CalendarDaysIcon className="h-4 w-4" aria-hidden="true" />
-            <span>Bill Calendar</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => handleTabChange('radar')}
-            className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
-              activeTab === 'radar'
-                ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white glass:bg-white/20 glass:text-white'
-                : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 glass:text-slate-300 glass:hover:text-white'
-            }`}
-          >
-            <SparklesIcon className="h-4 w-4" aria-hidden="true" />
-            <span>Subscription Radar</span>
-            {radarData?.summary &&
-              radarData.summary.priceHikeCount + visibleDuplicateCharges.length > 0 && (
-                <span className="px-1.5 py-0.5 text-[11px] font-semibold rounded-md bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-200 glass:bg-amber-400/20 glass:text-amber-200 tabular-nums">
-                  {radarData.summary.priceHikeCount + visibleDuplicateCharges.length}
-                </span>
-              )}
-          </button>
-        </div>
+        <SegmentedControl
+          ariaLabel="Bill calendar sections"
+          value={activeTab}
+          onChange={handleTabChange}
+          options={[
+            { value: 'calendar', label: 'Bill Calendar', icon: CalendarDaysIcon },
+            {
+              value: 'radar',
+              label:
+                radarData?.summary &&
+                radarData.summary.priceHikeCount + visibleDuplicateCharges.length > 0
+                  ? `Radar (${radarData.summary.priceHikeCount + visibleDuplicateCharges.length})`
+                  : 'Subscription Radar',
+              icon: SparklesIcon,
+            },
+          ]}
+        />
       </div>
 
       {activeTab === 'calendar' ? (
@@ -315,36 +305,20 @@ const BillCalendarPage = () => {
           {/* Controls */}
           <div className="glass-surface p-4 flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2">
-              <div className="inline-flex rounded-lg border border-slate-200 dark:border-slate-700 glass:border-white/15 p-1 bg-slate-100 dark:bg-slate-800 glass:bg-white/[0.06]">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setViewMode('month');
-                    setSelectedDateKey(null);
-                  }}
-                  className={`px-3 py-1 text-xs font-medium rounded-md transition-colors ${
-                    viewMode === 'month'
-                      ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white glass:bg-white/20 glass:text-white'
-                      : 'text-slate-600 dark:text-slate-300 glass:text-slate-300'
-                  }`}
-                >
-                  Month Grid
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setViewMode('rolling');
-                    setSelectedDateKey(null);
-                  }}
-                  className={`px-3 py-1 text-xs font-medium rounded-md transition-colors ${
-                    viewMode === 'rolling'
-                      ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white glass:bg-white/20 glass:text-white'
-                      : 'text-slate-600 dark:text-slate-300 glass:text-slate-300'
-                  }`}
-                >
-                  Rolling Horizon
-                </button>
-              </div>
+              <SegmentedControl
+                size="sm"
+                ariaLabel="Calendar view mode"
+                value={viewMode}
+                onChange={(nextMode) => {
+                  setViewMode(nextMode);
+                  setSelectedDateKey(null);
+                  setDayPopoverCell(null);
+                }}
+                options={[
+                  { value: 'month', label: 'Month Grid' },
+                  { value: 'rolling', label: 'Rolling Horizon' },
+                ]}
+              />
 
               {viewMode === 'month' ? (
                 <div className="inline-flex items-center gap-1 ml-1">
@@ -353,13 +327,14 @@ const BillCalendarPage = () => {
                     aria-label="Previous month"
                     onClick={() => {
                       setSelectedDateKey(null);
+                      setDayPopoverCell(null);
                       setMonthLabel((m) => shiftMonthLabel(m, -1));
                     }}
                     className="p-1.5 rounded-lg glass-btn-ghost"
                   >
                     <ChevronLeftIcon className="h-4 w-4" />
                   </button>
-                  <span className="px-3 text-sm font-semibold text-gray-800 dark:text-white glass:text-white min-w-[96px] text-center">
+                  <span className="px-3 text-sm font-semibold text-slate-900 dark:text-white glass:text-white min-w-[96px] text-center">
                     {formatMonthDisplay(monthLabel)}
                   </span>
                   <button
@@ -367,6 +342,7 @@ const BillCalendarPage = () => {
                     aria-label="Next month"
                     onClick={() => {
                       setSelectedDateKey(null);
+                      setDayPopoverCell(null);
                       setMonthLabel((m) => shiftMonthLabel(m, 1));
                     }}
                     className="p-1.5 rounded-lg glass-btn-ghost"
@@ -376,28 +352,23 @@ const BillCalendarPage = () => {
                 </div>
               ) : (
                 <div className="flex flex-wrap items-center gap-2 ml-1">
-                  <div className="inline-flex rounded-xl border border-gray-200 dark:border-gray-700 glass:border-white/20 p-0.5 bg-gray-100/80 dark:bg-gray-800/70 glass:bg-white/[0.06]">
-                    {[30, 60, 90].map((d) => (
-                      <button
-                        key={d}
-                        type="button"
-                        onClick={() => setRollingDays(d)}
-                        className={`px-2.5 py-1 text-xs font-semibold rounded-lg transition-colors ${
-                          rollingDays === d
-                            ? 'bg-white text-blue-600 shadow-sm dark:bg-gray-700 dark:text-white glass:bg-white/20 glass:text-white'
-                            : 'text-gray-600 dark:text-gray-300 glass:text-glass-on-surface-variant'
-                        }`}
-                      >
-                        {d}D
-                      </button>
-                    ))}
-                  </div>
-                  <label className="inline-flex items-center gap-1.5 text-xs text-gray-600 dark:text-gray-300 glass:text-glass-on-surface-variant cursor-pointer">
+                  <SegmentedControl
+                    size="sm"
+                    ariaLabel="Rolling horizon days"
+                    value={rollingDays}
+                    onChange={setRollingDays}
+                    options={[
+                      { value: 30, label: '30D' },
+                      { value: 60, label: '60D' },
+                      { value: 90, label: '90D' },
+                    ]}
+                  />
+                  <label className="inline-flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300 glass:text-glass-on-surface-variant cursor-pointer">
                     <input
                       type="checkbox"
                       checked={includeOverdue}
                       onChange={(e) => setIncludeOverdue(e.target.checked)}
-                      className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                      className="rounded border-slate-300 text-teal-600 focus:ring-teal-500"
                     />
                     Include overdue
                   </label>
@@ -444,31 +415,31 @@ const BillCalendarPage = () => {
                   {formatIndianCurrency(summary.overdueTotal)}
                 </p>
               </div>
-              <div className="glass-surface p-4 space-y-1 text-xs">
-                  <div className="flex items-center justify-between">
-                  <span className="inline-flex items-center gap-2 text-slate-600 dark:text-slate-300 glass:text-slate-300">
-                    <span className="h-2 w-2 rounded-full bg-sky-600 glass:bg-sky-400" />
+              <div className="glass-surface p-4 col-span-2 lg:col-span-1 space-y-1.5 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-2 whitespace-nowrap text-slate-600 dark:text-slate-300 glass:text-slate-300">
+                    <span className="h-2 w-2 rounded-full bg-sky-600 glass:bg-sky-400 shrink-0" />
                     Card Bills ({summary.bySource?.CARD_STATEMENT?.count || 0})
                   </span>
-                  <span className="font-semibold text-slate-900 dark:text-white glass:text-white tabular-nums">
+                  <span className="font-semibold text-slate-900 dark:text-white glass:text-white tabular-nums shrink-0">
                     {formatIndianCurrency(summary.bySource?.CARD_STATEMENT?.amount || 0)}
                   </span>
                 </div>
-                <div className="flex items-center justify-between">
-                  <span className="inline-flex items-center gap-2 text-slate-600 dark:text-slate-300 glass:text-slate-300">
-                    <span className="h-2 w-2 rounded-full bg-teal-600 glass:bg-emerald-400" />
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-2 whitespace-nowrap text-slate-600 dark:text-slate-300 glass:text-slate-300">
+                    <span className="h-2 w-2 rounded-full bg-teal-600 glass:bg-emerald-400 shrink-0" />
                     Loan EMIs ({summary.bySource?.LOAN_EMI?.count || 0})
                   </span>
-                  <span className="font-semibold text-slate-900 dark:text-white glass:text-white tabular-nums">
+                  <span className="font-semibold text-slate-900 dark:text-white glass:text-white tabular-nums shrink-0">
                     {formatIndianCurrency(summary.bySource?.LOAN_EMI?.amount || 0)}
                   </span>
                 </div>
-                <div className="flex items-center justify-between">
-                  <span className="inline-flex items-center gap-2 text-slate-600 dark:text-slate-300 glass:text-slate-300">
-                    <span className="h-2 w-2 rounded-full bg-slate-500 glass:bg-slate-300" />
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-2 whitespace-nowrap text-slate-600 dark:text-slate-300 glass:text-slate-300">
+                    <span className="h-2 w-2 rounded-full bg-slate-500 glass:bg-slate-300 shrink-0" />
                     Recurring ({summary.bySource?.RECURRING_RULE?.count || 0})
                   </span>
-                  <span className="font-semibold text-slate-900 dark:text-white glass:text-white tabular-nums">
+                  <span className="font-semibold text-slate-900 dark:text-white glass:text-white tabular-nums shrink-0">
                     {formatIndianCurrency(summary.bySource?.RECURRING_RULE?.amount || 0)}
                   </span>
                 </div>
@@ -505,11 +476,19 @@ const BillCalendarPage = () => {
                     <button
                       key={cell.key}
                       type="button"
-                      onClick={() =>
+                      onClick={(event) => {
                         setSelectedDateKey((cur) =>
                           cur === cell.dateKey ? null : cell.dateKey
-                        )
-                      }
+                        );
+                        if (entry?.bills?.length > 0) {
+                          dayPopoverTriggerRef.current = event.currentTarget;
+                          setDayPopoverCell((cur) =>
+                            cur?.dateKey === cell.dateKey ? null : cell
+                          );
+                        } else {
+                          setDayPopoverCell(null);
+                        }
+                      }}
                       className={`h-20 sm:h-24 rounded-lg p-2 text-left flex flex-col justify-between border transition-colors ${
                         isSelected
                           ? 'border-teal-600 bg-teal-50/70 dark:bg-teal-950/40 dark:border-teal-400 glass:bg-white/15 glass:border-white/40'
@@ -542,12 +521,15 @@ const BillCalendarPage = () => {
 
                       {entry ? (
                         <div className="space-y-0.5">
-                          <p className="text-[11px] sm:text-xs font-bold text-gray-900 dark:text-white glass:text-white tabular-nums truncate">
+                          <p className="hidden sm:block text-xs font-bold text-slate-900 dark:text-white glass:text-white tabular-nums truncate">
                             {formatIndianCurrency(entry.totalAmount)}
                           </p>
-                          <p className="text-[10px] text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant tabular-nums">
+                          <p className="hidden sm:block text-[10px] text-slate-500 dark:text-slate-400 glass:text-glass-on-surface-variant tabular-nums">
                             {entry.count} {entry.count === 1 ? 'bill' : 'bills'}
                           </p>
+                          <span className="sm:hidden inline-flex items-center justify-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-teal-50 text-teal-800 dark:bg-sky-500/20 dark:text-sky-200 glass:bg-white/15 glass:text-white tabular-nums">
+                            {entry.count}
+                          </span>
                         </div>
                       ) : (
                         <span className="text-[10px] text-transparent select-none">—</span>
@@ -556,6 +538,56 @@ const BillCalendarPage = () => {
                   );
                 })}
               </div>
+              <FloatingPopover
+                open={Boolean(dayPopoverCell?.entry?.bills?.length)}
+                onClose={() => setDayPopoverCell(null)}
+                triggerRef={dayPopoverTriggerRef}
+                panelWidth={300}
+                panelHeight={260}
+                align="left"
+                ariaLabel={
+                  dayPopoverCell
+                    ? `Bills on ${formatShortDateLabel(dayPopoverCell.dateKey)}`
+                    : 'Day bills'
+                }
+                className="p-3.5 space-y-2.5 overflow-y-auto"
+              >
+                {dayPopoverCell?.entry && (
+                  <>
+                    <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-200/80 dark:border-slate-700 glass:border-white/10">
+                      <span className="text-xs font-semibold text-slate-900 dark:text-white glass:text-white">
+                        {formatShortDateLabel(dayPopoverCell.dateKey)}
+                      </span>
+                      <span className="text-xs font-bold tabular-nums text-teal-700 dark:text-sky-300 glass:text-sky-300">
+                        {formatIndianCurrency(dayPopoverCell.entry.totalAmount)}
+                      </span>
+                    </div>
+                    <div className="space-y-1.5">
+                      {dayPopoverCell.entry.bills.map((bill) => {
+                        const sourceMeta = SOURCE_META[bill.sourceType] || SOURCE_META.RECURRING_RULE;
+                        return (
+                          <div
+                            key={bill.id}
+                            className="glass-subcard px-2.5 py-2 flex items-center justify-between gap-2 text-xs"
+                          >
+                            <div className="min-w-0">
+                              <p className="font-medium text-slate-900 dark:text-white glass:text-white truncate">
+                                {bill.title}
+                              </p>
+                              <span className="text-[10px] text-slate-500 dark:text-slate-400">
+                                {sourceMeta.label}
+                              </span>
+                            </div>
+                            <span className="font-semibold tabular-nums text-slate-900 dark:text-white glass:text-white shrink-0">
+                              {formatIndianCurrency(bill.amount)}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </>
+                )}
+              </FloatingPopover>
             </div>
           )}
 
@@ -579,9 +611,11 @@ const BillCalendarPage = () => {
             </div>
 
             {loadingBills ? (
-              <p className="text-sm text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant py-6 text-center">
-                Loading bills...
-              </p>
+              <div className="space-y-3 py-2" role="status" aria-label="Loading bills">
+                <SkeletonBlock className="h-14 w-full" />
+                <SkeletonBlock className="h-14 w-full" />
+                <SkeletonBlock className="h-14 w-full" />
+              </div>
             ) : displayedDayGroups.length === 0 ? (
               <p className="text-sm text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant py-6 text-center">
                 No bills scheduled in this window.

@@ -1,10 +1,19 @@
 import { useEffect, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { Link } from 'react-router-dom';
+import {
+  PauseCircleIcon,
+  PencilSquareIcon,
+  PlayCircleIcon,
+  TrashIcon,
+} from '@heroicons/react/24/outline';
 import api from '../../api/client';
 import toast from 'react-hot-toast';
 import { formatIndianCurrency } from '../../utils/helpers';
 import { useViewNavigate } from '../../hooks/useViewNavigate';
+import { useConfirm } from '../../context/ConfirmContext';
+import KebabMenu from '../Common/KebabMenu';
+import { CardGridSkeleton } from '../Common/Skeleton';
 import {
   ALLOCATION_PENDING_LABEL,
   BUTTON,
@@ -25,6 +34,7 @@ const LoansList = () => {
   const [loading, setLoading] = useState(true);
   const [morphingLoanId, setMorphingLoanId] = useState(null);
   const viewNavigate = useViewNavigate();
+  const confirm = useConfirm();
 
   const openLoanDetail = (loan) => {
     flushSync(() => setMorphingLoanId(loan.id));
@@ -61,13 +71,13 @@ const LoansList = () => {
   };
 
   const handleDelete = async (loan) => {
-    if (
-      !window.confirm(
-        `Delete "${loan.name}" and its entire payment history? This cannot be undone.`
-      )
-    ) {
-      return;
-    }
+    const ok = await confirm({
+      title: `Delete "${loan.name}"?`,
+      message: 'This loan and its entire payment history will be permanently removed. This cannot be undone.',
+      confirmLabel: 'Delete Loan',
+      variant: 'danger',
+    });
+    if (!ok) return;
     try {
       await api.delete(`/loans/${loan.id}`);
       setLoans((current) => current.filter((item) => item.id !== loan.id));
@@ -78,7 +88,7 @@ const LoansList = () => {
   };
 
   if (loading) {
-    return <div className="text-center py-10">Loading...</div>;
+    return <CardGridSkeleton cards={4} titleWidth="w-36" />;
   }
 
   const totals = aggregateLoanTotals(loans);
@@ -102,8 +112,8 @@ const LoansList = () => {
 
       {loans.length > 0 && (
         <>
-          <div className="grid grid-cols-2 lg:grid-cols-6 gap-3 sm:gap-4 mb-6">
-            <div className="glass-surface p-4 sm:p-6 col-span-2">
+          <div className="snap-rail md:grid-cols-2 lg:grid-cols-6 md:gap-4 mb-6">
+            <div className="glass-surface p-4 sm:p-6 lg:col-span-2">
               <p className="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400 glass:text-slate-400">
                 Principal outstanding
               </p>
@@ -117,7 +127,7 @@ const LoansList = () => {
                 {totals.outstandingKnown ? formatIndianCurrency(totals.outstanding) : ALLOCATION_PENDING}
               </p>
             </div>
-            <div className="glass-surface p-4 sm:p-6 col-span-2">
+            <div className="glass-surface p-4 sm:p-6 lg:col-span-2">
               <p className="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400 glass:text-slate-400">
                 Principal repaid
               </p>
@@ -194,7 +204,7 @@ const LoansList = () => {
           </Link>
         </div>
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div className="stagger-children grid grid-cols-1 lg:grid-cols-2 gap-4">
           {loans.map((loan) => {
             const summary = loan.summary || {};
             return (
@@ -316,42 +326,48 @@ const LoansList = () => {
                   </p>
                 )}
 
-                <div className="flex flex-wrap items-center gap-2 mt-auto">
-                  <button
-                    type="button"
-                    onClick={() => openLoanDetail(loan)}
-                    className={BUTTON.subtle}
-                  >
-                    View
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => viewNavigate(`/loans/${loan.id}?tab=import`)}
-                    className={BUTTON.subtle}
-                  >
-                    Upload statement
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => viewNavigate(`/loans/${loan.id}/edit`)}
-                    className={BUTTON.subtleNeutral}
-                  >
-                    Edit
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleToggle(loan)}
-                    className={BUTTON.subtleNeutral}
-                  >
-                    {loan.isActive ? 'Pause' : 'Resume'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleDelete(loan)}
-                    className={`${BUTTON.subtleDanger} ml-auto`}
-                  >
-                    Delete
-                  </button>
+                <div className="flex items-center justify-between gap-2 mt-auto pt-2 border-t border-slate-100 dark:border-slate-700/70 glass:border-white/10">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => openLoanDetail(loan)}
+                      className={BUTTON.subtle}
+                    >
+                      View
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => viewNavigate(`/loans/${loan.id}?tab=import`)}
+                      className={BUTTON.subtleNeutral}
+                    >
+                      Upload statement
+                    </button>
+                  </div>
+                  <KebabMenu
+                    ariaLabel={`Actions for ${loan.name}`}
+                    items={[
+                      {
+                        id: 'edit',
+                        label: 'Edit loan',
+                        icon: PencilSquareIcon,
+                        onClick: () => viewNavigate(`/loans/${loan.id}/edit`),
+                      },
+                      {
+                        id: 'toggle',
+                        label: loan.isActive ? 'Pause loan' : 'Resume loan',
+                        icon: loan.isActive ? PauseCircleIcon : PlayCircleIcon,
+                        onClick: () => handleToggle(loan),
+                      },
+                      {
+                        id: 'delete',
+                        label: 'Delete loan',
+                        icon: TrashIcon,
+                        variant: 'danger',
+                        dividerBefore: true,
+                        onClick: () => handleDelete(loan),
+                      },
+                    ]}
+                  />
                 </div>
               </div>
             );

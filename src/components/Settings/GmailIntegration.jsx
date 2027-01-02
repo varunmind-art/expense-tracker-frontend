@@ -2,8 +2,10 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../../api/client';
 import toast from 'react-hot-toast';
+import { useConfirm } from '../../context/ConfirmContext';
 
 const GmailIntegration = () => {
+  const confirm = useConfirm();
   const [isConnected, setIsConnected] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
@@ -86,7 +88,13 @@ const GmailIntegration = () => {
   };
 
   const handleDisconnect = async () => {
-    if (!window.confirm('Disconnect Gmail? Automatic receipt imports will stop until you reconnect.')) {
+    const ok = await confirm({
+      title: 'Disconnect Gmail?',
+      message: 'Automatic receipt imports will stop until you reconnect your Gmail account.',
+      confirmLabel: 'Disconnect',
+      variant: 'danger',
+    });
+    if (!ok) {
       return;
     }
     setIsDisconnecting(true);

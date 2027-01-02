@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import api from '../../api/client';
 import toast from 'react-hot-toast';
 import { formatIndianCurrency } from '../../utils/helpers';
+import { useConfirm } from '../../context/ConfirmContext';
 import {
   BUTTON,
   INPUT,
@@ -25,6 +26,7 @@ const toInputDate = (value) => {
  * balance from the ledger, so the outstanding principal always matches history.
  */
 const LoanPayments = ({ loanId, payments = [], totals = null, outstanding = null, onChanged }) => {
+  const confirm = useConfirm();
   const [editing, setEditing] = useState(null);
   const [editData, setEditData] = useState({ amount: '', date: '', note: '' });
   const [saving, setSaving] = useState(false);
@@ -62,9 +64,13 @@ const LoanPayments = ({ loanId, payments = [], totals = null, outstanding = null
   };
 
   const handleDelete = async (payment) => {
-    if (!window.confirm(`Delete the ${formatDate(payment.date)} payment? The balance will be recalculated.`)) {
-      return;
-    }
+    const ok = await confirm({
+      title: 'Delete payment?',
+      message: `Delete the ${formatDate(payment.date)} payment? The loan balance will be recalculated automatically.`,
+      confirmLabel: 'Delete Payment',
+      variant: 'danger',
+    });
+    if (!ok) return;
     try {
       await api.delete(`/loans/${loanId}/payments/${payment.id}`);
       toast.success('Payment deleted');
@@ -117,9 +123,9 @@ const LoanPayments = ({ loanId, payments = [], totals = null, outstanding = null
           No payments recorded yet. Use “Record payment” to log your first EMI.
         </p>
       ) : (
-        <div className="overflow-x-auto">
+        <div className="overflow-auto max-h-[65vh]">
           <table className="min-w-full text-sm tabular-nums">
-            <thead className="glass-table-head text-gray-600 dark:text-gray-300 glass:text-glass-on-surface-variant">
+            <thead className="glass-table-head sticky-table-head text-slate-600 dark:text-slate-300 glass:text-glass-on-surface-variant">
               <tr>
                 <th className="px-3 py-2 text-left font-medium">Date</th>
                 <th className="px-3 py-2 text-left font-medium">Type</th>

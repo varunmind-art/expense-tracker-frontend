@@ -1,10 +1,19 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Link } from 'react-router-dom';
+import {
+  ArrowPathIcon,
+  CheckCircleIcon,
+  TrashIcon,
+} from '@heroicons/react/24/outline';
 import api from '../../api/client';
 import toast from 'react-hot-toast';
 import { formatIndianCurrency } from '../../utils/helpers';
 import { usePaymentModes } from '../../context/PaymentModesContext';
 import ConfirmDialog from '../Common/ConfirmDialog';
+import SplitButton from '../Common/SplitButton';
+import SearchableCombobox from '../Common/SearchableCombobox';
+import FilterChip from '../Common/FilterChip';
+import { CardGridSkeleton } from '../Common/Skeleton';
 import {
   getPendingSourceMeta,
   getPendingSourceCounts,
@@ -280,12 +289,19 @@ const PendingList = () => {
     }
   };
 
+  const categoryOptions = useMemo(
+    () =>
+      categories.map((c) => ({
+        value: c.id,
+        label: c.name,
+        prefix: c.icon,
+        group: c.type === 'SAVINGS' ? 'Savings' : 'Expenses',
+      })),
+    [categories]
+  );
+
   if (loading) {
-    return (
-      <div className="text-center py-10 text-gray-600 dark:text-gray-300 glass:text-glass-on-surface-variant">
-        Loading...
-      </div>
-    );
+    return <CardGridSkeleton cards={4} titleWidth="w-56" />;
   }
 
   const readyCount = visiblePending.filter((item) => isItemReady(item)).length;
@@ -294,22 +310,50 @@ const PendingList = () => {
     <div>
       <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
         <div>
-          <h1 className="page-title text-gray-800 dark:text-white glass:text-white glass-text-shadow">
+          <h1 className="page-title text-slate-900 dark:text-white glass:text-white glass-text-shadow">
             Pending Transactions
           </h1>
-          <p className="text-xs text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant mt-0.5">
+          <p className="text-xs text-slate-500 dark:text-slate-400 glass:text-glass-on-surface-variant mt-0.5">
             Bank and payment transaction alerts from your Gmail inbox (YES BANK, ICICI Bank, Amazon Pay, HDFC, Axis, SBI, and more) appear here for review before posting.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {gmailConnected ? (
+          {visiblePending.length > 0 ? (
+            <SplitButton
+              label={bulkBusy ? 'Working...' : `Confirm Ready (${readyCount})`}
+              icon={CheckCircleIcon}
+              disabled={bulkBusy || syncing || readyCount === 0}
+              onClick={handleBulkConfirmReady}
+              menuAriaLabel="More pending inbox actions"
+              items={[
+                {
+                  id: 'sync-gmail',
+                  label: syncing ? 'Syncing Inbox...' : 'Sync Gmail Inbox',
+                  icon: ArrowPathIcon,
+                  hidden: !gmailConnected,
+                  disabled: syncing || bulkBusy,
+                  onClick: handleSyncInbox,
+                },
+                {
+                  id: 'reject-all',
+                  label: `Reject All (${visiblePending.length})`,
+                  icon: TrashIcon,
+                  variant: 'danger',
+                  dividerBefore: Boolean(gmailConnected),
+                  disabled: bulkBusy || syncing,
+                  onClick: () => setConfirmRejectAll(true),
+                },
+              ]}
+            />
+          ) : gmailConnected ? (
             <button
               type="button"
               disabled={syncing || bulkBusy}
               onClick={handleSyncInbox}
-              className="px-4 py-2 text-sm font-semibold glass-btn-primary disabled:opacity-50"
+              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold glass-btn-primary disabled:opacity-50"
             >
-              {syncing ? 'Syncing Inbox...' : 'Sync Gmail Inbox'}
+              <ArrowPathIcon className={`h-4 w-4 ${syncing ? 'animate-spin' : ''}`} aria-hidden="true" />
+              <span>{syncing ? 'Syncing Inbox...' : 'Sync Gmail Inbox'}</span>
             </button>
           ) : gmailConnected === false ? (
             <Link
@@ -319,55 +363,25 @@ const PendingList = () => {
               Connect Gmail in Settings
             </Link>
           ) : null}
-          {visiblePending.length > 0 && (
-            <>
-              <button
-                type="button"
-                disabled={bulkBusy || syncing || readyCount === 0}
-                onClick={handleBulkConfirmReady}
-                className="px-4 py-2 rounded-lg bg-green-600 hover:bg-green-700 text-white text-sm font-semibold transition glass:bg-emerald-400 glass:hover:bg-emerald-300 glass:text-[#06281c] glass:rounded-[0.875rem] disabled:opacity-50"
-              >
-                {bulkBusy ? 'Working...' : `Confirm Ready (${readyCount})`}
-              </button>
-              <button
-                type="button"
-                disabled={bulkBusy || syncing}
-                onClick={() => setConfirmRejectAll(true)}
-                className="px-4 py-2 rounded-lg border border-red-300 dark:border-red-700 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 glass:bg-rose-500/15 glass:border-rose-400/35 glass:text-rose-200 glass:hover:bg-rose-500/25 glass:rounded-[0.875rem] text-sm font-medium transition disabled:opacity-50"
-              >
-                Reject All ({visiblePending.length})
-              </button>
-            </>
-          )}
         </div>
       </div>
 
       {sourceCounts.length > 1 && (
-        <div className="flex flex-wrap items-center gap-2 mb-4" role="tablist" aria-label="Filter pending alerts by bank or provider">
-          <button
-            type="button"
+        <div className="snap-chip-rail items-center mb-4" role="tablist" aria-label="Filter pending alerts by bank or provider">
+          <FilterChip
+            label={`All (${pending.length})`}
+            active={activeSourceFilter === 'ALL'}
+            showCheck
             onClick={() => setSourceFilter('ALL')}
-            className={`px-3 py-1 rounded-md text-xs font-medium transition-colors ${
-              activeSourceFilter === 'ALL'
-                ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 glass:bg-white glass:text-slate-900'
-                : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 glass:bg-white/10 glass:text-slate-200 glass:hover:bg-white/20'
-            }`}
-          >
-            All ({pending.length})
-          </button>
+          />
           {sourceCounts.map((src) => (
-            <button
+            <FilterChip
               key={src.source}
-              type="button"
+              label={`${src.label} (${src.count})`}
+              active={activeSourceFilter === src.source}
+              showCheck
               onClick={() => setSourceFilter(src.source)}
-              className={`px-3 py-1 rounded-md text-xs font-medium transition-colors ${
-                activeSourceFilter === src.source
-                  ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 glass:bg-white glass:text-slate-900'
-                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 glass:bg-white/10 glass:text-slate-200 glass:hover:bg-white/20'
-              }`}
-            >
-              {src.label} ({src.count})
-            </button>
+            />
           ))}
         </div>
       )}
@@ -542,21 +556,16 @@ const PendingList = () => {
                         </select>
                       ) : (
                         <>
-                          <select
-                            aria-label={`Category for ${item.merchant}`}
+                          <SearchableCombobox
+                            ariaLabel={`Category for ${item.merchant}`}
+                            options={categoryOptions}
                             value={selectedId}
-                            onChange={(e) =>
-                              setSelectedCategoryIds((prev) => ({ ...prev, [item.id]: e.target.value }))
+                            onChange={(val) =>
+                              setSelectedCategoryIds((prev) => ({ ...prev, [item.id]: val }))
                             }
-                            className="px-2.5 py-1.5 text-sm glass-input"
-                          >
-                            <option value="">Category</option>
-                            {categories.map((c) => (
-                              <option key={c.id} value={c.id}>
-                                {c.icon} {c.name}
-                              </option>
-                            ))}
-                          </select>
+                            placeholder="Category…"
+                            className="w-44"
+                          />
 
                           <select
                             aria-label={`Payment mode for ${item.merchant}`}

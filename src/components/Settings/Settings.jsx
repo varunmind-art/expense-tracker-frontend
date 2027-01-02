@@ -7,6 +7,7 @@ import GmailIntegration from './GmailIntegration';
 import ConfirmDialog from '../Common/ConfirmDialog';
 import ThemeToggle from '../Common/ThemeToggle';
 import DashboardLookToggle from '../Common/DashboardLookToggle';
+import { AccordionGroup, AccordionItem } from '../Common/Accordion';
 
 const Settings = () => {
   const { user, updateToken, logout } = useAuth();
@@ -131,121 +132,118 @@ const Settings = () => {
       {/* Gmail Integration */}
       <GmailIntegration />
 
-      {/* Security & Sessions */}
-      <div className="glass-surface p-6 space-y-6">
-        <div>
-          <h3 className="text-lg font-semibold text-gray-800 dark:text-white glass:text-white">
-            Security &amp; Sessions
-          </h3>
-          <p className="text-sm text-gray-600 dark:text-gray-400 glass:text-glass-on-surface-variant mt-1">
+      {/* Security, Sessions & Data Backup (Collapsible Accordion Group) */}
+      <AccordionGroup>
+        <AccordionItem
+          title="Security & Sessions"
+          subtitle="Update your password or sign out of all active web and Android devices."
+          defaultOpen
+          panelClassName="space-y-6 pt-3"
+        >
+          <p className="text-xs text-slate-600 dark:text-slate-400 glass:text-glass-on-surface-variant">
             Changing your password automatically signs out every other device while keeping this session active.
           </p>
-        </div>
 
-        <form onSubmit={handleChangePassword} className="space-y-4 max-w-md">
-          <div>
-            <label htmlFor="current-password" className="block text-sm text-gray-700 dark:text-gray-300 glass:text-glass-on-surface mb-1">
-              Current Password
-            </label>
-            <input
-              id="current-password"
-              type="password"
-              value={currentPassword}
-              onChange={(e) => setCurrentPassword(e.target.value)}
-              className={inputClass}
-              required
-            />
-          </div>
-          <div>
-            <label htmlFor="new-password" className="block text-sm text-gray-700 dark:text-gray-300 glass:text-glass-on-surface mb-1">
-              New Password
-            </label>
-            <input
-              id="new-password"
-              type="password"
-              minLength={8}
-              value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-              className={inputClass}
-              required
-            />
-            <p className="text-xs text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant mt-1">At least 8 characters.</p>
-          </div>
-          <div>
-            <label htmlFor="confirm-password" className="block text-sm text-gray-700 dark:text-gray-300 glass:text-glass-on-surface mb-1">
-              Confirm New Password
-            </label>
-            <input
-              id="confirm-password"
-              type="password"
-              minLength={8}
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              className={inputClass}
-              required
-            />
-          </div>
-          <button
-            type="submit"
-            disabled={changingPassword}
-            className="px-5 py-2 text-sm glass-btn-primary disabled:opacity-50"
-          >
-            {changingPassword ? 'Updating...' : 'Change Password'}
-          </button>
-        </form>
+          <form onSubmit={handleChangePassword} className="space-y-4 max-w-md">
+            <div>
+              <label htmlFor="current-password" className="block text-sm text-slate-700 dark:text-slate-300 glass:text-glass-on-surface mb-1">
+                Current Password
+              </label>
+              <input
+                id="current-password"
+                type="password"
+                value={currentPassword}
+                onChange={(e) => setCurrentPassword(e.target.value)}
+                className={inputClass}
+                required
+              />
+            </div>
+            <div>
+              <label htmlFor="new-password" className="block text-sm text-slate-700 dark:text-slate-300 glass:text-glass-on-surface mb-1">
+                New Password
+              </label>
+              <input
+                id="new-password"
+                type="password"
+                minLength={8}
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                className={inputClass}
+                required
+              />
+              <p className="text-xs text-slate-500 dark:text-slate-400 glass:text-glass-on-surface-variant mt-1">At least 8 characters.</p>
+            </div>
+            <div>
+              <label htmlFor="confirm-password" className="block text-sm text-slate-700 dark:text-slate-300 glass:text-glass-on-surface mb-1">
+                Confirm New Password
+              </label>
+              <input
+                id="confirm-password"
+                type="password"
+                minLength={8}
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                className={inputClass}
+                required
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={changingPassword}
+              className="px-5 py-2 text-sm glass-btn-primary disabled:opacity-50"
+            >
+              {changingPassword ? 'Updating...' : 'Change Password'}
+            </button>
+          </form>
 
-        <div className="pt-4 border-t border-gray-200 dark:border-gray-700 glass:border-white/15 flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <p className="text-sm font-medium text-gray-800 dark:text-white glass:text-white">Sign out everywhere</p>
-            <p className="text-xs text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant">
-              Revokes all active web and Android companion tokens immediately.
-            </p>
+          <div className="pt-4 border-t border-slate-200 dark:border-slate-700 glass:border-white/15 flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <p className="text-sm font-medium text-slate-800 dark:text-white glass:text-white">Sign out everywhere</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400 glass:text-glass-on-surface-variant">
+                Revokes all active web and Android companion tokens immediately.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setConfirmLogoutAll(true)}
+              className="px-4 py-2 rounded-lg border border-rose-300 dark:border-rose-700 text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/40 glass:bg-rose-500/15 glass:border-rose-400/35 glass:text-rose-200 glass:hover:bg-rose-500/25 text-sm font-medium transition-colors"
+            >
+              Sign Out All Devices
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={() => setConfirmLogoutAll(true)}
-            className="px-4 py-2 rounded-lg border border-rose-300 dark:border-rose-700 text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/40 glass:bg-rose-500/15 glass:border-rose-400/35 glass:text-rose-200 glass:hover:bg-rose-500/25 text-sm font-medium transition-colors"
-          >
-            Sign Out All Devices
-          </button>
-        </div>
-      </div>
+        </AccordionItem>
 
-      {/* Data Backup & Export */}
-      <div className="glass-surface p-6 space-y-4">
-        <div>
-          <h3 className="text-lg font-semibold text-gray-800 dark:text-white glass:text-white">
-            Data Backup &amp; Export
-          </h3>
-          <p className="text-sm text-gray-600 dark:text-gray-400 glass:text-glass-on-surface-variant mt-1">
-            Download a complete snapshot of your financial records for personal archiving.
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-3">
-          <button
-            type="button"
-            disabled={exportingJson}
-            onClick={() =>
-              downloadFile(
-                '/export/json',
-                `expense-tracker-backup-${new Date().toISOString().slice(0, 10)}.json`,
-                setExportingJson
-              )
-            }
-            className="px-4 py-2 text-sm glass-btn-primary disabled:opacity-50"
-          >
-            {exportingJson ? 'Preparing Backup...' : 'Export Full JSON Backup'}
-          </button>
-          <button
-            type="button"
-            disabled={exportingCsv}
-            onClick={() => downloadFile('/export/csv', 'expenses_export.csv', setExportingCsv)}
-            className="px-4 py-2 text-sm font-medium glass-btn-ghost disabled:opacity-50"
-          >
-            {exportingCsv ? 'Exporting...' : 'Export Expenses CSV'}
-          </button>
-        </div>
-      </div>
+        <AccordionItem
+          title="Data Backup & Export"
+          subtitle="Download a complete JSON snapshot or CSV spreadsheet of your financial records."
+          panelClassName="space-y-4 pt-3"
+        >
+          <div className="flex flex-wrap gap-3">
+            <button
+              type="button"
+              disabled={exportingJson}
+              onClick={() =>
+                downloadFile(
+                  '/export/json',
+                  `expense-tracker-backup-${new Date().toISOString().slice(0, 10)}.json`,
+                  setExportingJson
+                )
+              }
+              className="px-4 py-2 text-sm glass-btn-primary disabled:opacity-50"
+            >
+              {exportingJson ? 'Preparing Backup...' : 'Export Full JSON Backup'}
+            </button>
+            <button
+              type="button"
+              disabled={exportingCsv}
+              onClick={() => downloadFile('/export/csv', 'expenses_export.csv', setExportingCsv)}
+              className="px-4 py-2 text-sm font-medium glass-btn-ghost disabled:opacity-50"
+            >
+              {exportingCsv ? 'Exporting...' : 'Export Expenses CSV'}
+            </button>
+          </div>
+        </AccordionItem>
+      </AccordionGroup>
 
       <ConfirmDialog
         isOpen={confirmLogoutAll}

@@ -1,7 +1,8 @@
 import { Fragment, useEffect, useState } from 'react';
-import { createPortal } from 'react-dom';
 import api from '../../api/client';
 import { formatIndianCurrency } from '../../utils/helpers';
+import SlideOverDrawer from '../Common/SlideOverDrawer';
+import SegmentedControl from '../Common/SegmentedControl';
 
 const DAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
@@ -261,61 +262,31 @@ const MerchantTransactionsDrawerBody = ({ merchantName, onClose }) => {
   }, [merchantName]);
 
   const TABS = [
-    { key: 'transactions', label: 'Transactions' },
-    { key: 'categories', label: 'Categories' },
-    { key: 'frequency', label: 'Frequency' },
+    { value: 'transactions', label: 'Transactions' },
+    { value: 'categories', label: 'Categories' },
+    { value: 'frequency', label: 'Frequency' },
   ];
 
-  const drawerContent = (
-    <div
-      className="fixed inset-0 glass-scrim fade-scrim z-50 flex justify-end"
-      onClick={onClose}
+  return (
+    <SlideOverDrawer
+      isOpen={Boolean(merchantName)}
+      onClose={onClose}
+      title={`🏪 ${merchantName}`}
+      subtitle={
+        data?.aliases?.length > 0 ? `Also known as: ${data.aliases.join(', ')}` : undefined
+      }
+      ariaLabel={`${merchantName} merchant details`}
     >
-      <div
-        className="glass-drawer spring-drawer-right h-full w-full max-w-md overflow-y-auto"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Header */}
-        <div className="sticky top-0 glass-drawer-header z-10">
-          <div className="p-4 flex items-center justify-between">
-            <div className="min-w-0">
-              <h2 className="text-lg font-semibold text-gray-800 dark:text-white glass:text-white glass-text-shadow truncate">
-                🏪 {merchantName}
-              </h2>
-              {data?.aliases?.length > 0 && (
-                <p className="text-xs text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant mt-0.5">
-                  Also known as: {data.aliases.join(', ')}
-                </p>
-              )}
-            </div>
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Close drawer"
-              className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 glass:text-white/75 glass:hover:text-white glass:hover:bg-white/10 glass:rounded-full text-2xl leading-none px-2 py-0.5 transition"
-            >
-              ×
-            </button>
-          </div>
-
-          {/* Tab bar */}
-          <div className="flex border-t dark:border-gray-700 glass:border-white/15">
-            {TABS.map((t) => (
-              <button
-                key={t.key}
-                type="button"
-                onClick={() => setActiveTab(t.key)}
-                className={`flex-1 py-2.5 text-xs font-medium transition border-b-2 ${
-                  activeTab === t.key
-                    ? 'border-indigo-500 text-indigo-600 dark:text-indigo-400 glass:border-white glass:text-white glass:bg-white/[0.06]'
-                    : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 glass:text-glass-on-surface-variant glass:hover:text-white'
-                }`}
-              >
-                {t.label}
-              </button>
-            ))}
-          </div>
-        </div>
+      <div className="px-4 pt-3 pb-1 border-b border-slate-200/80 dark:border-slate-700/80 glass:border-white/10">
+        <SegmentedControl
+          size="sm"
+          fullWidth
+          ariaLabel="Merchant detail sections"
+          value={activeTab}
+          onChange={setActiveTab}
+          options={TABS}
+        />
+      </div>
 
         {/* Content */}
         <div className="p-4">
@@ -384,11 +355,8 @@ const MerchantTransactionsDrawerBody = ({ merchantName, onClose }) => {
           {activeTab === 'categories' && <CategoriesTab merchantName={merchantName} />}
           {activeTab === 'frequency' && <FrequencyTab merchantName={merchantName} />}
         </div>
-      </div>
-    </div>
+    </SlideOverDrawer>
   );
-
-  return typeof document !== 'undefined' ? createPortal(drawerContent, document.body) : drawerContent;
 };
 
 const MerchantTransactionsDrawer = ({ merchantName, onClose }) => {

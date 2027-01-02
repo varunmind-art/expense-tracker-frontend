@@ -264,7 +264,7 @@ const Navbar = () => {
                 aria-haspopup="menu"
                 aria-expanded={openMenu === 'more'}
                 onClick={() => toggleMenu('more')}
-                className={`inline-flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition-colors duration-150 ${
+                className={`inline-flex items-center gap-2 px-3 py-2 rounded-lg text-sm whitespace-nowrap shrink-0 transition-colors duration-150 ${
                   activeSecondary || openMenu === 'more'
                     ? 'text-teal-800 dark:text-teal-200 font-semibold bg-teal-50 dark:bg-teal-900/35 glass:bg-white/15 glass:text-white'
                     : 'text-slate-600 dark:text-slate-300 font-medium hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 glass:text-slate-300 glass:hover:text-white glass:hover:bg-white/10'

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import {
   AreaChart,
   Area,
@@ -20,6 +20,8 @@ import { getChartTheme } from '../../utils/chartTheme';
 import { useTheme } from '../../context/ThemeContext';
 import { useAnimatedNumber } from '../../hooks/useAnimatedNumber';
 import { useViewNavigate } from '../../hooks/useViewNavigate';
+import FloatingPopover from '../Common/FloatingPopover';
+import SegmentedControl from '../Common/SegmentedControl';
 import {
   buildCashflowHorizonSeries,
   formatCrunchReason,
@@ -109,6 +111,8 @@ const SafeToSpendRunway = ({ cashflow }) => {
   const navigate = useViewNavigate();
   const [horizonDays, setHorizonDays] = useState(90);
   const [showBreakdown, setShowBreakdown] = useState(true);
+  const [infoOpen, setInfoOpen] = useState(false);
+  const infoBtnRef = useRef(null);
 
   const safe = cashflow?.safeToSpend;
   const breakdown = cashflow?.breakdown;
@@ -190,6 +194,38 @@ const SafeToSpendRunway = ({ cashflow }) => {
             <h2 className="section-title text-slate-900 dark:text-white glass:text-white">
               Safe-to-Spend
             </h2>
+            <button
+              ref={infoBtnRef}
+              type="button"
+              onClick={() => setInfoOpen((o) => !o)}
+              aria-label="How Safe-to-Spend is calculated"
+              aria-expanded={infoOpen}
+              className="inline-flex items-center justify-center rounded-md p-1 text-slate-400 hover:text-slate-700 hover:bg-slate-100 dark:hover:text-white dark:hover:bg-slate-700 glass:text-slate-400 glass:hover:text-white glass:hover:bg-white/10 transition-colors"
+            >
+              <InformationCircleIcon className="h-4 w-4" aria-hidden="true" />
+            </button>
+            <FloatingPopover
+              open={infoOpen}
+              onClose={() => setInfoOpen(false)}
+              triggerRef={infoBtnRef}
+              panelWidth={300}
+              panelHeight={220}
+              align="left"
+              ariaLabel="Safe-to-Spend calculation details"
+              className="p-4 space-y-2 text-xs text-slate-600 dark:text-slate-300 glass:text-slate-200"
+            >
+              <p className="font-semibold text-slate-900 dark:text-white glass:text-white">
+                How Safe-to-Spend is computed
+              </p>
+              <p className="leading-relaxed">
+                Starts with expected monthly income, then subtracts committed loan EMIs, unpaid
+                credit card bills, upcoming recurring items, savings targets, and spend already
+                logged this month.
+              </p>
+              <p className="leading-relaxed text-slate-500 dark:text-slate-400 glass:text-slate-400">
+                Daily allowance divides remaining headroom across the days left in the month.
+              </p>
+            </FloatingPopover>
             <span
               className={`inline-flex items-center gap-1.5 px-2 py-0.5 text-xs font-medium rounded-md border ${badge.cls}`}
             >
@@ -277,7 +313,7 @@ const SafeToSpendRunway = ({ cashflow }) => {
               <p className={`text-sm sm:text-base font-semibold tabular-nums ${tile.tone}`}>
                 {formatIndianCurrency(tile.value)}
               </p>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 glass:text-slate-400 truncate tabular-nums">
+              <p className="text-[11px] leading-snug text-slate-500 dark:text-slate-400 glass:text-slate-400 tabular-nums">
                 {tile.sub}
               </p>
             </div>
@@ -298,22 +334,17 @@ const SafeToSpendRunway = ({ cashflow }) => {
               </p>
             </div>
 
-            <div className="inline-flex rounded-lg border border-slate-200 dark:border-slate-700 glass:border-white/15 p-1 bg-slate-100 dark:bg-slate-800 glass:bg-white/[0.05]">
-              {[30, 60, 90].map((days) => (
-                <button
-                  key={days}
-                  type="button"
-                  onClick={() => setHorizonDays(days)}
-                  className={`px-3 py-1 text-xs font-medium rounded-md transition-colors ${
-                    horizonDays === days
-                      ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white glass:bg-white/20 glass:text-white'
-                      : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white glass:text-slate-300 glass:hover:text-white'
-                  }`}
-                >
-                  {days}D
-                </button>
-              ))}
-            </div>
+            <SegmentedControl
+              size="sm"
+              ariaLabel="Runway projection horizon"
+              value={horizonDays}
+              onChange={setHorizonDays}
+              options={[
+                { value: 30, label: '30D' },
+                { value: 60, label: '60D' },
+                { value: 90, label: '90D' },
+              ]}
+            />
           </div>
 
           {milestone && (

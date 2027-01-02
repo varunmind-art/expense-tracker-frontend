@@ -13,6 +13,14 @@ import { formatIndianCurrency } from '../../utils/helpers';
 import { BUTTON, CARD, LABEL, formatDate } from '../../utils/loans';
 import { isPdfFile, readStatementFile } from '../../utils/pdfTextExtractor';
 import ConfirmDialog from '../Common/ConfirmDialog';
+import Stepper from '../Common/Stepper';
+import { AccordionGroup, AccordionItem } from '../Common/Accordion';
+
+const IMPORT_STEPS = [
+  { id: 'upload', label: 'Upload & Unlock' },
+  { id: 'review', label: 'Review & Reconcile' },
+  { id: 'commit', label: 'Commit to Ledger' },
+];
 
 const STATUS_STYLE = {
   NEW: 'bg-green-50 dark:bg-green-900/20 text-green-800 dark:text-green-200 glass:bg-emerald-400/15 glass:text-emerald-200',
@@ -48,7 +56,6 @@ const LoanImport = ({ loanId, onImported }) => {
   const [passwordHint, setPasswordHint] = useState('');
   const [isDragging, setIsDragging] = useState(false);
 
-  const [showManualCsv, setShowManualCsv] = useState(false);
   const [csv, setCsv] = useState('');
 
   // Payload actually sent to /import/preview and /import/commit
@@ -189,9 +196,25 @@ const LoanImport = ({ loanId, onImported }) => {
 
   const metadata = preview?.statementMetadata || null;
   const rec = preview?.reconciliation || null;
+  const activeStepIndex = confirmOpen || committing ? 2 : preview ? 1 : 0;
+  const actionableRows = (preview?.rows || []).filter((r) => r.status !== 'DUPLICATE');
+  const duplicateRows = (preview?.rows || []).filter((r) => r.status === 'DUPLICATE');
 
   return (
     <div className="space-y-5">
+      <div className="glass-surface px-4 sm:px-6 py-4">
+        <Stepper
+          steps={IMPORT_STEPS}
+          activeIndex={activeStepIndex}
+          onStepClick={(stepIdx) => {
+            if (stepIdx === 0) {
+              setPreview(null);
+              setPendingPayload(null);
+            }
+          }}
+        />
+      </div>
+
       {/* Primary Statement Upload Card */}
       <div className={CARD}>
         <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
@@ -471,41 +494,83 @@ const LoanImport = ({ loanId, onImported }) => {
             </div>
           )}
 
-          {/* Transaction table */}
-          <div className="overflow-x-auto mb-4">
-            <table className="min-w-full text-sm tabular-nums">
-              <thead className="glass-table-head text-gray-600 dark:text-gray-300 glass:text-glass-on-surface-variant">
-                <tr>
-                  <th className="px-3 py-2 text-left font-medium">Row</th>
-                  <th className="px-3 py-2 text-left font-medium">Status</th>
-                  <th className="px-3 py-2 text-left font-medium">Date</th>
-                  <th className="px-3 py-2 text-left font-medium">Type</th>
-                  <th className="px-3 py-2 text-right font-medium">Amount</th>
-                  <th className="px-3 py-2 text-left font-medium">Narration</th>
-                  <th className="px-3 py-2 text-left font-medium">Notes</th>
-                </tr>
-              </thead>
-              <tbody className="glass-table-body">
-                {preview.rows.map((row, index) => (
-                  <tr key={`${row.index}-${index}`} className={STATUS_STYLE[row.status] || ''}>
-                    <td className="px-3 py-2">{(row.index ?? index) + 1}</td>
-                    <td className="px-3 py-2 font-medium whitespace-nowrap">{row.status}</td>
-                    <td className="px-3 py-2 whitespace-nowrap">{row.date ? formatDate(row.date) : '—'}</td>
-                    <td className="px-3 py-2 whitespace-nowrap">{row.kind || '—'}</td>
-                    <td className="px-3 py-2 text-right whitespace-nowrap">
-                      {row.amount === undefined ? '—' : formatIndianCurrency(row.amount)}
-                    </td>
-                    <td className="px-3 py-2 max-w-[16rem] truncate" title={row.note || ''}>
-                      {row.note || '—'}
-                    </td>
-                    <td className="px-3 py-2 max-w-[20rem] whitespace-normal text-xs">
-                      {row.reason || '—'}
-                    </td>
+          {/* Actionable transaction table (NEW, CONFLICT, INVALID) */}
+          {actionableRows.length > 0 && (
+            <div className="overflow-auto max-h-[50vh] mb-4 rounded-lg border border-slate-200/80 dark:border-slate-700/80 glass:border-white/10">
+              <table className="min-w-full text-sm tabular-nums">
+                <thead className="glass-table-head sticky-table-head text-slate-600 dark:text-slate-300 glass:text-glass-on-surface-variant">
+                  <tr>
+                    <th className="px-3 py-2 text-left font-medium">Row</th>
+                    <th className="px-3 py-2 text-left font-medium">Status</th>
+                    <th className="px-3 py-2 text-left font-medium">Date</th>
+                    <th className="px-3 py-2 text-left font-medium">Type</th>
+                    <th className="px-3 py-2 text-right font-medium">Amount</th>
+                    <th className="px-3 py-2 text-left font-medium">Narration</th>
+                    <th className="px-3 py-2 text-left font-medium">Notes</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="glass-table-body">
+                  {actionableRows.map((row, index) => (
+                    <tr key={`${row.index}-${index}`} className={STATUS_STYLE[row.status] || ''}>
+                      <td className="px-3 py-2">{(row.index ?? index) + 1}</td>
+                      <td className="px-3 py-2 font-medium whitespace-nowrap">{row.status}</td>
+                      <td className="px-3 py-2 whitespace-nowrap">{row.date ? formatDate(row.date) : '—'}</td>
+                      <td className="px-3 py-2 whitespace-nowrap">{row.kind || '—'}</td>
+                      <td className="px-3 py-2 text-right whitespace-nowrap">
+                        {row.amount === undefined ? '—' : formatIndianCurrency(row.amount)}
+                      </td>
+                      <td className="px-3 py-2 max-w-[16rem] truncate" title={row.note || ''}>
+                        {row.note || '—'}
+                      </td>
+                      <td className="px-3 py-2 max-w-[20rem] whitespace-normal text-xs">
+                        {row.reason || '—'}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          {/* Collapsible duplicate rows accordion */}
+          {duplicateRows.length > 0 && (
+            <AccordionGroup className="mb-4">
+              <AccordionItem
+                title={`Already recorded (${duplicateRows.length} duplicate${duplicateRows.length === 1 ? '' : 's'})`}
+                subtitle="These statement rows match existing ledger entries and will be skipped automatically."
+                panelClassName="!px-0 !pb-0 !pt-0 border-t border-slate-200/70 dark:border-slate-700/70 glass:border-white/10"
+              >
+                <div className="overflow-auto max-h-64">
+                  <table className="min-w-full text-sm tabular-nums">
+                    <thead className="glass-table-head sticky-table-head text-slate-600 dark:text-slate-300 glass:text-glass-on-surface-variant">
+                      <tr>
+                        <th className="px-3 py-2 text-left font-medium">Row</th>
+                        <th className="px-3 py-2 text-left font-medium">Date</th>
+                        <th className="px-3 py-2 text-left font-medium">Type</th>
+                        <th className="px-3 py-2 text-right font-medium">Amount</th>
+                        <th className="px-3 py-2 text-left font-medium">Narration</th>
+                      </tr>
+                    </thead>
+                    <tbody className="glass-table-body">
+                      {duplicateRows.map((row, index) => (
+                        <tr key={`dup-${row.index}-${index}`} className={STATUS_STYLE.DUPLICATE}>
+                          <td className="px-3 py-2">{(row.index ?? index) + 1}</td>
+                          <td className="px-3 py-2 whitespace-nowrap">{row.date ? formatDate(row.date) : '—'}</td>
+                          <td className="px-3 py-2 whitespace-nowrap">{row.kind || '—'}</td>
+                          <td className="px-3 py-2 text-right whitespace-nowrap">
+                            {row.amount === undefined ? '—' : formatIndianCurrency(row.amount)}
+                          </td>
+                          <td className="px-3 py-2 max-w-[18rem] truncate" title={row.note || ''}>
+                            {row.note || '—'}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </AccordionItem>
+            </AccordionGroup>
+          )}
 
           <div className="flex flex-wrap items-center gap-3">
             <button
@@ -539,28 +604,13 @@ const LoanImport = ({ loanId, onImported }) => {
         </div>
       )}
 
-      {/* Manual CSV paste fallback (collapsible) */}
-      <div className={CARD}>
-        <button
-          type="button"
-          onClick={() => setShowManualCsv((prev) => !prev)}
-          className="w-full flex items-center justify-between text-left"
+      {/* Manual CSV paste fallback (Accordion) */}
+      <AccordionGroup>
+        <AccordionItem
+          title="Or paste CSV rows manually"
+          subtitle="For custom spreadsheets or CSV statements with explicit Principal / Interest split columns."
         >
-          <div>
-            <h3 className="text-sm font-semibold text-gray-800 dark:text-white glass:text-white">
-              Or paste CSV rows manually
-            </h3>
-            <p className="text-xs text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant mt-0.5">
-              For custom spreadsheets or CSV statements with explicit Principal / Interest split columns.
-            </p>
-          </div>
-          <span className="text-xs font-medium text-blue-600 dark:text-blue-400 glass:text-glass-secondary">
-            {showManualCsv ? 'Hide' : 'Show'}
-          </span>
-        </button>
-
-        {showManualCsv && (
-          <div className="mt-4 space-y-3 pt-3 border-t border-gray-100 dark:border-gray-700 glass:border-white/10">
+          <div className="space-y-3 pt-2">
             <div>
               <label className={LABEL} htmlFor="csv">Statement rows (CSV)</label>
               <textarea
@@ -572,7 +622,7 @@ const LoanImport = ({ loanId, onImported }) => {
                 placeholder={SAMPLE}
                 className="w-full px-3 py-2 font-mono text-xs glass-input"
               />
-              <p className="text-xs text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant mt-1">
+              <p className="text-xs text-slate-500 dark:text-slate-400 glass:text-glass-on-surface-variant mt-1">
                 Dates are read day-first (DD/MM/YYYY). Recognised columns: Date, Narration/Description,
                 Amount/Debit, Reference, EntryType, Principal, Interest, Extra Principal.
               </p>
@@ -587,8 +637,8 @@ const LoanImport = ({ loanId, onImported }) => {
               </button>
             </div>
           </div>
-        )}
-      </div>
+        </AccordionItem>
+      </AccordionGroup>
 
       <ConfirmDialog
         isOpen={confirmOpen}

@@ -3,6 +3,8 @@ import api from '../../api/client';
 import toast from 'react-hot-toast';
 import { formatIndianCurrency } from '../../utils/helpers';
 import { BUTTON, CARD, INPUT, LABEL, formatDate } from '../../utils/loans';
+import { useConfirm } from '../../context/ConfirmContext';
+import { SkeletonBlock } from '../Common/Skeleton';
 
 const Stat = ({ label, value, hint = null, tone = '' }) => (
   <div>
@@ -20,6 +22,7 @@ const Stat = ({ label, value, hint = null, tone = '' }) => (
  * paid, so the two numbers legitimately differ.
  */
 const LoanLedger = ({ loanId, onChanged }) => {
+  const confirm = useConfirm();
   const [ledger, setLedger] = useState(null);
   const [reconciliation, setReconciliation] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -116,7 +119,13 @@ const LoanLedger = ({ loanId, onChanged }) => {
   };
 
   const remove = async (kind, id) => {
-    if (!window.confirm('Remove this entry? The reconciliation will be recalculated.')) return;
+    const ok = await confirm({
+      title: 'Remove ledger entry?',
+      message: 'The bank account reconciliation will be recalculated automatically.',
+      confirmLabel: 'Remove',
+      variant: 'danger',
+    });
+    if (!ok) return;
     try {
       await api.delete(`/loans/${loanId}/${kind}/${id}`);
       toast.success('Removed');
@@ -127,7 +136,20 @@ const LoanLedger = ({ loanId, onChanged }) => {
     }
   };
 
-  if (loading) return <div className={CARD}>Loading ledger...</div>;
+  if (loading) {
+    return (
+      <div className={`${CARD} space-y-4`}>
+        <SkeletonBlock className="h-5 w-48" />
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <SkeletonBlock className="h-12" />
+          <SkeletonBlock className="h-12" />
+          <SkeletonBlock className="h-12" />
+          <SkeletonBlock className="h-12" />
+        </div>
+        <SkeletonBlock className="h-28 w-full" />
+      </div>
+    );
+  }
 
   const disbursements = ledger?.disbursements;
   const postings = ledger?.postings;

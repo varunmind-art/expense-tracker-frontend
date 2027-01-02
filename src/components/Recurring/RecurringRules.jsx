@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import api from '../../api/client';
 import toast from 'react-hot-toast';
 import { formatIndianCurrency } from '../../utils/helpers';
+import { CardGridSkeleton } from '../Common/Skeleton';
 import ConfirmDialog from '../Common/ConfirmDialog';
 
 const FREQUENCIES = [
@@ -180,11 +181,7 @@ const RecurringRules = () => {
     new Date(iso).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
 
   if (loading) {
-    return (
-      <div className="text-center py-10 text-gray-600 dark:text-gray-300 glass:text-glass-on-surface-variant">
-        Loading...
-      </div>
-    );
+    return <CardGridSkeleton cards={4} titleWidth="w-48" />;
   }
 
   return (

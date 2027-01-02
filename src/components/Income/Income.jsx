@@ -5,6 +5,7 @@ import toast from 'react-hot-toast';
 import { formatIndianCurrency } from '../../utils/helpers';
 import { appLocalMonthLabel } from '../../utils/dateWindow';
 import ConfirmDialog from '../Common/ConfirmDialog';
+import { SkeletonBlock } from '../Common/Skeleton';
 
 const SOURCE_OPTIONS = [
   { value: 'SALARY', label: '💼 Salary' },
@@ -243,16 +244,21 @@ const Income = () => {
 
       {/* List */}
       {loading ? (
-        <div className="text-center py-10 text-gray-600 dark:text-gray-300 glass:text-glass-on-surface-variant">Loading...</div>
+        <div className="glass-surface-dense p-4 space-y-3" role="status" aria-label="Loading income">
+          <SkeletonBlock className="h-10 w-full" />
+          <SkeletonBlock className="h-10 w-full" />
+          <SkeletonBlock className="h-10 w-full" />
+          <SkeletonBlock className="h-10 w-full" />
+        </div>
       ) : incomes.length === 0 ? (
-        <p className="text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant text-center py-10">
+        <p className="text-slate-500 dark:text-slate-400 glass:text-glass-on-surface-variant text-center py-10">
           No income logged for this month.
         </p>
       ) : (
         <div className="glass-surface-dense overflow-hidden">
-          <div className="overflow-x-auto">
+          <div className="overflow-auto max-h-[65vh]">
             <table className="w-full">
-              <thead className="glass-table-head">
+              <thead className="glass-table-head sticky-table-head">
                 <tr>
                   <th className="px-4 py-3 text-left text-sm font-semibold text-gray-700 dark:text-gray-300 glass:text-glass-on-surface-variant">Date</th>
                   <th className="px-4 py-3 text-left text-sm font-semibold text-gray-700 dark:text-gray-300 glass:text-glass-on-surface-variant">Source</th>

@@ -1,6 +1,13 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { flushSync } from 'react-dom';
-import { PlusIcon } from '@heroicons/react/24/outline';
+import {
+  BanknotesIcon,
+  CalendarDaysIcon,
+  ChevronDownIcon,
+  MagnifyingGlassIcon,
+  PlusIcon,
+  TableCellsIcon,
+} from '@heroicons/react/24/outline';
 import api from '../../api/client';
 import toast from 'react-hot-toast';
 import ExpenseChart from './ExpenseChart';
@@ -19,6 +26,10 @@ import PaymentMethodBreakdown from './PaymentMethodBreakdown';
 import ExpenseForm from '../Expenses/ExpenseForm';
 import QuickEntryBar from '../Expenses/QuickEntryBar';
 import DashboardLookToggle from '../Common/DashboardLookToggle';
+import SegmentedControl from '../Common/SegmentedControl';
+import SplitButton from '../Common/SplitButton';
+import FloatingPopover from '../Common/FloatingPopover';
+import { DashboardSkeleton } from '../Common/Skeleton';
 import { formatIndianCurrency } from '../../utils/helpers';
 import {
   resolveWindow,
@@ -28,11 +39,14 @@ import {
 import { resolveFilterForMonth } from '../../utils/monthlySpending';
 import { runViewTransition } from '../../utils/viewTransitions';
 import { resolveEnergyMood } from '../../utils/energyState';
+import { openCommandPalette } from '../../utils/quickAddParser';
 import { useTheme } from '../../context/ThemeContext';
 import { useAnimatedNumber } from '../../hooks/useAnimatedNumber';
+import { useViewNavigate } from '../../hooks/useViewNavigate';
 
 const Dashboard = () => {
   const { setEnergyMood, isClassicLook } = useTheme();
+  const navigate = useViewNavigate();
   const [expenses, setExpenses] = useState([]);
   const [allExpenses, setAllExpenses] = useState([]);
   const [monthlyHistoryLoading, setMonthlyHistoryLoading] = useState(true);
@@ -48,9 +62,12 @@ const Dashboard = () => {
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('this-month');
   const [showForm, setShowForm] = useState(false);
+  const [formInitialData, setFormInitialData] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
   const [selectedCategory, setSelectedCategory] = useState(null);
+  const [monthPopoverOpen, setMonthPopoverOpen] = useState(false);
+  const monthPopoverBtnRef = useRef(null);
 
   const dateWindow = useMemo(() => resolveWindow(filter), [filter]);
   const monthOptions = useMemo(
@@ -189,14 +206,11 @@ const Dashboard = () => {
   };
 
   if (loading) {
-    return (
-      <div className="text-center py-12 text-sm text-slate-600 dark:text-slate-300 glass:text-slate-300">
-        Loading dashboard...
-      </div>
-    );
+    return <DashboardSkeleton />;
   }
 
   const handlePeriodChange = (nextFilter) => {
+    setMonthPopoverOpen(false);
     runViewTransition(() => {
       flushSync(() => setFilter(nextFilter));
     });
@@ -216,6 +230,20 @@ const Dashboard = () => {
         ? formatMonthDisplay(dateWindow.monthLabel)
         : dateWindow?.label || '';
 
+  const isHistoricalMonth =
+    filter !== 'this-week' && filter !== 'this-month' && filter !== 'last-month';
+
+  const quickPeriodOptions = [
+    { value: 'this-week', label: 'Week' },
+    { value: 'this-month', label: 'This Month' },
+    { value: 'last-month', label: 'Last Month' },
+  ];
+
+  const openEntryModal = (prefill = null) => {
+    setFormInitialData(prefill);
+    setShowForm(true);
+  };
+
   return (
     <div className="dashboard-stage space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -231,46 +259,104 @@ const Dashboard = () => {
         </div>
         <div className="flex flex-wrap items-center gap-2 sm:gap-3">
           <DashboardLookToggle />
-          <select
-            value={filter}
-            onChange={(e) => handlePeriodChange(e.target.value)}
-            aria-label="Dashboard period"
-            className="px-3 py-2 text-sm font-medium glass-input touch-target"
-          >
-            <optgroup label="Quick views">
-              <option value="this-week">This Week</option>
-              <option value="this-month">
-                This Month ({formatMonthDisplay(monthOptions.thisMonthLabel)})
-              </option>
-              <option value="last-month">
-                Last Month ({formatMonthDisplay(monthOptions.lastMonthLabel)})
-              </option>
-            </optgroup>
-            {monthOptions.otherMonths.length > 0 && (
-              <optgroup label="Months with data">
-                {monthOptions.otherMonths.map((monthKey) => (
-                  <option key={monthKey} value={monthKey}>
-                    {formatMonthDisplay(monthKey)}
-                  </option>
-                ))}
-              </optgroup>
-            )}
-          </select>
-          <button
-            type="button"
-            onClick={() => setShowForm(true)}
-            className="inline-flex items-center gap-2 px-4 py-2 text-sm glass-btn-primary touch-target"
-          >
-            <PlusIcon className="h-4 w-4" aria-hidden="true" />
-            <span>Add Entry</span>
-          </button>
+          <SegmentedControl
+            size="sm"
+            ariaLabel="Quick dashboard period"
+            options={quickPeriodOptions}
+            value={isHistoricalMonth ? '' : filter}
+            onChange={handlePeriodChange}
+          />
+          {monthOptions.otherMonths.length > 0 && (
+            <>
+              <button
+                ref={monthPopoverBtnRef}
+                type="button"
+                onClick={() => setMonthPopoverOpen((o) => !o)}
+                aria-expanded={monthPopoverOpen}
+                aria-haspopup="dialog"
+                className={`touch-target inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors ${
+                  isHistoricalMonth
+                    ? 'bg-teal-50 text-teal-800 border-teal-200 dark:bg-sky-500/15 dark:text-sky-200 dark:border-sky-400/35 glass:bg-white/15 glass:text-white glass:border-white/25'
+                    : 'glass-btn-ghost'
+                }`}
+              >
+                <CalendarDaysIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>{isHistoricalMonth ? formatMonthDisplay(filter) : 'History'}</span>
+                <ChevronDownIcon className="h-3.5 w-3.5 opacity-75" aria-hidden="true" />
+              </button>
+              <FloatingPopover
+                open={monthPopoverOpen}
+                onClose={() => setMonthPopoverOpen(false)}
+                triggerRef={monthPopoverBtnRef}
+                panelWidth={224}
+                panelHeight={280}
+                align="right"
+                ariaLabel="Select historical month"
+                className="p-1.5 overflow-y-auto"
+              >
+                <p className="px-2.5 py-1.5 text-[11px] font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400 glass:text-slate-400">
+                  Months with data
+                </p>
+                <div className="space-y-0.5">
+                  {monthOptions.otherMonths.map((monthKey) => {
+                    const active = filter === monthKey;
+                    return (
+                      <button
+                        key={monthKey}
+                        type="button"
+                        onClick={() => handlePeriodChange(monthKey)}
+                        className={`w-full text-left px-2.5 py-1.5 rounded-lg text-sm font-medium transition-colors ${
+                          active
+                            ? 'bg-teal-50 text-teal-800 dark:bg-sky-500/20 dark:text-sky-200 glass:bg-white/15 glass:text-white'
+                            : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700/70 glass:text-slate-200 glass:hover:bg-white/10'
+                        }`}
+                      >
+                        {formatMonthDisplay(monthKey)}
+                      </button>
+                    );
+                  })}
+                </div>
+              </FloatingPopover>
+            </>
+          )}
+          <SplitButton
+            label="Add Expense"
+            icon={PlusIcon}
+            onClick={() => openEntryModal({ type: 'EXPENSE' })}
+            menuAriaLabel="More add options"
+            items={[
+              {
+                id: 'add-savings',
+                label: 'Log Savings',
+                icon: BanknotesIcon,
+                onClick: () => openEntryModal({ type: 'SAVINGS' }),
+              },
+              {
+                id: 'quick-command',
+                label: 'Quick Command',
+                icon: MagnifyingGlassIcon,
+                shortcut: '⌘K',
+                onClick: () => openCommandPalette(),
+              },
+              {
+                id: 'open-ledger',
+                label: 'Open Full Ledger',
+                icon: TableCellsIcon,
+                dividerBefore: true,
+                onClick: () => navigate('/expenses'),
+              },
+            ]}
+          />
         </div>
       </div>
 
-      <QuickEntryBar onCreated={() => setRefreshKey((k) => k + 1)} />
+      <QuickEntryBar
+        onCreated={() => setRefreshKey((k) => k + 1)}
+        onPrefillEdit={(parsed) => openEntryModal(parsed)}
+      />
 
-      {/* Primary overview: Monthly Flow + Total Spent on left, Month-on-Month Spending bar chart on right */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+      {/* Primary Bento overview: Monthly Flow + Total Spent on left, Month-on-Month Spending bar chart on right */}
+      <div className="stagger-children grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
         <div className="lg:col-span-6 xl:col-span-5 flex flex-col gap-4 sm:gap-6">
           <div className="flex-1">
             <MonthlyFlowCard summary={summary} />
@@ -318,7 +404,7 @@ const Dashboard = () => {
           <TrendChart expenses={expenses} />
         </div>
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div className="stagger-children grid grid-cols-1 lg:grid-cols-12 gap-6">
           <div className="lg:col-span-5">
             <ExpenseChart expenses={expenses} onSelectCategory={setSelectedCategory} />
           </div>
@@ -334,19 +420,33 @@ const Dashboard = () => {
         periodLabel={periodDisplayLabel}
       />
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="stagger-children grid grid-cols-1 lg:grid-cols-2 gap-6">
         <TopCategories expenses={expenses} onSelectCategory={setSelectedCategory} />
         <TopMerchants key={refreshKey} month={dateWindow.monthLabel} />
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="stagger-children grid grid-cols-1 lg:grid-cols-2 gap-6">
         <BudgetProgress expenses={expenses} budgets={budgets} window={dateWindow} />
         <SavingsBreakdown summary={summary} />
       </div>
 
-      <SubscriptionRadarWidget radar={subscriptionRadar} />
-
-      <WatchlistWidget month={dateWindow.monthLabel} categories={categories} />
+      {isClassicLook ? (
+        <>
+          <SubscriptionRadarWidget radar={subscriptionRadar} />
+          <WatchlistWidget month={dateWindow.monthLabel} categories={categories} />
+        </>
+      ) : (
+        <div className="stagger-children grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          {subscriptionRadar?.summary && (
+            <div className="lg:col-span-7">
+              <SubscriptionRadarWidget radar={subscriptionRadar} />
+            </div>
+          )}
+          <div className={subscriptionRadar?.summary ? 'lg:col-span-5' : 'lg:col-span-12'}>
+            <WatchlistWidget month={dateWindow.monthLabel} categories={categories} />
+          </div>
+        </div>
+      )}
 
       <CategoryTransactionsDrawer
         categoryName={selectedCategory}
@@ -357,9 +457,12 @@ const Dashboard = () => {
 
       <ExpenseForm
         isOpen={showForm}
-        onClose={() => setShowForm(false)}
+        onClose={() => {
+          setShowForm(false);
+          setFormInitialData(null);
+        }}
         onSubmit={handleAddExpense}
-        initialData={null}
+        initialData={formInitialData}
         categories={categories}
         accounts={accounts}
         isLoading={submitting}

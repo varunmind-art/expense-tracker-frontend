@@ -151,7 +151,7 @@ const QuickEntryBar = ({ onCreated, onPrefillEdit, className = '' }) => {
       </form>
 
       {p && (
-        <div className="flex flex-wrap items-center gap-2 text-xs">
+        <div className="spring-pop flex flex-wrap items-center gap-2 text-xs">
           <span className="px-2 py-1 rounded-md font-medium tabular-nums bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-900/35 dark:text-emerald-200 dark:border-emerald-700/50 glass:bg-emerald-400/15 glass:text-emerald-200 glass:border-emerald-300/30">
             {p.type === 'SAVINGS' ? 'Savings · ' : 'Expense · '}
             {formatIndianCurrency(p.amount)}

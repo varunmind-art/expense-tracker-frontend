@@ -4,6 +4,7 @@ import toast from 'react-hot-toast';
 import { formatIndianCurrency } from '../../utils/helpers';
 import { useAnimatedNumber } from '../../hooks/useAnimatedNumber';
 import { BUTTON, CARD, INPUT, LABEL, formatDate, formatMonths, formatPercent } from '../../utils/loans';
+import SegmentedControl from '../Common/SegmentedControl';
 
 const Stat = ({ label, value, tone = '' }) => (
   <div>
@@ -179,30 +180,16 @@ const PayoffSimulator = ({ loan, summary, onRecord }) => {
 
         <div className="mb-4">
           <span className={LABEL}>If I prepay, I want to</span>
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => setKeepEmi(true)}
-              className={`px-3 py-2 rounded-lg glass:rounded-xl text-sm font-medium transition ${
-                keepEmi
-                  ? 'bg-blue-600 text-white glass:bg-white glass:text-[#2f3131]'
-                  : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 glass:bg-white/10 glass:text-white/80 glass:border glass:border-white/15 glass:hover:bg-white/20'
-              }`}
-            >
-              Reduce my tenure (keep the EMI)
-            </button>
-            <button
-              type="button"
-              onClick={() => setKeepEmi(false)}
-              className={`px-3 py-2 rounded-lg glass:rounded-xl text-sm font-medium transition ${
-                !keepEmi
-                  ? 'bg-blue-600 text-white glass:bg-white glass:text-[#2f3131]'
-                  : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 glass:bg-white/10 glass:text-white/80 glass:border glass:border-white/15 glass:hover:bg-white/20'
-              }`}
-            >
-              Reduce my EMI
-            </button>
-          </div>
+          <SegmentedControl
+            size="sm"
+            ariaLabel="Prepayment goal"
+            value={keepEmi ? 'tenure' : 'emi'}
+            onChange={(val) => setKeepEmi(val === 'tenure')}
+            options={[
+              { value: 'tenure', label: 'Reduce tenure (keep EMI)' },
+              { value: 'emi', label: 'Reduce EMI' },
+            ]}
+          />
         </div>
 
         <div>
