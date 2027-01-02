@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import api from '../../api/client';
 import toast from 'react-hot-toast';
 import { formatIndianCurrency } from '../../utils/helpers';
+import { useConfirm } from '../../context/ConfirmContext';
+import { SkeletonBlock } from '../Common/Skeleton';
 import MerchantTransactionsDrawer from './MerchantTransactionsDrawer';
 
 const TrendBadge = ({ trend }) => {
@@ -36,6 +38,7 @@ const TrendBadge = ({ trend }) => {
 
 // ⭐ Manage panel with alias support
 const ManageMerchantsPanel = () => {
+  const confirm = useConfirm();
   const [merchants, setMerchants] = useState([]);
   const [loading, setLoading] = useState(true);
   const [newName, setNewName] = useState('');
@@ -118,7 +121,13 @@ const ManageMerchantsPanel = () => {
   };
 
   const handleDelete = async (m) => {
-    if (!window.confirm(`Remove "${m.name}" from the list? Existing expenses keep the merchant name.`)) return;
+    const ok = await confirm({
+      title: `Remove "${m.name}"?`,
+      message: 'Existing expenses will keep the merchant name; only the saved list entry is removed.',
+      confirmLabel: 'Remove',
+      variant: 'danger',
+    });
+    if (!ok) return;
     try {
       await api.delete(`/merchant-list/${m.id}`);
       setMerchants((prev) => prev.filter((x) => x.id !== m.id));
@@ -129,7 +138,13 @@ const ManageMerchantsPanel = () => {
   };
 
   const handleImportExisting = async () => {
-    if (!window.confirm('Import all merchant names already used in your expenses?')) return;
+    const ok = await confirm({
+      title: 'Import existing merchants?',
+      message: 'This adds all merchant names already used in your expense history into your managed merchant list.',
+      confirmLabel: 'Import Merchants',
+      variant: 'primary',
+    });
+    if (!ok) return;
     setImporting(true);
     try {
       const res = await api.post('/merchant-list/import-existing');
@@ -163,7 +178,13 @@ const ManageMerchantsPanel = () => {
 
   // ⭐ Remove an alias
   const handleRemoveAlias = async (merchantId, alias) => {
-    if (!window.confirm(`Remove alias "${alias}"?`)) return;
+    const ok = await confirm({
+      title: `Remove alias "${alias}"?`,
+      message: 'Future imports matching this alias will no longer map automatically to this merchant.',
+      confirmLabel: 'Remove Alias',
+      variant: 'danger',
+    });
+    if (!ok) return;
     try {
       const res = await api.delete(
         `/merchant-list/${merchantId}/aliases/${encodeURIComponent(alias)}`
@@ -216,7 +237,11 @@ const ManageMerchantsPanel = () => {
 
       {/* List */}
       {loading ? (
-        <div className="text-center py-4 text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant text-sm">Loading…</div>
+        <div className="space-y-2.5 py-2" role="status" aria-label="Loading managed merchants">
+          <SkeletonBlock className="h-12 w-full" />
+          <SkeletonBlock className="h-12 w-full" />
+          <SkeletonBlock className="h-12 w-full" />
+        </div>
       ) : merchants.length === 0 ? (
         <p className="text-sm text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant text-center py-4">
           No merchants yet. Add one above or import from existing expenses.
@@ -428,17 +453,23 @@ const MerchantInsights = () => {
       </div>
 
       {loading ? (
-        <div className="text-center py-10 text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant">Loading...</div>
+        <div className="glass-surface-dense p-4 space-y-3" role="status" aria-label="Loading merchant insights">
+          <SkeletonBlock className="h-10 w-full" />
+          <SkeletonBlock className="h-10 w-full" />
+          <SkeletonBlock className="h-10 w-full" />
+          <SkeletonBlock className="h-10 w-full" />
+          <SkeletonBlock className="h-10 w-full" />
+        </div>
       ) : filtered.length === 0 ? (
         <div className="glass-surface p-10 text-center">
-          <p className="text-gray-500 dark:text-gray-400 glass:text-glass-on-surface mb-2">No merchant data for this month.</p>
-          <p className="text-sm text-gray-400 dark:text-gray-500 glass:text-glass-on-surface-variant">Add a merchant name to your expenses to see insights here.</p>
+          <p className="text-slate-500 dark:text-slate-400 glass:text-glass-on-surface mb-2">No merchant data for this month.</p>
+          <p className="text-sm text-slate-400 dark:text-slate-500 glass:text-glass-on-surface-variant">Add a merchant name to your expenses to see insights here.</p>
         </div>
       ) : (
         <div className="glass-surface-dense cv-auto overflow-hidden">
-          <div className="overflow-x-auto">
+          <div className="overflow-auto max-h-[65vh]">
             <table className="w-full">
-              <thead className="glass-table-head">
+              <thead className="glass-table-head sticky-table-head">
                 <tr>
                   <th className="px-4 py-3 text-left text-sm font-semibold text-gray-700 dark:text-gray-300 glass:text-glass-on-surface-variant">#</th>
                   <th className="px-4 py-3 text-left text-sm font-semibold text-gray-700 dark:text-gray-300 glass:text-glass-on-surface-variant">Merchant</th>

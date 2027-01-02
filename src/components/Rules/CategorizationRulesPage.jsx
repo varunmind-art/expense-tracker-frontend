@@ -5,6 +5,7 @@ import api from '../../api/client';
 import { usePaymentModes } from '../../context/PaymentModesContext';
 import { summarizeRuleCondition } from '../../utils/phase1';
 import ConfirmDialog from '../Common/ConfirmDialog';
+import { SkeletonBlock } from '../Common/Skeleton';
 
 const EMPTY_FORM = {
   name: '',
@@ -541,9 +542,11 @@ const CategorizationRulesPage = () => {
         </div>
 
         {loading ? (
-          <p className="text-sm text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant py-6 text-center">
-            Loading rules...
-          </p>
+          <div className="space-y-2.5 py-2" role="status" aria-label="Loading rules">
+            <SkeletonBlock className="h-14 w-full" />
+            <SkeletonBlock className="h-14 w-full" />
+            <SkeletonBlock className="h-14 w-full" />
+          </div>
         ) : rules.length === 0 ? (
           <p className="text-sm text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant py-6 text-center">
             No rules yet. Create a rule above or categorize transactions to teach merchant defaults automatically.

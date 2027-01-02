@@ -7,6 +7,7 @@
   --text-kpi-hero: clamp(1.5rem, 1.2rem + 1.2vw, 2rem);
   --text-section-title: clamp(1rem, 0.96rem + 0.2vw, 1.125rem);
   --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.35, 0.64, 1);
 
   /* Standardized Corner Radius Tokens (Guidelines 1-4) */
   --radius-tag: 0.375rem;      /* 6px: badges, tags, kbd */
@@ -364,7 +365,11 @@
   /* Springy entry animation for modals, popovers, drawers, and bottom sheets */
   @media (prefers-reduced-motion: no-preference) {
     .spring-pop {
-      animation: spring-pop-in 200ms var(--ease-out-expo) both;
+      animation: spring-pop-in 210ms var(--ease-spring) both;
+    }
+
+    .spring-chip-pop {
+      animation: chip-settle 220ms var(--ease-spring) both;
     }
 
     .spring-drawer-right {
@@ -377,6 +382,90 @@
 
     .fade-scrim {
       animation: scrim-fade-in 160ms ease-out both;
+    }
+
+    /* Staggered card entrance — capped at 6 visible items, brisk 28ms cadence */
+    .stagger-children > * {
+      animation: stagger-rise 200ms var(--ease-out-expo) both;
+    }
+    .stagger-children > *:nth-child(1) { animation-delay: 0ms; }
+    .stagger-children > *:nth-child(2) { animation-delay: 28ms; }
+    .stagger-children > *:nth-child(3) { animation-delay: 56ms; }
+    .stagger-children > *:nth-child(4) { animation-delay: 84ms; }
+    .stagger-children > *:nth-child(5) { animation-delay: 112ms; }
+    .stagger-children > *:nth-child(6) { animation-delay: 140ms; }
+    .stagger-children > *:nth-child(n+7) { animation-delay: 150ms; }
+  }
+
+  /* Skip-to-content link revealed on keyboard Tab focus */
+  .skip-to-content {
+    position: fixed;
+    top: -100px;
+    left: 1rem;
+    z-index: 100;
+    padding: 0.5rem 1rem;
+    border-radius: var(--radius-control);
+    font-size: 0.875rem;
+    font-weight: 600;
+    @apply bg-slate-900 text-white dark:bg-sky-400 dark:text-slate-950 shadow-md;
+    transition: top 140ms var(--ease-out-expo);
+  }
+
+  .skip-to-content:focus {
+    top: 0.75rem;
+  }
+
+  /* Sticky table headers inside scrollable ledger containers (solid opaque to prevent row bleed-through) */
+  .sticky-table-head th {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    @apply bg-slate-50 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-700;
+    box-shadow: 0 1px 0 0 rgba(15, 23, 42, 0.06);
+  }
+
+  .dark .sticky-table-head th {
+    box-shadow: 0 1px 0 0 rgba(0, 0, 0, 0.35);
+  }
+
+  html.glass .sticky-table-head th {
+    background: rgba(15, 23, 42, 0.98);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 2px 8px -2px rgba(2, 6, 23, 0.45);
+  }
+
+  /* Horizontal scroll-snap chip rail on narrow viewports */
+  .snap-chip-rail {
+    display: flex;
+    gap: 0.5rem;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .snap-chip-rail::-webkit-scrollbar {
+    display: none;
+  }
+
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .snap-chip-rail > * {
+    flex: 0 0 auto;
+    scroll-snap-align: start;
+  }
+
+  @media (min-width: 768px) {
+    .snap-chip-rail {
+      flex-wrap: wrap;
+      overflow-x: visible;
+      scroll-snap-type: none;
     }
   }
 
@@ -745,11 +834,31 @@
 @keyframes spring-pop-in {
   from {
     opacity: 0;
-    transform: scale(0.97) translateY(4px);
+    transform: scale(0.96) translateY(4px);
   }
   to {
     opacity: 1;
     transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes chip-settle {
+  0% {
+    transform: scale(0.94);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes stagger-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 
@@ -883,7 +992,12 @@
   }
 
   html.glass[data-live-pulse="on"] .atmospheric-canvas::before,
-  .energy-shimmer::after {
+  .energy-shimmer::after,
+  .stagger-children > *,
+  .spring-pop,
+  .spring-chip-pop,
+  .spring-drawer-right,
+  .spring-sheet-up {
     animation: none !important;
   }
 

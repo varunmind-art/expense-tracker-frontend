@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { createPortal } from 'react-dom';
 import api from '../../api/client';
 import toast from 'react-hot-toast';
 import { formatIndianCurrency } from '../../utils/helpers';
 import { computeSplitRemainderPaise } from '../../utils/phase2';
+import ResponsiveSheet from '../Common/ResponsiveSheet';
 
 const buildInitialRows = (expense, categories) => {
   if (Array.isArray(expense?.splits) && expense.splits.length > 0) {
@@ -127,55 +127,91 @@ const SplitModalBody = ({ expense, categories, onClose, onSaved }) => {
     }
   };
 
-  const modal = (
-    <div className="fixed inset-0 glass-scrim fade-scrim flex items-center justify-center z-50 p-4 overflow-y-auto">
-      <div className="glass-surface-elevated spring-pop max-w-2xl w-full p-6 my-8 space-y-4">
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <h2 className="text-xl font-bold text-gray-800 dark:text-white glass:text-white">
-              Split Transaction
-            </h2>
-            <p className="text-xs text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant mt-0.5">
-              {expense.merchant || expense.category?.name || 'Expense'} ·{' '}
-              <span className="font-semibold tabular-nums text-gray-800 dark:text-white glass:text-white">
-                {formatIndianCurrency(Number(expense.amount || 0))}
-              </span>
-            </p>
+  return (
+    <ResponsiveSheet
+      isOpen
+      onClose={onClose}
+      title="Split Transaction"
+      subtitle={`${expense.merchant || expense.category?.name || 'Expense'} · ${formatIndianCurrency(Number(expense.amount || 0))}`}
+      maxWidthClass="sm:max-w-2xl"
+      footer={
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleAddRow}
+              className="px-3 py-1.5 text-xs font-medium glass-btn-ghost"
+            >
+              + Add Split Row
+            </button>
+            {Array.isArray(expense.splits) && expense.splits.length > 0 && (
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => persistSplits([])}
+                className="px-3 py-1.5 text-xs font-medium text-rose-600 dark:text-rose-300 glass:text-rose-300 hover:underline disabled:opacity-50"
+              >
+                Clear All Splits
+              </button>
+            )}
           </div>
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={handleHalfWithFriend}
-              className="px-2.5 py-1.5 text-xs font-medium glass-btn-ghost"
+              onClick={onClose}
+              className="px-4 py-2 text-sm glass-btn-ghost"
             >
-              50/50 Friend Split
+              Cancel
             </button>
             <button
               type="button"
-              onClick={onClose}
-              aria-label="Close split editor"
-              className="text-gray-400 hover:text-gray-700 dark:hover:text-white glass:text-white/60 glass:hover:text-white px-2 py-1"
+              disabled={saving || !rowsValid}
+              onClick={() =>
+                persistSplits(
+                  rows.map((r) => ({
+                    categoryId: r.categoryId,
+                    amount: Number(r.amount),
+                    note: r.note || null,
+                    isReimbursable: Boolean(r.isReimbursable),
+                    owedBy: r.isReimbursable ? r.owedBy || null : null,
+                    isSettled: Boolean(r.isSettled),
+                  }))
+                )
+              }
+              className="px-4 py-2 text-sm font-semibold glass-btn-primary disabled:opacity-40"
             >
-              ✕
+              {saving ? 'Saving...' : rows.length === 0 ? 'Clear Splits' : 'Save Splits'}
             </button>
           </div>
+        </div>
+      }
+    >
+      <div className="space-y-4">
+        <div className="flex justify-end">
+          <button
+            type="button"
+            onClick={handleHalfWithFriend}
+            className="px-2.5 py-1.5 text-xs font-medium glass-btn-ghost"
+          >
+            50/50 Friend Split
+          </button>
         </div>
 
         <div className="grid grid-cols-3 gap-2 text-xs">
           <div className="glass-subcard p-2.5">
-            <p className="text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant">Your Share</p>
-            <p className="font-semibold text-gray-800 dark:text-white glass:text-white tabular-nums mt-0.5">
+            <p className="text-slate-500 dark:text-slate-400 glass:text-glass-on-surface-variant">Your Share</p>
+            <p className="font-semibold text-slate-900 dark:text-white glass:text-white tabular-nums mt-0.5">
               {formatIndianCurrency(balance.personalAmount)}
             </p>
           </div>
           <div className="glass-subcard p-2.5">
-            <p className="text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant">Owed to Me</p>
+            <p className="text-slate-500 dark:text-slate-400 glass:text-glass-on-surface-variant">Owed to Me</p>
             <p className="font-semibold text-amber-600 dark:text-amber-300 glass:text-amber-200 tabular-nums mt-0.5">
               {formatIndianCurrency(balance.reimbursableAmount)}
             </p>
           </div>
           <div className="glass-subcard p-2.5">
-            <p className="text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant">Remainder</p>
+            <p className="text-slate-500 dark:text-slate-400 glass:text-glass-on-surface-variant">Remainder</p>
             <p
               className={`font-semibold tabular-nums mt-0.5 ${
                 balance.isBalanced
@@ -188,7 +224,7 @@ const SplitModalBody = ({ expense, categories, onClose, onSaved }) => {
           </div>
         </div>
 
-        <div className="space-y-3 max-h-[50vh] overflow-y-auto pr-1">
+        <div className="space-y-3">
           {rows.map((row, idx) => (
             <div key={row.id || idx} className="glass-subcard p-3 space-y-2.5">
               <div className="flex flex-wrap items-center gap-2">
@@ -241,7 +277,7 @@ const SplitModalBody = ({ expense, categories, onClose, onSaved }) => {
                   onChange={(e) => updateRow(idx, { note: e.target.value })}
                   className="px-2.5 py-1 text-xs glass-input flex-1 min-w-[160px]"
                 />
-                <label className="inline-flex items-center gap-1.5 text-gray-700 dark:text-gray-200 glass:text-glass-on-surface cursor-pointer">
+                <label className="inline-flex items-center gap-1.5 text-slate-700 dark:text-slate-200 glass:text-glass-on-surface cursor-pointer">
                   <input
                     type="checkbox"
                     checked={row.isReimbursable}
@@ -251,7 +287,7 @@ const SplitModalBody = ({ expense, categories, onClose, onSaved }) => {
                         isSettled: e.target.checked ? row.isSettled : false,
                       })
                     }
-                    className="rounded border-gray-300"
+                    className="rounded border-slate-300"
                   />
                   <span>Owed to me</span>
                 </label>
@@ -278,61 +314,9 @@ const SplitModalBody = ({ expense, categories, onClose, onSaved }) => {
             </div>
           ))}
         </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-gray-200/70 dark:border-gray-700 glass:border-white/15">
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={handleAddRow}
-              className="px-3 py-1.5 text-xs font-medium glass-btn-ghost"
-            >
-              + Add Split Row
-            </button>
-            {Array.isArray(expense.splits) && expense.splits.length > 0 && (
-              <button
-                type="button"
-                disabled={saving}
-                onClick={() => persistSplits([])}
-                className="px-3 py-1.5 text-xs font-medium text-rose-600 dark:text-rose-300 glass:text-rose-300 hover:underline disabled:opacity-50"
-              >
-                Clear All Splits
-              </button>
-            )}
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2 text-sm glass-btn-ghost"
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              disabled={saving || !rowsValid}
-              onClick={() =>
-                persistSplits(
-                  rows.map((r) => ({
-                    categoryId: r.categoryId,
-                    amount: Number(r.amount),
-                    note: r.note || null,
-                    isReimbursable: Boolean(r.isReimbursable),
-                    owedBy: r.isReimbursable ? r.owedBy || null : null,
-                    isSettled: Boolean(r.isSettled),
-                  }))
-                )
-              }
-              className="px-4 py-2 text-sm font-semibold glass-btn-primary disabled:opacity-40"
-            >
-              {saving ? 'Saving...' : rows.length === 0 ? 'Clear Splits' : 'Save Splits'}
-            </button>
-          </div>
-        </div>
       </div>
-    </div>
+    </ResponsiveSheet>
   );
-
-  return typeof document !== 'undefined' ? createPortal(modal, document.body) : modal;
 };
 
 const SplitExpenseModal = (props) => {

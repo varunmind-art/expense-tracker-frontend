@@ -1,9 +1,12 @@
 import { useState, useEffect, useRef } from 'react';
-import { createPortal } from 'react-dom';
 import {
+  ArrowTrendingUpIcon,
+  DocumentArrowUpIcon,
   EyeIcon,
   EyeSlashIcon,
   LockClosedIcon,
+  PlusIcon,
+  TrashIcon,
 } from '@heroicons/react/24/outline';
 import {
   AreaChart,
@@ -24,10 +27,23 @@ import {
 } from '../../utils/phase3';
 import { extractPdfText, isPdfFile } from '../../utils/pdfTextExtractor';
 import { useTheme } from '../../context/ThemeContext';
+import { useConfirm } from '../../context/ConfirmContext';
 import { getChartTheme } from '../../utils/chartTheme';
+import SplitButton from '../Common/SplitButton';
+import KebabMenu from '../Common/KebabMenu';
+import Stepper from '../Common/Stepper';
+import ResponsiveSheet from '../Common/ResponsiveSheet';
+import { CardGridSkeleton } from '../Common/Skeleton';
+
+const CAS_STEPS = [
+  { id: 'upload', label: 'Upload PDF' },
+  { id: 'verify', label: 'Verify Holdings' },
+  { id: 'import', label: 'Import Portfolio' },
+];
 
 const NetWorthPage = () => {
   const { isGlass, darkMode, glassPalette } = useTheme();
+  const confirm = useConfirm();
   const chartTheme = getChartTheme({ isGlass, darkMode, glassPalette });
 
   const [snapshot, setSnapshot] = useState(null);
@@ -153,7 +169,13 @@ const NetWorthPage = () => {
   };
 
   const handleDeleteAsset = async (asset) => {
-    if (!window.confirm(`Delete "${asset.name}" from your portfolio?`)) return;
+    const ok = await confirm({
+      title: `Delete "${asset.name}"?`,
+      message: 'This holding and its valuation snapshots will be removed from your portfolio.',
+      confirmLabel: 'Delete Asset',
+      variant: 'danger',
+    });
+    if (!ok) return;
     try {
       await api.delete(`/assets/${asset.id}`);
       toast.success('Asset removed');
@@ -257,12 +279,10 @@ const NetWorthPage = () => {
   };
 
   if (loading) {
-    return (
-      <div className="text-center py-10 text-gray-600 dark:text-gray-300 glass:text-glass-on-surface-variant">
-        Loading Net Worth...
-      </div>
-    );
+    return <CardGridSkeleton cards={4} titleWidth="w-56" />;
   }
+
+  const casStepIndex = casBusy && casPreview ? 2 : casPreview ? 1 : 0;
 
   const nw = snapshot || {
     netWorth: 0,
@@ -282,33 +302,31 @@ const NetWorthPage = () => {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="page-title text-gray-800 dark:text-white glass:text-white glass-text-shadow">
-            Net Worth & Investments
+          <h1 className="page-title text-slate-900 dark:text-white glass:text-white glass-text-shadow">
+            Net Worth &amp; Investments
           </h1>
-          <p className="text-xs text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant mt-0.5">
-            Assets + Bank Balances minus Loans & Unpaid Card Statements.
+          <p className="text-xs text-slate-500 dark:text-slate-400 glass:text-glass-on-surface-variant mt-0.5">
+            Assets + Bank Balances minus Loans &amp; Unpaid Card Statements.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setShowCasModal(true)}
-            className="px-4 py-2 text-sm font-medium glass-btn-ghost"
-          >
-            📄 Import CAMS / KFintech CAS
-          </button>
-          <button
-            type="button"
-            onClick={() => setShowAddAsset(true)}
-            className="px-4 py-2 text-sm glass-btn-primary"
-          >
-            + Add Asset
-          </button>
-        </div>
+        <SplitButton
+          label="Add Asset"
+          icon={PlusIcon}
+          onClick={() => setShowAddAsset(true)}
+          menuAriaLabel="More portfolio actions"
+          items={[
+            {
+              id: 'import-cas',
+              label: 'Import CAMS / KFintech CAS',
+              icon: DocumentArrowUpIcon,
+              onClick: () => setShowCasModal(true),
+            },
+          ]}
+        />
       </div>
 
-      {/* Hero KPI cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      {/* Hero KPI cards — horizontal scroll-snap on phones, 4-col grid on md+ */}
+      <div className="snap-rail md:grid-cols-2 lg:grid-cols-4 md:gap-4 stagger-children">
         <div className="glass-surface p-5">
           <p className="text-xs text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant">Net Worth</p>
           <p
@@ -457,16 +475,16 @@ const NetWorthPage = () => {
             Portfolio Holdings ({assets.length})
           </h2>
         </div>
-        <div className="overflow-x-auto">
+        <div className="overflow-auto max-h-[65vh]">
           <table className="w-full text-sm">
-            <thead className="glass-table-head">
+            <thead className="glass-table-head sticky-table-head">
               <tr>
-                <th className="px-4 py-3 text-left text-xs font-semibold">Asset</th>
-                <th className="px-4 py-3 text-left text-xs font-semibold">Type</th>
-                <th className="px-4 py-3 text-right text-xs font-semibold">Invested</th>
-                <th className="px-4 py-3 text-right text-xs font-semibold">Current Value</th>
-                <th className="px-4 py-3 text-right text-xs font-semibold">Gain / Loss</th>
-                <th className="px-4 py-3 text-center text-xs font-semibold">Actions</th>
+                <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">Asset</th>
+                <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">Type</th>
+                <th className="px-4 py-3 text-right text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">Invested</th>
+                <th className="px-4 py-3 text-right text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">Current Value</th>
+                <th className="px-4 py-3 text-right text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">Gain / Loss</th>
+                <th className="px-4 py-3 text-right text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">Actions</th>
               </tr>
             </thead>
             <tbody className="glass-table-body">
@@ -515,23 +533,26 @@ const NetWorthPage = () => {
                         {gain >= 0 ? '+' : ''}
                         {formatIndianCurrency(gain)}
                       </td>
-                      <td className="px-4 py-3 text-center whitespace-nowrap">
-                        <div className="inline-flex items-center gap-3 text-xs">
-                          <button
-                            type="button"
-                            onClick={() => openValuationModal(a)}
-                            className="text-blue-600 dark:text-blue-400 glass:text-glass-secondary hover:underline"
-                          >
-                            Update Value
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteAsset(a)}
-                            className="text-rose-600 dark:text-rose-400 glass:text-glass-error hover:underline"
-                          >
-                            Delete
-                          </button>
-                        </div>
+                      <td className="px-4 py-3 text-right whitespace-nowrap">
+                        <KebabMenu
+                          ariaLabel={`Actions for ${a.name}`}
+                          items={[
+                            {
+                              id: 'valuation',
+                              label: 'Update Valuation',
+                              icon: ArrowTrendingUpIcon,
+                              onClick: () => openValuationModal(a),
+                            },
+                            {
+                              id: 'delete',
+                              label: 'Delete Asset',
+                              icon: TrashIcon,
+                              variant: 'danger',
+                              dividerBefore: true,
+                              onClick: () => handleDeleteAsset(a),
+                            },
+                          ]}
+                        />
                       </td>
                     </tr>
                   );
@@ -542,391 +563,378 @@ const NetWorthPage = () => {
         </div>
       </div>
 
-      {/* Add Asset Modal */}
-      {showAddAsset &&
-        createPortal(
-          <div className="fixed inset-0 glass-scrim fade-scrim flex items-center justify-center z-50 p-4">
-            <div className="glass-surface-elevated spring-pop max-w-md w-full p-6">
-              <h2 className="text-xl font-bold text-gray-800 dark:text-white glass:text-white mb-4">
-                Add Asset / Investment
-              </h2>
-              <form onSubmit={handleCreateAsset} className="space-y-3">
-                <div>
-                  <label className="block text-xs text-gray-600 dark:text-gray-300 glass:text-glass-on-surface-variant mb-1">
-                    Name
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="e.g. Parag Parikh Flexi Cap, EPF, HDFC FD"
-                    value={newAsset.name}
-                    onChange={(e) => setNewAsset({ ...newAsset, name: e.target.value })}
-                    className="w-full px-3 py-2 text-sm glass-input"
-                    required
-                  />
-                </div>
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs text-gray-600 dark:text-gray-300 glass:text-glass-on-surface-variant mb-1">
-                      Asset Type
-                    </label>
-                    <select
-                      value={newAsset.assetType}
-                      onChange={(e) => setNewAsset({ ...newAsset, assetType: e.target.value })}
-                      className="w-full px-3 py-2 text-sm glass-input"
-                    >
-                      {Object.entries(ASSET_TYPE_META).map(([key, meta]) => (
-                        <option key={key} value={key}>
-                          {meta.icon} {meta.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-xs text-gray-600 dark:text-gray-300 glass:text-glass-on-surface-variant mb-1">
-                      Institution (optional)
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="e.g. Zerodha, EPFO, SBI"
-                      value={newAsset.institution}
-                      onChange={(e) => setNewAsset({ ...newAsset, institution: e.target.value })}
-                      className="w-full px-3 py-2 text-sm glass-input"
-                    />
-                  </div>
-                </div>
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs text-gray-600 dark:text-gray-300 glass:text-glass-on-surface-variant mb-1">
-                      Invested Amount (₹)
-                    </label>
-                    <input
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      placeholder="Optional"
-                      value={newAsset.investedAmount}
-                      onChange={(e) => setNewAsset({ ...newAsset, investedAmount: e.target.value })}
-                      className="w-full px-3 py-2 text-sm glass-input tabular-nums"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs text-gray-600 dark:text-gray-300 glass:text-glass-on-surface-variant mb-1">
-                      Current Value (₹)
-                    </label>
-                    <input
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      value={newAsset.currentValue}
-                      onChange={(e) => setNewAsset({ ...newAsset, currentValue: e.target.value })}
-                      className="w-full px-3 py-2 text-sm glass-input tabular-nums"
-                      required
-                    />
-                  </div>
-                </div>
-                <div className="flex justify-end gap-2 pt-2">
+      {/* Add Asset Responsive Sheet */}
+      <ResponsiveSheet
+        isOpen={showAddAsset}
+        onClose={() => setShowAddAsset(false)}
+        title="Add Asset / Investment"
+        footer={
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setShowAddAsset(false)}
+              className="px-4 py-2 text-sm glass-btn-ghost"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              form="add-asset-form"
+              disabled={savingAsset}
+              className="px-4 py-2 text-sm glass-btn-primary disabled:opacity-50"
+            >
+              {savingAsset ? 'Saving...' : 'Save Asset'}
+            </button>
+          </div>
+        }
+      >
+        <form id="add-asset-form" onSubmit={handleCreateAsset} className="space-y-3">
+          <div>
+            <label className="block text-xs text-slate-600 dark:text-slate-300 glass:text-glass-on-surface-variant mb-1">
+              Name
+            </label>
+            <input
+              type="text"
+              placeholder="e.g. Parag Parikh Flexi Cap, EPF, HDFC FD"
+              value={newAsset.name}
+              onChange={(e) => setNewAsset({ ...newAsset, name: e.target.value })}
+              className="w-full px-3 py-2 text-sm glass-input"
+              required
+            />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs text-slate-600 dark:text-slate-300 glass:text-glass-on-surface-variant mb-1">
+                Asset Type
+              </label>
+              <select
+                value={newAsset.assetType}
+                onChange={(e) => setNewAsset({ ...newAsset, assetType: e.target.value })}
+                className="w-full px-3 py-2 text-sm glass-input"
+              >
+                {Object.entries(ASSET_TYPE_META).map(([key, meta]) => (
+                  <option key={key} value={key}>
+                    {meta.icon} {meta.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs text-slate-600 dark:text-slate-300 glass:text-glass-on-surface-variant mb-1">
+                Institution (optional)
+              </label>
+              <input
+                type="text"
+                placeholder="e.g. Zerodha, EPFO, SBI"
+                value={newAsset.institution}
+                onChange={(e) => setNewAsset({ ...newAsset, institution: e.target.value })}
+                className="w-full px-3 py-2 text-sm glass-input"
+              />
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs text-slate-600 dark:text-slate-300 glass:text-glass-on-surface-variant mb-1">
+                Invested Amount (₹)
+              </label>
+              <input
+                type="number"
+                min="0"
+                step="0.01"
+                placeholder="Optional"
+                value={newAsset.investedAmount}
+                onChange={(e) => setNewAsset({ ...newAsset, investedAmount: e.target.value })}
+                className="w-full px-3 py-2 text-sm glass-input tabular-nums"
+              />
+            </div>
+            <div>
+              <label className="block text-xs text-slate-600 dark:text-slate-300 glass:text-glass-on-surface-variant mb-1">
+                Current Value (₹)
+              </label>
+              <input
+                type="number"
+                min="0"
+                step="0.01"
+                value={newAsset.currentValue}
+                onChange={(e) => setNewAsset({ ...newAsset, currentValue: e.target.value })}
+                className="w-full px-3 py-2 text-sm glass-input tabular-nums"
+                required
+              />
+            </div>
+          </div>
+        </form>
+      </ResponsiveSheet>
+
+      {/* Update Valuation Responsive Sheet */}
+      <ResponsiveSheet
+        isOpen={Boolean(valuingAsset)}
+        onClose={() => setValuingAsset(null)}
+        title="Update Valuation"
+        subtitle={valuingAsset?.name}
+        footer={
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setValuingAsset(null)}
+              className="px-4 py-2 text-sm glass-btn-ghost"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              form="update-val-form"
+              disabled={savingVal}
+              className="px-4 py-2 text-sm glass-btn-primary disabled:opacity-50"
+            >
+              {savingVal ? 'Updating...' : 'Save Snapshot'}
+            </button>
+          </div>
+        }
+      >
+        <form id="update-val-form" onSubmit={handleSaveValuation} className="space-y-3">
+          <div>
+            <label className="block text-xs text-slate-600 dark:text-slate-300 glass:text-glass-on-surface-variant mb-1">
+              Latest Value (₹)
+            </label>
+            <input
+              type="number"
+              min="0"
+              step="0.01"
+              value={valForm.value}
+              onChange={(e) => setValForm({ ...valForm, value: e.target.value })}
+              className="w-full px-3 py-2 text-sm glass-input tabular-nums"
+              required
+            />
+          </div>
+          <div>
+            <label className="block text-xs text-slate-600 dark:text-slate-300 glass:text-glass-on-surface-variant mb-1">
+              Invested Amount (₹)
+            </label>
+            <input
+              type="number"
+              min="0"
+              step="0.01"
+              value={valForm.investedAmount}
+              onChange={(e) => setValForm({ ...valForm, investedAmount: e.target.value })}
+              className="w-full px-3 py-2 text-sm glass-input tabular-nums"
+            />
+          </div>
+          <div>
+            <label className="block text-xs text-slate-600 dark:text-slate-300 glass:text-glass-on-surface-variant mb-1">
+              As Of Date
+            </label>
+            <input
+              type="date"
+              value={valForm.asOfDate}
+              onChange={(e) => setValForm({ ...valForm, asOfDate: e.target.value })}
+              className="w-full px-3 py-2 text-sm glass-input"
+            />
+          </div>
+        </form>
+      </ResponsiveSheet>
+
+      {/* CAMS / KFintech CAS PDF Import Modal with 3-step Stepper */}
+      <ResponsiveSheet
+        isOpen={showCasModal}
+        onClose={resetCasModal}
+        title="Import CAMS / KFintech CAS Statement"
+        subtitle="Upload a CAS PDF (including password-protected PDFs) or paste mutual fund valuation text."
+        maxWidthClass="sm:max-w-2xl"
+        footer={
+          <div className="flex flex-wrap justify-end gap-2">
+            <button
+              type="button"
+              onClick={resetCasModal}
+              className="px-4 py-2 text-sm glass-btn-ghost"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              disabled={casBusy}
+              onClick={() => handleRunCas(true)}
+              className="px-4 py-2 text-sm glass-btn-ghost disabled:opacity-40"
+            >
+              {casBusy ? 'Parsing...' : 'Preview Holdings'}
+            </button>
+            <button
+              type="button"
+              disabled={casBusy}
+              onClick={() => handleRunCas(false)}
+              className="px-4 py-2 text-sm font-semibold glass-btn-primary disabled:opacity-40"
+            >
+              Import &amp; Update Net Worth
+            </button>
+          </div>
+        }
+      >
+        <div className="space-y-4">
+          <Stepper
+            steps={CAS_STEPS}
+            activeIndex={casStepIndex}
+            onStepClick={(idx) => {
+              if (idx === 0) setCasPreview(null);
+            }}
+          />
+
+          <div className="glass-subcard p-3 space-y-3">
+            <div className="space-y-1.5">
+              <label
+                htmlFor="cas-pdf-file"
+                className="block text-xs font-medium text-slate-700 dark:text-slate-200 glass:text-glass-on-surface"
+              >
+                Upload CAS PDF
+              </label>
+              <input
+                ref={casFileInputRef}
+                id="cas-pdf-file"
+                type="file"
+                accept=".pdf,application/pdf"
+                onChange={handleCasFileChange}
+                className="block w-full text-xs text-slate-600 dark:text-slate-300 glass:text-glass-on-surface-variant"
+              />
+              {casFile && (
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                  <p className="text-[11px] text-emerald-600 dark:text-emerald-300 glass:text-emerald-300 truncate">
+                    Selected: {casFile.name}
+                    {casExtracted?.pageCount ? ` · ${casExtracted.pageCount} page${casExtracted.pageCount === 1 ? '' : 's'} unlocked` : ''}
+                  </p>
                   <button
                     type="button"
-                    onClick={() => setShowAddAsset(false)}
-                    className="px-4 py-2 text-sm glass-btn-ghost"
+                    onClick={clearCasFile}
+                    className="text-[11px] font-medium text-rose-600 dark:text-rose-400 glass:text-glass-error hover:underline"
                   >
-                    Cancel
+                    Remove file
                   </button>
-                  <button
-                    type="submit"
-                    disabled={savingAsset}
-                    className="px-4 py-2 text-sm glass-btn-primary disabled:opacity-50"
-                  >
-                    {savingAsset ? 'Saving...' : 'Save Asset'}
-                  </button>
-                </div>
-              </form>
-            </div>
-          </div>,
-          document.body
-        )}
-
-      {/* Update Valuation Modal */}
-      {valuingAsset &&
-        createPortal(
-          <div className="fixed inset-0 glass-scrim fade-scrim flex items-center justify-center z-50 p-4">
-            <div className="glass-surface-elevated spring-pop max-w-md w-full p-6">
-              <h2 className="text-xl font-bold text-gray-800 dark:text-white glass:text-white mb-1">
-                Update Valuation
-              </h2>
-              <p className="text-xs text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant mb-4">
-                {valuingAsset.name}
-              </p>
-              <form onSubmit={handleSaveValuation} className="space-y-3">
-                <div>
-                  <label className="block text-xs text-gray-600 dark:text-gray-300 glass:text-glass-on-surface-variant mb-1">
-                    Latest Value (₹)
-                  </label>
-                  <input
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    value={valForm.value}
-                    onChange={(e) => setValForm({ ...valForm, value: e.target.value })}
-                    className="w-full px-3 py-2 text-sm glass-input tabular-nums"
-                    required
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs text-gray-600 dark:text-gray-300 glass:text-glass-on-surface-variant mb-1">
-                    Invested Amount (₹)
-                  </label>
-                  <input
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    value={valForm.investedAmount}
-                    onChange={(e) => setValForm({ ...valForm, investedAmount: e.target.value })}
-                    className="w-full px-3 py-2 text-sm glass-input tabular-nums"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs text-gray-600 dark:text-gray-300 glass:text-glass-on-surface-variant mb-1">
-                    As Of Date
-                  </label>
-                  <input
-                    type="date"
-                    value={valForm.asOfDate}
-                    onChange={(e) => setValForm({ ...valForm, asOfDate: e.target.value })}
-                    className="w-full px-3 py-2 text-sm glass-input"
-                  />
-                </div>
-                <div className="flex justify-end gap-2 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => setValuingAsset(null)}
-                    className="px-4 py-2 text-sm glass-btn-ghost"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={savingVal}
-                    className="px-4 py-2 text-sm glass-btn-primary disabled:opacity-50"
-                  >
-                    {savingVal ? 'Updating...' : 'Save Snapshot'}
-                  </button>
-                </div>
-              </form>
-            </div>
-          </div>,
-          document.body
-        )}
-
-      {/* CAMS / KFintech CAS PDF Import Modal */}
-      {showCasModal &&
-        createPortal(
-          <div className="fixed inset-0 glass-scrim fade-scrim flex items-center justify-center z-50 p-4 overflow-y-auto">
-            <div className="glass-surface-elevated spring-pop max-w-2xl w-full p-6 my-8 space-y-4">
-              <div className="flex items-start justify-between gap-4">
-                <div>
-                  <h2 className="text-xl font-bold text-gray-800 dark:text-white glass:text-white">
-                    Import CAMS / KFintech CAS Statement
-                  </h2>
-                  <p className="text-xs text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant mt-0.5">
-                    Upload a CAMS / KFintech / MFCentral CAS PDF (including password-protected PDFs) or paste the mutual fund valuation text below.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={resetCasModal}
-                  className="text-gray-400 hover:text-gray-700 glass:text-white/60 glass:hover:text-white"
-                >
-                  ✕
-                </button>
-              </div>
-
-              <div className="glass-subcard p-3 space-y-3">
-                <div className="space-y-1.5">
-                  <label
-                    htmlFor="cas-pdf-file"
-                    className="block text-xs font-medium text-gray-700 dark:text-gray-200 glass:text-glass-on-surface"
-                  >
-                    Upload CAS PDF
-                  </label>
-                  <input
-                    ref={casFileInputRef}
-                    id="cas-pdf-file"
-                    type="file"
-                    accept=".pdf,application/pdf"
-                    onChange={handleCasFileChange}
-                    className="block w-full text-xs text-gray-600 dark:text-gray-300 glass:text-glass-on-surface-variant"
-                  />
-                  {casFile && (
-                    <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
-                      <p className="text-[11px] text-emerald-600 dark:text-emerald-300 glass:text-emerald-300 truncate">
-                        Selected: {casFile.name}
-                        {casExtracted?.pageCount ? ` · ${casExtracted.pageCount} page${casExtracted.pageCount === 1 ? '' : 's'} unlocked` : ''}
-                      </p>
-                      <button
-                        type="button"
-                        onClick={clearCasFile}
-                        className="text-[11px] font-medium text-red-600 dark:text-red-400 glass:text-glass-error hover:underline"
-                      >
-                        Remove file
-                      </button>
-                    </div>
-                  )}
-                </div>
-
-                {casFile && (
-                  <div className="space-y-1.5 pt-2 border-t border-gray-200/60 dark:border-gray-700/70 glass:border-white/10">
-                    <label
-                      htmlFor="cas-pdf-password"
-                      className="block text-xs font-medium text-gray-700 dark:text-gray-200 glass:text-glass-on-surface"
-                    >
-                      <span className="inline-flex items-center gap-1.5">
-                        <LockClosedIcon className="h-3.5 w-3.5" />
-                        PDF password (if password-protected)
-                      </span>
-                    </label>
-                    <div className="relative max-w-md">
-                      <input
-                        ref={casPasswordInputRef}
-                        id="cas-pdf-password"
-                        type={showCasPassword ? 'text' : 'password'}
-                        value={casPassword}
-                        onChange={(e) => {
-                          setCasPassword(e.target.value);
-                          setCasExtracted(null);
-                          setCasPreview(null);
-                          if (casPasswordHint) setCasPasswordHint('');
-                        }}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' && !casBusy) {
-                            e.preventDefault();
-                            handleRunCas(true);
-                          }
-                        }}
-                        placeholder="Enter CAS PDF password (e.g. PAN or custom password)"
-                        autoComplete="off"
-                        className="w-full px-3 py-2 pr-10 text-sm glass-input"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowCasPassword((prev) => !prev)}
-                        aria-label={showCasPassword ? 'Hide password' : 'Show password'}
-                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-white glass:text-white/70 glass:hover:text-white"
-                      >
-                        {showCasPassword ? <EyeSlashIcon className="h-4 w-4" /> : <EyeIcon className="h-4 w-4" />}
-                      </button>
-                    </div>
-                    {casPasswordHint ? (
-                      <p className="text-xs text-amber-700 dark:text-amber-300 glass:text-amber-200 font-medium">
-                        {casPasswordHint}
-                      </p>
-                    ) : (
-                      <p className="text-[11px] text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant">
-                        Decrypted locally in your browser — your PDF and password never leave your device.
-                      </p>
-                    )}
-                  </div>
-                )}
-              </div>
-
-              <div>
-                <div className="flex items-center justify-between gap-2 mb-1">
-                  <label className="block text-xs font-medium text-gray-700 dark:text-gray-200 glass:text-glass-on-surface">
-                    Or paste CAS summary text
-                  </label>
-                  {casExtracted?.text && casPreview && (casPreview.holdings || []).length === 0 && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setCasText(casExtracted.text);
-                        setCasFile(null);
-                        setCasExtracted(null);
-                        setCasPreview(null);
-                        if (casFileInputRef.current) casFileInputRef.current.value = '';
-                      }}
-                      className="text-[11px] font-medium text-blue-600 dark:text-blue-400 glass:text-glass-secondary hover:underline"
-                    >
-                      Inspect extracted PDF text
-                    </button>
-                  )}
-                </div>
-                <textarea
-                  rows={5}
-                  placeholder="Folio No: 10293847&#10;HDFC Flexi Cap Fund - Direct Plan - Growth (ISIN: INF179K01UT0)&#10;Closing Unit Balance: 412.560  NAV on 08-Dec-2026: INR 218.45  Cost Value: 65,000.00  Market Value: INR 90,123.73"
-                  value={casText}
-                  onChange={(e) => {
-                    setCasText(e.target.value);
-                    setCasPreview(null);
-                  }}
-                  className="w-full px-3 py-2 text-xs glass-input font-mono"
-                />
-              </div>
-
-              {casPreview && Array.isArray(casPreview.holdings) && casPreview.holdings.length > 0 && (
-                <div className="glass-subcard p-3 space-y-2 max-h-52 overflow-y-auto">
-                  <p className="text-xs font-semibold text-gray-800 dark:text-white glass:text-white">
-                    Preview ({casPreview.holdings.length} schemes · Total{' '}
-                    {formatIndianCurrency(casPreview.summary?.totalCurrentValue || 0)})
-                  </p>
-                  <table className="w-full text-xs">
-                    <thead>
-                      <tr className="text-left text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant">
-                        <th className="py-1">Scheme</th>
-                        <th className="py-1 text-right">Units</th>
-                        <th className="py-1 text-right">Invested</th>
-                        <th className="py-1 text-right">Market Value</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {casPreview.holdings.map((h, idx) => (
-                        <tr key={idx} className="border-t border-gray-200/50 dark:border-gray-700 glass:border-white/10">
-                          <td className="py-1 pr-2">
-                            <p className="font-medium text-gray-800 dark:text-white glass:text-white">{h.name}</p>
-                            <p className="text-[10px] text-gray-500 glass:text-glass-on-surface-variant">
-                              {[h.folioNumber && `Folio ${h.folioNumber}`, h.isin].filter(Boolean).join(' · ')}
-                            </p>
-                          </td>
-                          <td className="py-1 text-right tabular-nums">{h.units ?? '—'}</td>
-                          <td className="py-1 text-right tabular-nums">{formatIndianCurrency(h.investedAmount)}</td>
-                          <td className="py-1 text-right font-semibold tabular-nums">
-                            {formatIndianCurrency(h.currentValue)}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
                 </div>
               )}
-
-              <div className="flex justify-end gap-2 pt-1">
-                <button
-                  type="button"
-                  onClick={resetCasModal}
-                  className="px-4 py-2 text-sm glass-btn-ghost"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  disabled={casBusy}
-                  onClick={() => handleRunCas(true)}
-                  className="px-4 py-2 text-sm glass-btn-ghost disabled:opacity-40"
-                >
-                  {casBusy ? 'Parsing...' : 'Preview Holdings'}
-                </button>
-                <button
-                  type="button"
-                  disabled={casBusy}
-                  onClick={() => handleRunCas(false)}
-                  className="px-4 py-2 text-sm font-semibold glass-btn-primary disabled:opacity-40"
-                >
-                  Import & Update Net Worth
-                </button>
-              </div>
             </div>
-          </div>,
-          document.body
-        )}
+
+            {casFile && (
+              <div className="space-y-1.5 pt-2 border-t border-slate-200/60 dark:border-slate-700/70 glass:border-white/10">
+                <label
+                  htmlFor="cas-pdf-password"
+                  className="block text-xs font-medium text-slate-700 dark:text-slate-200 glass:text-glass-on-surface"
+                >
+                  <span className="inline-flex items-center gap-1.5">
+                    <LockClosedIcon className="h-3.5 w-3.5" />
+                    PDF password (if password-protected)
+                  </span>
+                </label>
+                <div className="relative max-w-md">
+                  <input
+                    ref={casPasswordInputRef}
+                    id="cas-pdf-password"
+                    type={showCasPassword ? 'text' : 'password'}
+                    value={casPassword}
+                    onChange={(e) => {
+                      setCasPassword(e.target.value);
+                      setCasExtracted(null);
+                      setCasPreview(null);
+                      if (casPasswordHint) setCasPasswordHint('');
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && !casBusy) {
+                        e.preventDefault();
+                        handleRunCas(true);
+                      }
+                    }}
+                    placeholder="Enter CAS PDF password (e.g. PAN or custom password)"
+                    autoComplete="off"
+                    className="w-full px-3 py-2 pr-10 text-sm glass-input"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowCasPassword((prev) => !prev)}
+                    aria-label={showCasPassword ? 'Hide password' : 'Show password'}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-white glass:text-white/70 glass:hover:text-white"
+                  >
+                    {showCasPassword ? <EyeSlashIcon className="h-4 w-4" /> : <EyeIcon className="h-4 w-4" />}
+                  </button>
+                </div>
+                {casPasswordHint ? (
+                  <p className="text-xs text-amber-700 dark:text-amber-300 glass:text-amber-200 font-medium">
+                    {casPasswordHint}
+                  </p>
+                ) : (
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 glass:text-glass-on-surface-variant">
+                    Decrypted locally in your browser — your PDF and password never leave your device.
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+
+          <div>
+            <div className="flex items-center justify-between gap-2 mb-1">
+              <label className="block text-xs font-medium text-slate-700 dark:text-slate-200 glass:text-glass-on-surface">
+                Or paste CAS summary text
+              </label>
+              {casExtracted?.text && casPreview && (casPreview.holdings || []).length === 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCasText(casExtracted.text);
+                    setCasFile(null);
+                    setCasExtracted(null);
+                    setCasPreview(null);
+                    if (casFileInputRef.current) casFileInputRef.current.value = '';
+                  }}
+                  className="text-[11px] font-medium text-teal-700 dark:text-sky-400 glass:text-glass-secondary hover:underline"
+                >
+                  Inspect extracted PDF text
+                </button>
+              )}
+            </div>
+            <textarea
+              rows={5}
+              placeholder="Folio No: 10293847&#10;HDFC Flexi Cap Fund - Direct Plan - Growth (ISIN: INF179K01UT0)&#10;Closing Unit Balance: 412.560  NAV on 08-Dec-2026: INR 218.45  Cost Value: 65,000.00  Market Value: INR 90,123.73"
+              value={casText}
+              onChange={(e) => {
+                setCasText(e.target.value);
+                setCasPreview(null);
+              }}
+              className="w-full px-3 py-2 text-xs glass-input font-mono"
+            />
+          </div>
+
+          {casPreview && Array.isArray(casPreview.holdings) && casPreview.holdings.length > 0 && (
+            <div className="glass-subcard p-3 space-y-2 max-h-52 overflow-y-auto">
+              <p className="text-xs font-semibold text-slate-800 dark:text-white glass:text-white">
+                Preview ({casPreview.holdings.length} schemes · Total{' '}
+                {formatIndianCurrency(casPreview.summary?.totalCurrentValue || 0)})
+              </p>
+              <table className="w-full text-xs">
+                <thead>
+                  <tr className="text-left text-slate-500 dark:text-slate-400 glass:text-glass-on-surface-variant">
+                    <th className="py-1">Scheme</th>
+                    <th className="py-1 text-right">Units</th>
+                    <th className="py-1 text-right">Invested</th>
+                    <th className="py-1 text-right">Market Value</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {casPreview.holdings.map((h, idx) => (
+                    <tr key={idx} className="border-t border-slate-200/50 dark:border-slate-700 glass:border-white/10">
+                      <td className="py-1 pr-2">
+                        <p className="font-medium text-slate-800 dark:text-white glass:text-white">{h.name}</p>
+                        <p className="text-[10px] text-slate-500 glass:text-glass-on-surface-variant">
+                          {[h.folioNumber && `Folio ${h.folioNumber}`, h.isin].filter(Boolean).join(' · ')}
+                        </p>
+                      </td>
+                      <td className="py-1 text-right tabular-nums">{h.units ?? '—'}</td>
+                      <td className="py-1 text-right tabular-nums">{formatIndianCurrency(h.investedAmount)}</td>
+                      <td className="py-1 text-right font-semibold tabular-nums">
+                        {formatIndianCurrency(h.currentValue)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      </ResponsiveSheet>
     </div>
   );
 };

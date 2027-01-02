@@ -74,7 +74,7 @@ const NotFound = () => (
 
 function App() {
   const { token, loading } = useAuth();
-  const { isGlass } = useTheme();
+  const { isGlass, darkMode } = useTheme();
   useCardHalo();
 
   if (loading) {
@@ -90,26 +90,63 @@ function App() {
 
   const toastOptions = isGlass
     ? {
+        duration: 3600,
         style: {
           background: 'rgba(15, 23, 42, 0.92)',
           color: '#e2e8f0',
           border: '1px solid rgba(255, 255, 255, 0.16)',
           backdropFilter: 'blur(16px)',
-          borderRadius: '10px',
+          borderRadius: '8px',
+          fontSize: '0.875rem',
           boxShadow: '0 8px 24px -4px rgba(2, 6, 23, 0.42)',
         },
       }
-    : undefined;
+    : darkMode
+      ? {
+          duration: 3600,
+          style: {
+            background: '#1e293b',
+            color: '#f1f5f9',
+            border: '1px solid #334155',
+            borderRadius: '8px',
+            fontSize: '0.875rem',
+            boxShadow: '0 8px 24px -6px rgba(0, 0, 0, 0.45)',
+          },
+        }
+      : {
+          duration: 3600,
+          style: {
+            background: '#ffffff',
+            color: '#0f172a',
+            border: '1px solid #e2e8f0',
+            borderRadius: '8px',
+            fontSize: '0.875rem',
+            boxShadow: '0 8px 24px -6px rgba(15, 23, 42, 0.12)',
+          },
+        };
 
   return (
     <ErrorBoundary>
       <div className="relative min-h-screen bg-slate-50 dark:bg-slate-900 glass:bg-transparent transition-colors duration-200">
         {isGlass && <div className="atmospheric-canvas" aria-hidden="true" />}
         <div className="relative z-10 min-h-screen flex flex-col">
-          <Toaster position="top-right" toastOptions={toastOptions} />
+          {token && (
+            <a href="#main-content" className="skip-to-content">
+              Skip to main content
+            </a>
+          )}
+          <Toaster
+            position="top-right"
+            containerStyle={{ top: 72, bottom: 88 }}
+            toastOptions={toastOptions}
+          />
           <OfflineBanner />
           {token && <Navbar />}
-          <main className={token ? 'container mx-auto px-4 sm:px-6 pt-6 pb-24 lg:pb-12 flex-1' : 'flex-1'}>
+          <main
+            id="main-content"
+            tabIndex={-1}
+            className={token ? 'container mx-auto px-4 sm:px-6 pt-6 pb-24 lg:pb-12 flex-1 focus:outline-none' : 'flex-1 focus:outline-none'}
+          >
             <Suspense fallback={<PageLoader />}>
               <Routes>
                 <Route path="/login" element={!token ? <Login /> : <Navigate to="/" />} />

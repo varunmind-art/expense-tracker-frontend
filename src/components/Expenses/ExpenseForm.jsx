@@ -1,5 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
-import { createPortal } from 'react-dom';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../../api/client';
 import toast from 'react-hot-toast';
@@ -11,6 +10,10 @@ import {
   getSelectedMerchantStatus,
   getMerchantHelperState,
 } from '../../utils/merchantOptions';
+import ResponsiveSheet from '../Common/ResponsiveSheet';
+import SegmentedControl from '../Common/SegmentedControl';
+import SearchableCombobox from '../Common/SearchableCombobox';
+import FilterChip from '../Common/FilterChip';
 
 const buildInitialFormData = (initialData, categories) => {
   if (initialData) {
@@ -53,7 +56,6 @@ const ExpenseFormBody = ({ onClose, onSubmit, initialData, categories, accounts 
   const [formData, setFormData] = useState(() => buildInitialFormData(initialData, categories));
   const isEditing = Boolean(initialData?.id);
 
-  // ⭐ Saved merchant list (loaded independently of tags and goals)
   const [managedMerchants, setManagedMerchants] = useState([]);
   const [inactiveMerchants, setInactiveMerchants] = useState([]);
   const [merchantSource, setMerchantSource] = useState('managed');
@@ -61,8 +63,6 @@ const ExpenseFormBody = ({ onClose, onSubmit, initialData, categories, accounts 
   const [merchantsError, setMerchantsError] = useState(null);
   const [usedMerchantFallback, setUsedMerchantFallback] = useState(false);
   const merchantReqIdRef = useRef(0);
-  const [isAddingNew, setIsAddingNew] = useState(false);
-  const [newMerchantName, setNewMerchantName] = useState('');
 
   const [userTouchedCategory, setUserTouchedCategory] = useState(false);
   const [userTouchedChannel, setUserTouchedChannel] = useState(false);
@@ -136,7 +136,7 @@ const ExpenseFormBody = ({ onClose, onSubmit, initialData, categories, accounts 
     };
   }, []);
 
-  const activeMerchantText = (isAddingNew ? newMerchantName : formData.merchant).trim();
+  const activeMerchantText = formData.merchant.trim();
   const activeNoteText = formData.note.trim();
 
   // Live auto-categorization suggestion when creating a new entry
@@ -242,8 +242,7 @@ const ExpenseFormBody = ({ onClose, onSubmit, initialData, categories, accounts 
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleCategoryChange = (e) => {
-    const newCategoryId = e.target.value;
+  const handleCategoryChange = (newCategoryId) => {
     const cat = categories.find((c) => c.id === newCategoryId);
     setUserTouchedCategory(true);
     setFormData((prev) => ({
@@ -253,27 +252,8 @@ const ExpenseFormBody = ({ onClose, onSubmit, initialData, categories, accounts 
     }));
   };
 
-  // Merchant select handler
-  const handleMerchantSelect = (e) => {
-    const value = e.target.value;
-    if (value === '__NEW__') {
-      setIsAddingNew(true);
-      setNewMerchantName('');
-      setFormData((prev) => ({ ...prev, merchant: '' }));
-    } else {
-      setIsAddingNew(false);
-      setFormData((prev) => ({ ...prev, merchant: value }));
-    }
-  };
-
-  const handleConfirmNewMerchant = () => {
-    const name = newMerchantName.trim();
-    if (!name) {
-      toast.error('Enter a merchant name');
-      return;
-    }
-    setFormData((prev) => ({ ...prev, merchant: name }));
-    setIsAddingNew(false);
+  const handleMerchantChange = (nextMerchant) => {
+    setFormData((prev) => ({ ...prev, merchant: nextMerchant || '' }));
   };
 
   const handleToggleTag = (tagId) => {
@@ -308,11 +288,7 @@ const ExpenseFormBody = ({ onClose, onSubmit, initialData, categories, accounts 
   const handleSubmit = (e) => {
     e.preventDefault();
 
-    // If a new merchant is being typed but not confirmed, use it anyway
-    let finalMerchant = formData.merchant;
-    if (isAddingNew && newMerchantName.trim()) {
-      finalMerchant = newMerchantName.trim();
-    }
+    const finalMerchant = formData.merchant.trim();
 
     if (!formData.amount || parseFloat(formData.amount) <= 0) {
       toast.error('Please enter a valid amount.');
@@ -320,7 +296,7 @@ const ExpenseFormBody = ({ onClose, onSubmit, initialData, categories, accounts 
     }
     // New expenses must state how they were paid. Editing a historical record may
     // keep it Unspecified rather than forcing a backfill.
-    if (!initialData && !formData.paymentChannel) {
+    if (!initialData?.id && !formData.paymentChannel) {
       toast.error('Choose a payment mode');
       return;
     }
@@ -361,52 +337,101 @@ const ExpenseFormBody = ({ onClose, onSubmit, initialData, categories, accounts 
     !isSavings &&
     isLikelyEmiText({ merchant: formData.merchant, note: formData.note });
 
-  const modal = (
-    <div className="fixed inset-0 glass-scrim fade-scrim flex items-center justify-center z-50 p-4 overflow-y-auto">
-      <div className="glass-surface-elevated spring-pop max-w-md w-full p-6 my-8">
-        <h2 className="text-2xl font-bold text-gray-800 dark:text-white glass:text-white mb-4">
-          {initialData?.id ? 'Edit Entry' : isSavings ? 'Add Savings' : 'Add Expense'}
-        </h2>
+  const categoryOptions = useMemo(() => {
+    const expCats = categories
+      .filter((c) => (c.type || 'EXPENSE') === 'EXPENSE')
+      .map((cat) => ({
+        value: cat.id,
+        label: cat.name,
+        prefix: cat.icon,
+        group: 'Expense Categories',
+        keywords: `expense ${cat.name}`,
+      }));
+    const savCats = categories
+      .filter((c) => c.type === 'SAVINGS')
+      .map((cat) => ({
+        value: cat.id,
+        label: cat.name,
+        prefix: cat.icon,
+        group: 'Savings Categories',
+        keywords: `savings ${cat.name}`,
+      }));
+    return [...expCats, ...savCats];
+  }, [categories]);
 
-        {/* Type Toggle */}
-        <div className="flex rounded-lg glass:rounded-xl overflow-hidden border dark:border-gray-600 glass:border-white/20 mb-2">
+  const merchantOptions = useMemo(() => {
+    const base = managedMerchants.map((m) => ({
+      value: m.name,
+      label: m.name,
+    }));
+    if (!merchantStatus.inList && formData.merchant) {
+      base.unshift({
+        value: formData.merchant,
+        label: formData.merchant,
+        badge: merchantsLoading
+          ? undefined
+          : merchantStatus.isInactive
+            ? 'inactive'
+            : 'custom',
+      });
+    }
+    return base;
+  }, [managedMerchants, merchantStatus, formData.merchant, merchantsLoading]);
+
+  const formId = 'expense-entry-form';
+
+  return (
+    <ResponsiveSheet
+      isOpen
+      onClose={onClose}
+      title={initialData?.id ? 'Edit Entry' : isSavings ? 'Log Savings' : 'Add Expense'}
+      subtitle={
+        selectedCategory
+          ? `Category type: ${categoryType === 'SAVINGS' ? 'Savings' : 'Expense'}${
+              typeOverridden ? ' (overridden)' : ''
+            }`
+          : undefined
+      }
+      maxWidthClass="sm:max-w-lg"
+      footer={
+        <div className="flex justify-end gap-3">
           <button
             type="button"
-            onClick={() => setFormData((p) => ({ ...p, type: 'EXPENSE' }))}
-            className={`flex-1 py-2 text-sm font-medium transition ${
-              !isSavings
-                ? 'bg-blue-600 text-white glass:bg-white glass:text-[#2f3131]'
-                : 'bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-600 glass:bg-white/5 glass:text-white/80 glass:hover:bg-white/10'
-            }`}
+            onClick={onClose}
+            className="px-4 py-2 glass-btn-ghost text-sm font-medium"
           >
-            💰 Expense
+            Cancel
           </button>
           <button
-            type="button"
-            onClick={() => setFormData((p) => ({ ...p, type: 'SAVINGS' }))}
-            className={`flex-1 py-2 text-sm font-medium transition ${
+            type="submit"
+            form={formId}
+            disabled={isLoading}
+            className={`px-5 py-2 text-sm font-semibold rounded-lg transition disabled:opacity-50 ${
               isSavings
-                ? 'bg-green-600 text-white glass:bg-emerald-400/90 glass:text-[#06281c]'
-                : 'bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-600 glass:bg-white/5 glass:text-white/80 glass:hover:bg-white/10'
+                ? 'bg-emerald-600 hover:bg-emerald-700 text-white glass:bg-emerald-400 glass:text-slate-950 glass:hover:bg-emerald-300'
+                : 'glass-btn-primary'
             }`}
           >
-            🏦 Savings
+            {isLoading ? 'Saving...' : 'Save'}
           </button>
         </div>
-
-        {selectedCategory && (
-          <p className="text-xs text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant mb-3">
-            Category type:{' '}
-            <span className={categoryType === 'SAVINGS' ? 'text-green-600 dark:text-green-400 glass:text-emerald-300 font-medium' : 'text-blue-600 dark:text-blue-400 glass:text-glass-secondary font-medium'}>
-              {categoryType === 'SAVINGS' ? '🏦 Savings' : '💰 Expense'}
-            </span>
-            {typeOverridden && <span className="ml-2 text-amber-600 dark:text-amber-400 glass:text-amber-300">(overridden)</span>}
-          </p>
-        )}
+      }
+    >
+      <div className="space-y-4">
+        <SegmentedControl
+          fullWidth
+          ariaLabel="Entry type"
+          value={formData.type}
+          onChange={(nextType) => setFormData((p) => ({ ...p, type: nextType }))}
+          options={[
+            { value: 'EXPENSE', label: 'Expense' },
+            { value: 'SAVINGS', label: 'Savings', tone: 'emerald' },
+          ]}
+        />
 
         {showEmiHint && (
-          <div className="mb-3 rounded-xl border border-emerald-300/70 bg-emerald-50/90 dark:bg-emerald-900/25 dark:border-emerald-700/60 glass:bg-emerald-400/15 glass:border-emerald-300/35 px-3 py-2 text-xs text-emerald-900 dark:text-emerald-200 glass:text-emerald-100">
-            🏦 Looks like a Bank EMI — loan repayments belong in{' '}
+          <div className="rounded-lg border border-emerald-300/70 bg-emerald-50/90 dark:bg-emerald-900/25 dark:border-emerald-700/60 glass:bg-emerald-400/15 glass:border-emerald-300/35 px-3 py-2 text-xs text-emerald-900 dark:text-emerald-200 glass:text-emerald-100">
+            Looks like a Bank EMI — loan repayments belong in{' '}
             <Link
               to="/loans"
               onClick={onClose}
@@ -418,120 +443,85 @@ const ExpenseFormBody = ({ onClose, onSubmit, initialData, categories, accounts 
           </div>
         )}
 
-        <form onSubmit={handleSubmit}>
-          <div className="mb-4">
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 glass:text-glass-on-surface mb-2">
-              Amount (₹) {isSavings && <span className="text-green-600 glass:text-emerald-300 text-xs">(savings)</span>}
+        <form id={formId} onSubmit={handleSubmit} className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 glass:text-glass-on-surface mb-1.5">
+                Amount (₹){' '}
+                {isSavings && (
+                  <span className="text-emerald-600 dark:text-emerald-400 glass:text-emerald-300 text-xs">
+                    (savings)
+                  </span>
+                )}
+              </label>
+              <input
+                type="number"
+                name="amount"
+                value={formData.amount}
+                onChange={handleChange}
+                step="0.01"
+                min="0"
+                className="w-full px-3 py-2 text-sm glass-input tabular-nums"
+                required
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 glass:text-glass-on-surface mb-1.5">
+                Date
+              </label>
+              <input
+                type="date"
+                name="date"
+                value={formData.date}
+                onChange={handleChange}
+                className="w-full px-3 py-2 text-sm glass-input tabular-nums"
+                required
+              />
+            </div>
+          </div>
+
+          <div>
+            <label
+              htmlFor="expense-category-combobox"
+              className="block text-sm font-medium text-slate-700 dark:text-slate-300 glass:text-glass-on-surface mb-1.5"
+            >
+              Category
             </label>
-            <input
-              type="number"
-              name="amount"
-              value={formData.amount}
-              onChange={handleChange}
-              step="0.01"
-              min="0"
-              className="w-full px-4 py-2 glass-input tabular-nums"
-              required
-            />
-          </div>
-
-          <div className="mb-4">
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 glass:text-glass-on-surface mb-2">Date</label>
-            <input
-              type="date"
-              name="date"
-              value={formData.date}
-              onChange={handleChange}
-              className="w-full px-4 py-2 glass-input"
-              required
-            />
-          </div>
-
-          <div className="mb-4">
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 glass:text-glass-on-surface mb-2">Category</label>
-            <select
-              name="categoryId"
+            <SearchableCombobox
+              id="expense-category-combobox"
+              ariaLabel="Category"
+              options={categoryOptions}
               value={formData.categoryId}
               onChange={handleCategoryChange}
-              className="w-full px-4 py-2 glass-input"
-              required
-            >
-              <optgroup label="💰 Expense Categories">
-                {categories.filter((c) => (c.type || 'EXPENSE') === 'EXPENSE').map((cat) => (
-                  <option key={cat.id} value={cat.id}>{cat.icon} {cat.name}</option>
-                ))}
-              </optgroup>
-              <optgroup label="🏦 Savings Categories">
-                {categories.filter((c) => c.type === 'SAVINGS').map((cat) => (
-                  <option key={cat.id} value={cat.id}>{cat.icon} {cat.name}</option>
-                ))}
-              </optgroup>
-            </select>
+              placeholder="Type to search categories…"
+              clearable={false}
+            />
           </div>
 
-          {/* ⭐ Merchant: managed dropdown + inline add-new */}
-          <div className="mb-4">
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 glass:text-glass-on-surface mb-2">
-              Merchant / Shop / Website <span className="text-xs text-gray-500 glass:text-glass-on-surface-variant">(optional)</span>
+          <div>
+            <label
+              htmlFor="expense-merchant-combobox"
+              className="block text-sm font-medium text-slate-700 dark:text-slate-300 glass:text-glass-on-surface mb-1.5"
+            >
+              Merchant / Shop / Website{' '}
+              <span className="text-xs font-normal text-slate-500 dark:text-slate-400 glass:text-glass-on-surface-variant">
+                (optional — type to search or add new)
+              </span>
             </label>
-
-            {!isAddingNew ? (
-              <div className="space-y-2">
-                <select
-                  value={formData.merchant}
-                  onChange={handleMerchantSelect}
-                  aria-busy={merchantsLoading}
-                  className="w-full px-4 py-2 glass-input"
-                >
-                  <option value="">
-                    {merchantsLoading ? '— Loading saved merchants… —' : '— No merchant —'}
-                  </option>
-                  {managedMerchants.map((m) => (
-                    <option key={m.id} value={m.name}>{m.name}</option>
-                  ))}
-                  {/* Preserve existing merchant when editing if inactive or not in list */}
-                  {!merchantStatus.inList && formData.merchant && (
-                    <option value={formData.merchant}>
-                      {merchantsLoading
-                        ? formData.merchant
-                        : `${formData.merchant} (${merchantStatus.isInactive ? 'inactive' : 'not in list'})`}
-                    </option>
-                  )}
-                  <option value="__NEW__">+ Add new merchant…</option>
-                </select>
-              </div>
-            ) : (
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  placeholder="e.g., Amazon, Swiggy"
-                  value={newMerchantName}
-                  onChange={(e) => setNewMerchantName(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      e.preventDefault();
-                      handleConfirmNewMerchant();
-                    }
-                  }}
-                  className="flex-1 px-4 py-2 glass-input"
-                  autoFocus
-                />
-                <button
-                  type="button"
-                  onClick={handleConfirmNewMerchant}
-                  className="px-3 py-2 glass-btn-primary text-sm"
-                >
-                  Use
-                </button>
-                <button
-                  type="button"
-                  onClick={() => { setIsAddingNew(false); setNewMerchantName(''); }}
-                  className="px-3 py-2 glass-btn-ghost text-sm"
-                >
-                  Cancel
-                </button>
-              </div>
-            )}
+            <SearchableCombobox
+              id="expense-merchant-combobox"
+              ariaLabel="Merchant"
+              options={merchantOptions}
+              value={formData.merchant}
+              onChange={handleMerchantChange}
+              placeholder={
+                merchantsLoading ? 'Loading saved merchants…' : 'Search or type a new merchant…'
+              }
+              emptyOptionLabel="No merchant"
+              allowCreate
+              createPrefix="Use new merchant"
+            />
 
             <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs tabular-nums">
               <span
@@ -552,7 +542,7 @@ const ExpenseFormBody = ({ onClose, onSubmit, initialData, categories, accounts 
                   <button
                     type="button"
                     onClick={handleRetryMerchants}
-                    className="font-medium text-blue-600 dark:text-blue-400 glass:text-glass-secondary hover:underline"
+                    className="font-medium text-teal-700 dark:text-sky-400 glass:text-sky-300 hover:underline"
                   >
                     Retry
                   </button>
@@ -562,7 +552,7 @@ const ExpenseFormBody = ({ onClose, onSubmit, initialData, categories, accounts 
               <Link
                 to="/merchants"
                 onClick={onClose}
-                className="font-medium text-blue-600 dark:text-blue-400 glass:text-glass-secondary hover:underline"
+                className="font-medium text-teal-700 dark:text-sky-400 glass:text-sky-300 hover:underline"
               >
                 Manage
               </Link>
@@ -570,8 +560,8 @@ const ExpenseFormBody = ({ onClose, onSubmit, initialData, categories, accounts 
 
             {!isEditing && suggestion?.matched && !suggestionDismissed && (
               <div className="mt-2 glass-subcard px-3 py-2 flex items-center justify-between gap-2 text-xs">
-                <span className="text-gray-700 dark:text-gray-200 glass:text-white truncate">
-                  ✨ Auto-matched via{' '}
+                <span className="text-slate-700 dark:text-slate-200 glass:text-white truncate">
+                  Auto-matched via{' '}
                   <strong>
                     {suggestion.matchedBy === 'USER_RULE'
                       ? 'Rule'
@@ -592,7 +582,7 @@ const ExpenseFormBody = ({ onClose, onSubmit, initialData, categories, accounts 
                     <button
                       type="button"
                       onClick={handleApplySuggestion}
-                      className="font-semibold text-blue-600 dark:text-blue-400 glass:text-glass-secondary hover:underline"
+                      className="font-semibold text-teal-700 dark:text-sky-400 glass:text-sky-300 hover:underline"
                     >
                       Apply
                     </button>
@@ -601,7 +591,7 @@ const ExpenseFormBody = ({ onClose, onSubmit, initialData, categories, accounts 
                     type="button"
                     onClick={() => setSuggestionDismissed(true)}
                     aria-label="Dismiss suggestion"
-                    className="text-gray-400 hover:text-gray-700 dark:hover:text-white glass:text-white/60 glass:hover:text-white"
+                    className="text-slate-400 hover:text-slate-700 dark:hover:text-white glass:text-white/60 glass:hover:text-white"
                   >
                     ✕
                   </button>
@@ -610,84 +600,90 @@ const ExpenseFormBody = ({ onClose, onSubmit, initialData, categories, accounts 
             )}
           </div>
 
-          <div className="mb-4">
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 glass:text-glass-on-surface mb-2">Note (optional)</label>
+          <div>
+            <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 glass:text-glass-on-surface mb-1.5">
+              Note (optional)
+            </label>
             <input
               type="text"
               name="note"
               value={formData.note}
               onChange={handleChange}
               placeholder={isSavings ? 'SIP, Emergency fund, etc.' : 'Lunch, Uber, etc.'}
-              className="w-full px-4 py-2 glass-input"
+              className="w-full px-3 py-2 text-sm glass-input"
             />
           </div>
 
-          <div className="mb-4">
-            <div className="flex items-center justify-between mb-2">
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 glass:text-glass-on-surface">
-                Payment Mode {initialData ? '' : <span className="text-red-500 glass:text-glass-error">*</span>}
-              </label>
-              <Link
-                to="/accounts?tab=modes"
-                onClick={onClose}
-                className="text-xs font-medium text-blue-600 dark:text-blue-400 glass:text-glass-secondary hover:underline"
-              >
-                Manage modes
-              </Link>
-            </div>
-            <select
-              name="paymentChannel"
-              value={formData.paymentChannel}
-              onChange={handleChange}
-              required={!initialData}
-              className="w-full px-4 py-2 glass-input"
-            >
-              <option value="">{initialData ? 'Unspecified' : 'Choose a payment mode'}</option>
-              {paymentModes.map((mode) => (
-                <option key={mode.code} value={mode.code}>
-                  {mode.icon ? `${mode.icon} ` : ''}{mode.label}
-                </option>
-              ))}
-              {formData.paymentChannel &&
-                !paymentModes.some(
-                  (m) => m.code.toUpperCase() === formData.paymentChannel.toUpperCase()
-                ) && (
-                  <option value={formData.paymentChannel}>
-                    {getModeDisplay(formData.paymentChannel).label} (archived)
-                  </option>
-                )}
-            </select>
-          </div>
-
-          {accounts.length > 0 && (
-            <div className="mb-4">
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 glass:text-glass-on-surface mb-2">Paid from (optional)</label>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <div className="flex items-center justify-between mb-1.5">
+                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 glass:text-glass-on-surface">
+                  Payment Mode {initialData?.id ? '' : <span className="text-rose-500 glass:text-glass-error">*</span>}
+                </label>
+                <Link
+                  to="/accounts?tab=modes"
+                  onClick={onClose}
+                  className="text-xs font-medium text-teal-700 dark:text-sky-400 glass:text-sky-300 hover:underline"
+                >
+                  Manage
+                </Link>
+              </div>
               <select
-                name="accountId"
-                value={formData.accountId}
+                name="paymentChannel"
+                value={formData.paymentChannel}
                 onChange={handleChange}
-                className="w-full px-4 py-2 glass-input"
+                required={!initialData?.id}
+                className="w-full px-3 py-2 text-sm glass-input"
               >
-                <option value="">Not specified</option>
-                {accounts.map((account) => (
-                  <option key={account.id} value={account.id}>
-                    {account.type === 'CREDIT_CARD' ? 'Card' : 'Bank'} — {account.name}
+                <option value="">{initialData?.id ? 'Unspecified' : 'Choose a mode'}</option>
+                {paymentModes.map((mode) => (
+                  <option key={mode.code} value={mode.code}>
+                    {mode.icon ? `${mode.icon} ` : ''}{mode.label}
                   </option>
                 ))}
+                {formData.paymentChannel &&
+                  !paymentModes.some(
+                    (m) => m.code.toUpperCase() === formData.paymentChannel.toUpperCase()
+                  ) && (
+                    <option value={formData.paymentChannel}>
+                      {getModeDisplay(formData.paymentChannel).label} (archived)
+                    </option>
+                  )}
               </select>
             </div>
-          )}
+
+            {accounts.length > 0 && (
+              <div>
+                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 glass:text-glass-on-surface mb-1.5">
+                  Paid from (optional)
+                </label>
+                <select
+                  name="accountId"
+                  value={formData.accountId}
+                  onChange={handleChange}
+                  className="w-full px-3 py-2 text-sm glass-input"
+                >
+                  <option value="">Not specified</option>
+                  {accounts.map((account) => (
+                    <option key={account.id} value={account.id}>
+                      {account.type === 'CREDIT_CARD' ? 'Card' : 'Bank'} — {account.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+          </div>
 
           {isSavings && goals.length > 0 && (
-            <div className="mb-4">
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 glass:text-glass-on-surface mb-2">
+            <div>
+              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 glass:text-glass-on-surface mb-1.5">
                 Link to Sinking Fund / Goal (optional)
               </label>
               <select
                 name="goalId"
                 value={formData.goalId}
                 onChange={handleChange}
-                className="w-full px-4 py-2 glass-input"
+                className="w-full px-3 py-2 text-sm glass-input"
               >
                 <option value="">Not linked to a goal</option>
                 {goals.map((g) => (
@@ -699,29 +695,26 @@ const ExpenseFormBody = ({ onClose, onSubmit, initialData, categories, accounts 
             </div>
           )}
 
-          <div className="mb-4">
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 glass:text-glass-on-surface mb-2">
-              Tags <span className="text-xs text-gray-500 glass:text-glass-on-surface-variant">(optional)</span>
+          <div>
+            <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 glass:text-glass-on-surface mb-1.5">
+              Tags{' '}
+              <span className="text-xs font-normal text-slate-500 dark:text-slate-400 glass:text-glass-on-surface-variant">
+                (optional)
+              </span>
             </label>
-            <div className="flex flex-wrap gap-1.5 mb-2">
-              {availableTags.map((tag) => {
-                const active = formData.tagIds.includes(tag.id);
-                return (
-                  <button
+            {availableTags.length > 0 && (
+              <div className="flex flex-wrap gap-1.5 mb-2">
+                {availableTags.map((tag) => (
+                  <FilterChip
                     key={tag.id}
-                    type="button"
+                    label={`#${tag.name}`}
+                    active={formData.tagIds.includes(tag.id)}
+                    showCheck
                     onClick={() => handleToggleTag(tag.id)}
-                    className={`px-2.5 py-1 rounded-full text-xs font-medium transition ${
-                      active
-                        ? 'bg-indigo-600 text-white glass:bg-indigo-400/80 glass:text-[#0b1026]'
-                        : 'bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-200 glass:bg-white/10 glass:text-white/80 glass:border glass:border-white/15'
-                    }`}
-                  >
-                    #{tag.name}
-                  </button>
-                );
-              })}
-            </div>
+                  />
+                ))}
+              </div>
+            )}
             <div className="flex gap-2">
               <input
                 type="text"
@@ -746,33 +739,10 @@ const ExpenseFormBody = ({ onClose, onSubmit, initialData, categories, accounts 
               </button>
             </div>
           </div>
-
-          <div className="flex justify-end space-x-3 pt-1">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2 glass-btn-ghost text-sm font-medium"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={isLoading}
-              className={`px-5 py-2 text-sm font-semibold rounded-lg transition disabled:opacity-50 ${
-                isSavings
-                  ? 'bg-green-600 hover:bg-green-700 text-white glass:bg-emerald-400 glass:text-[#06281c] glass:hover:bg-emerald-300 glass:rounded-[0.875rem]'
-                  : 'glass-btn-primary'
-              }`}
-            >
-              {isLoading ? 'Saving...' : 'Save'}
-            </button>
-          </div>
         </form>
       </div>
-    </div>
+    </ResponsiveSheet>
   );
-
-  return typeof document !== 'undefined' ? createPortal(modal, document.body) : modal;
 };
 
 const ExpenseForm = (props) => {

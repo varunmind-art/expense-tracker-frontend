@@ -1,10 +1,20 @@
-import { useState, useEffect } from 'react';
-import { createPortal } from 'react-dom';
+import { useState, useEffect, useMemo } from 'react';
+import {
+  ArrowPathIcon,
+  PencilSquareIcon,
+  TrashIcon,
+} from '@heroicons/react/24/outline';
 import api from '../../api/client';
 import toast from 'react-hot-toast';
 import { formatIndianCurrency } from '../../utils/helpers';
+import { useConfirm } from '../../context/ConfirmContext';
+import KebabMenu from '../Common/KebabMenu';
+import ResponsiveSheet from '../Common/ResponsiveSheet';
+import SearchableCombobox from '../Common/SearchableCombobox';
+import { CardGridSkeleton } from '../Common/Skeleton';
 
 const BudgetManager = () => {
+  const confirm = useConfirm();
   const [budgets, setBudgets] = useState([]);
   const [reimbursablePending, setReimbursablePending] = useState(0);
   const [summaryMonth, setSummaryMonth] = useState('');
@@ -75,24 +85,54 @@ const BudgetManager = () => {
     }
   };
 
-  const handleDelete = async (id) => {
-    if (!window.confirm('Delete this budget?')) return;
+  const handleDelete = async (b) => {
+    const ok = await confirm({
+      title: `Delete ${b.category?.name || 'this'} budget?`,
+      message: 'Your logged expenses remain unchanged; only the spending cap will be removed.',
+      confirmLabel: 'Delete Budget',
+      variant: 'danger',
+    });
+    if (!ok) return;
     try {
-      await api.delete(`/budgets/${id}`);
-      setBudgets((prev) => prev.filter((b) => b.id !== id));
-      toast.success('Deleted');
+      await api.delete(`/budgets/${b.id}`);
+      setBudgets((prev) => prev.filter((item) => item.id !== b.id));
+      toast.success('Budget deleted');
     } catch {
       toast.error('Delete failed');
     }
   };
 
   const handleToggleRollover = async (b) => {
+    const prevValue = Boolean(b.rolloverEnabled);
+    const nextValue = !prevValue;
     try {
       await api.put(`/budgets/${b.id}`, {
-        rolloverEnabled: !b.rolloverEnabled,
+        rolloverEnabled: nextValue,
       });
-      toast.success(!b.rolloverEnabled ? 'Rollover enabled' : 'Rollover disabled');
       setReloadNonce((n) => n + 1);
+      toast(
+        (t) => (
+          <span className="flex items-center gap-3 text-sm">
+            <span>{nextValue ? 'Rollover enabled' : 'Rollover disabled'}</span>
+            <button
+              type="button"
+              onClick={async () => {
+                toast.dismiss(t.id);
+                try {
+                  await api.put(`/budgets/${b.id}`, { rolloverEnabled: prevValue });
+                  setReloadNonce((n) => n + 1);
+                } catch {
+                  toast.error('Could not undo');
+                }
+              }}
+              className="font-semibold text-teal-700 dark:text-sky-400 hover:underline"
+            >
+              Undo
+            </button>
+          </span>
+        ),
+        { duration: 4500 }
+      );
     } catch (error) {
       toast.error(error.response?.data?.error || 'Failed to toggle rollover');
     }
@@ -134,22 +174,29 @@ const BudgetManager = () => {
     }
   };
 
+  const categoryOptions = useMemo(
+    () =>
+      categories.map((c) => ({
+        value: c.id,
+        label: c.name,
+        prefix: c.icon,
+        group: c.type === 'SAVINGS' ? 'Savings' : 'Expenses',
+      })),
+    [categories]
+  );
+
   if (loading) {
-    return (
-      <div className="text-center py-10 text-gray-600 dark:text-gray-300 glass:text-glass-on-surface-variant">
-        Loading...
-      </div>
-    );
+    return <CardGridSkeleton cards={6} titleWidth="w-48" />;
   }
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="page-title text-gray-800 dark:text-white glass:text-white glass-text-shadow">
-            Budgets & Rollover
+          <h1 className="page-title text-slate-900 dark:text-white glass:text-white glass-text-shadow">
+            Budgets &amp; Rollover
           </h1>
-          <p className="text-xs text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant mt-0.5">
+          <p className="text-xs text-slate-500 dark:text-slate-400 glass:text-glass-on-surface-variant mt-0.5">
             Split-aware personal spend tracking{summaryMonth ? ` for ${summaryMonth}` : ''}. Unused monthly rollover carries forward automatically.
           </p>
         </div>
@@ -161,28 +208,24 @@ const BudgetManager = () => {
       </div>
 
       {/* Set New Budget */}
-      <div className="glass-surface p-6">
-        <h2 className="text-lg font-semibold text-gray-800 dark:text-white glass:text-white mb-4">Set New Budget</h2>
-        <form onSubmit={handleCreate} className="flex flex-wrap items-center gap-4">
-          <select
+      <div className="glass-surface p-5 sm:p-6">
+        <h2 className="section-title text-slate-900 dark:text-white glass:text-white mb-4">Set New Budget</h2>
+        <form onSubmit={handleCreate} className="flex flex-wrap items-center gap-3">
+          <SearchableCombobox
+            ariaLabel="Budget category"
+            options={categoryOptions}
             value={newBudget.categoryId}
-            onChange={(e) => setNewBudget({ ...newBudget, categoryId: e.target.value })}
-            className="px-3 py-2 text-sm glass-input flex-1 min-w-[150px]"
-            required
-          >
-            <option value="">Select Category</option>
-            {categories.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.icon} {c.name}
-              </option>
-            ))}
-          </select>
+            onChange={(val) => setNewBudget({ ...newBudget, categoryId: val })}
+            placeholder="Search category…"
+            clearable={false}
+            className="flex-1 min-w-[200px]"
+          />
           <input
             type="number"
             placeholder="Amount (₹)"
             value={newBudget.amount}
             onChange={(e) => setNewBudget({ ...newBudget, amount: e.target.value })}
-            className="px-3 py-2 text-sm glass-input tabular-nums flex-1 min-w-[120px]"
+            className="px-3 py-2 text-sm glass-input tabular-nums flex-1 min-w-[130px]"
             required
           />
           <select
@@ -194,7 +237,7 @@ const BudgetManager = () => {
             <option value="WEEKLY">Weekly</option>
           </select>
           {newBudget.period === 'MONTHLY' && (
-            <label className="inline-flex items-center gap-2 text-sm text-gray-700 dark:text-gray-200 glass:text-glass-on-surface cursor-pointer">
+            <label className="inline-flex items-center gap-2 text-sm text-slate-700 dark:text-slate-200 glass:text-glass-on-surface cursor-pointer">
               <input
                 type="checkbox"
                 checked={newBudget.rolloverEnabled}
@@ -206,21 +249,21 @@ const BudgetManager = () => {
           )}
           <button
             type="submit"
-            className="px-6 py-2 text-sm glass-btn-primary"
+            className="px-5 py-2 text-sm glass-btn-primary"
           >
             Set Budget
           </button>
         </form>
       </div>
 
-      {/* Budgets list */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {budgets.length === 0 ? (
-          <p className="text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant col-span-2 text-center py-10">
-            No budgets set
-          </p>
-        ) : (
-          budgets.map((b) => {
+      {/* Budgets CSS Masonry list */}
+      {budgets.length === 0 ? (
+        <div className="glass-surface p-10 text-center text-sm text-slate-500 dark:text-slate-400 glass:text-glass-on-surface-variant">
+          No budgets set yet. Choose a category above to set your first monthly or weekly cap.
+        </div>
+      ) : (
+        <div className="columns-1 md:columns-2 xl:columns-3 gap-4 space-y-4 stagger-children">
+          {budgets.map((b) => {
             const baseAmount = Number(b.amount || 0);
             const carryIn = Number(b.carryInAmount || 0);
             const effectiveLimit = Number(b.effectiveLimit ?? baseAmount);
@@ -232,73 +275,97 @@ const BudgetManager = () => {
                 : b.status === 'WARNING'
                   ? 'bg-amber-500'
                   : 'bg-emerald-500';
+            const statusLabel =
+              b.status === 'EXCEEDED'
+                ? 'Over budget'
+                : b.status === 'WARNING'
+                  ? 'Near cap'
+                  : 'On track';
 
             return (
               <div
                 key={b.id}
-                className="glass-surface p-4 sm:p-6 space-y-3"
+                className="break-inside-avoid glass-surface p-4 sm:p-5 space-y-3"
               >
                 <div className="flex justify-between items-start gap-2">
-                  <div>
+                  <div className="min-w-0">
                     <p className="font-semibold text-slate-900 dark:text-white glass:text-white flex flex-wrap items-center gap-2">
-                      <span>{b.category?.icon} {b.category?.name}</span>
+                      <span className="truncate">{b.category?.icon} {b.category?.name}</span>
                       {b.rolloverEnabled && b.period === 'MONTHLY' && (
-                        <span className="px-2 py-0.5 rounded-md text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-200 dark:border-emerald-800/50 glass:bg-emerald-400/15 glass:text-emerald-200 glass:border-emerald-300/30">
+                        <span className="px-2 py-0.5 rounded-md text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-200 dark:border-emerald-800/50 glass:bg-emerald-400/15 glass:text-emerald-200 glass:border-emerald-300/30">
                           Rollover
                         </span>
                       )}
                     </p>
-                    <p className="text-xs text-gray-600 dark:text-gray-400 glass:text-glass-on-surface-variant tabular-nums mt-0.5">
+                    <p className="text-xs text-slate-500 dark:text-slate-400 glass:text-glass-on-surface-variant tabular-nums mt-0.5">
                       Base {formatIndianCurrency(baseAmount)} / {b.period.toLowerCase()}
-                      {carryIn > 0 && (
-                        <span className="text-emerald-600 dark:text-emerald-300 glass:text-emerald-300 font-medium">
-                          {' '}· +{formatIndianCurrency(carryIn)} carried in (Limit {formatIndianCurrency(effectiveLimit)})
-                        </span>
-                      )}
                     </p>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    {b.period === 'MONTHLY' && (
-                      <button
-                        type="button"
-                        onClick={() => handleToggleRollover(b)}
-                        className="px-2 py-1 text-[11px] font-medium rounded glass-btn-ghost"
-                        title="Toggle rollover"
-                      >
-                        {b.rolloverEnabled ? 'Disable Rollover' : 'Enable Rollover'}
-                      </button>
+                    {carryIn > 0 && (
+                      <p className="text-xs text-emerald-700 dark:text-emerald-300 glass:text-emerald-300 font-medium tabular-nums mt-1">
+                        +{formatIndianCurrency(carryIn)} carried in · Limit {formatIndianCurrency(effectiveLimit)}
+                      </p>
                     )}
-                    <button
-                      onClick={() => handleOpenEdit(b)}
-                      className="px-2.5 py-1 text-xs font-medium rounded bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-200 hover:bg-blue-200 dark:hover:bg-blue-800 glass:bg-white/10 glass:text-glass-secondary glass:border glass:border-white/20 glass:hover:bg-white/20 glass:rounded-lg transition"
-                    >
-                      Edit
-                    </button>
-                    <button
-                      onClick={() => handleDelete(b.id)}
-                      className="px-2.5 py-1 text-xs font-medium rounded bg-red-100 dark:bg-red-900 text-red-700 dark:text-red-200 hover:bg-red-200 dark:hover:bg-red-800 glass:bg-rose-500/20 glass:text-rose-200 glass:border glass:border-rose-400/30 glass:hover:bg-rose-500/30 glass:rounded-lg transition"
-                    >
-                      Delete
-                    </button>
                   </div>
+                  <KebabMenu
+                    ariaLabel={`Actions for ${b.category?.name || 'budget'}`}
+                    items={[
+                      {
+                        id: 'edit',
+                        label: 'Edit Budget',
+                        icon: PencilSquareIcon,
+                        onClick: () => handleOpenEdit(b),
+                      },
+                      {
+                        id: 'rollover',
+                        label: b.rolloverEnabled ? 'Disable Rollover' : 'Enable Rollover',
+                        icon: ArrowPathIcon,
+                        hidden: b.period !== 'MONTHLY',
+                        onClick: () => handleToggleRollover(b),
+                      },
+                      {
+                        id: 'delete',
+                        label: 'Delete Budget',
+                        icon: TrashIcon,
+                        variant: 'danger',
+                        dividerBefore: true,
+                        onClick: () => handleDelete(b),
+                      },
+                    ]}
+                  />
                 </div>
 
-                <div className="space-y-1">
-                  <div className="h-2 rounded-full bg-gray-200/80 dark:bg-gray-700 glass:bg-white/10 overflow-hidden">
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between text-xs tabular-nums">
+                    <span className="font-semibold text-slate-800 dark:text-slate-100 glass:text-white">
+                      {Math.round(pct)}% used
+                    </span>
+                    <span
+                      className={`font-medium ${
+                        b.status === 'EXCEEDED'
+                          ? 'text-rose-600 dark:text-rose-300'
+                          : b.status === 'WARNING'
+                            ? 'text-amber-700 dark:text-amber-300'
+                            : 'text-emerald-700 dark:text-emerald-300'
+                      }`}
+                    >
+                      {statusLabel}
+                    </span>
+                  </div>
+                  <div className="h-2 rounded-full bg-slate-200/80 dark:bg-slate-700 glass:bg-white/10 overflow-hidden">
                     <div
                       className={`h-full rounded-full transition-all duration-300 ${barColor}`}
                       style={{ width: `${pct}%` }}
                     />
                   </div>
                   <div className="flex justify-between text-xs tabular-nums">
-                    <span className="text-gray-700 dark:text-gray-200 glass:text-white font-medium">
+                    <span className="text-slate-700 dark:text-slate-200 glass:text-white font-medium">
                       Spent {formatIndianCurrency(spent)}
                     </span>
                     <span
                       className={
                         Number(b.overBy || 0) > 0
                           ? 'text-rose-600 dark:text-rose-300 glass:text-rose-300 font-semibold'
-                          : 'text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant'
+                          : 'text-slate-500 dark:text-slate-400 glass:text-glass-on-surface-variant'
                       }
                     >
                       {Number(b.overBy || 0) > 0
@@ -309,107 +376,107 @@ const BudgetManager = () => {
                 </div>
               </div>
             );
-          })
-        )}
-      </div>
+          })}
+        </div>
+      )}
 
-      {/* Edit Modal */}
-      {editingBudget &&
-        createPortal(
-          <div className="fixed inset-0 glass-scrim fade-scrim flex items-center justify-center z-50 p-4">
-            <div className="glass-surface-elevated spring-pop max-w-md w-full p-6">
-              <h2 className="text-2xl font-bold text-gray-800 dark:text-white glass:text-white mb-1">
-                Edit Budget
-              </h2>
-              <p className="text-sm text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant mb-4">
-                {editingBudget.category?.icon} {editingBudget.category?.name}
-              </p>
+      {/* Edit Budget Responsive Sheet */}
+      <ResponsiveSheet
+        isOpen={Boolean(editingBudget)}
+        onClose={() => setEditingBudget(null)}
+        title="Edit Budget"
+        subtitle={
+          editingBudget
+            ? `${editingBudget.category?.icon || ''} ${editingBudget.category?.name || ''}`.trim()
+            : undefined
+        }
+        footer={
+          <div className="flex justify-end gap-3">
+            <button
+              type="button"
+              onClick={() => setEditingBudget(null)}
+              className="px-4 py-2 glass-btn-ghost text-sm font-medium"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              form="edit-budget-form"
+              disabled={saving}
+              className="px-4 py-2 glass-btn-primary text-sm disabled:opacity-50"
+            >
+              {saving ? 'Saving...' : 'Save Changes'}
+            </button>
+          </div>
+        }
+      >
+        <form
+          id="edit-budget-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleSaveEdit();
+          }}
+          className="space-y-4"
+        >
+          <div>
+            <label className="block text-sm text-slate-600 dark:text-slate-400 glass:text-glass-on-surface-variant mb-1">
+              Amount (₹)
+            </label>
+            <input
+              type="number"
+              step="0.01"
+              min="0"
+              value={editData.amount}
+              onChange={(e) => setEditData({ ...editData, amount: e.target.value })}
+              className="w-full px-3 py-2 text-sm glass-input tabular-nums"
+              autoFocus
+              required
+            />
+          </div>
 
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  handleSaveEdit();
-                }}
-              >
-                <div className="mb-4">
-                  <label className="block text-sm text-gray-600 dark:text-gray-400 glass:text-glass-on-surface-variant mb-1">
-                    Amount (₹)
+          <div>
+            <label className="block text-sm text-slate-600 dark:text-slate-400 glass:text-glass-on-surface-variant mb-1">
+              Period
+            </label>
+            <select
+              value={editData.period}
+              onChange={(e) => setEditData({ ...editData, period: e.target.value })}
+              className="w-full px-3 py-2 text-sm glass-input"
+            >
+              <option value="MONTHLY">Monthly</option>
+              <option value="WEEKLY">Weekly</option>
+            </select>
+          </div>
+
+          {editData.period === 'MONTHLY' && (
+            <div className="space-y-3 glass-subcard p-3">
+              <label className="inline-flex items-center gap-2 text-sm text-slate-700 dark:text-slate-200 glass:text-glass-on-surface cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={editData.rolloverEnabled}
+                  onChange={(e) => setEditData({ ...editData, rolloverEnabled: e.target.checked })}
+                />
+                <span>Enable unused balance rollover</span>
+              </label>
+              {editData.rolloverEnabled && (
+                <div>
+                  <label className="block text-xs text-slate-500 dark:text-slate-400 glass:text-glass-on-surface-variant mb-1">
+                    Carry-in Override Balance (₹, 0 = auto from last month)
                   </label>
                   <input
                     type="number"
                     step="0.01"
                     min="0"
-                    value={editData.amount}
-                    onChange={(e) => setEditData({ ...editData, amount: e.target.value })}
-                    className="w-full px-3 py-2 text-sm glass-input tabular-nums"
-                    autoFocus
-                    required
+                    value={editData.rolloverBalance}
+                    onChange={(e) => setEditData({ ...editData, rolloverBalance: e.target.value })}
+                    className="w-full px-3 py-1.5 text-sm glass-input tabular-nums"
                   />
                 </div>
-
-                <div className="mb-4">
-                  <label className="block text-sm text-gray-600 dark:text-gray-400 glass:text-glass-on-surface-variant mb-1">
-                    Period
-                  </label>
-                  <select
-                    value={editData.period}
-                    onChange={(e) => setEditData({ ...editData, period: e.target.value })}
-                    className="w-full px-3 py-2 text-sm glass-input"
-                  >
-                    <option value="MONTHLY">Monthly</option>
-                    <option value="WEEKLY">Weekly</option>
-                  </select>
-                </div>
-
-                {editData.period === 'MONTHLY' && (
-                  <div className="mb-4 space-y-3 glass-subcard p-3">
-                    <label className="inline-flex items-center gap-2 text-sm text-gray-700 dark:text-gray-200 glass:text-glass-on-surface cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={editData.rolloverEnabled}
-                        onChange={(e) => setEditData({ ...editData, rolloverEnabled: e.target.checked })}
-                      />
-                      <span>Enable unused balance rollover</span>
-                    </label>
-                    {editData.rolloverEnabled && (
-                      <div>
-                        <label className="block text-xs text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant mb-1">
-                          Carry-in Override Balance (₹, 0 = auto from last month)
-                        </label>
-                        <input
-                          type="number"
-                          step="0.01"
-                          min="0"
-                          value={editData.rolloverBalance}
-                          onChange={(e) => setEditData({ ...editData, rolloverBalance: e.target.value })}
-                          className="w-full px-3 py-1.5 text-sm glass-input tabular-nums"
-                        />
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                <div className="flex justify-end space-x-3">
-                  <button
-                    type="button"
-                    onClick={() => setEditingBudget(null)}
-                    className="px-4 py-2 glass-btn-ghost text-sm font-medium"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={saving}
-                    className="px-4 py-2 glass-btn-primary text-sm disabled:opacity-50"
-                  >
-                    {saving ? 'Saving...' : 'Save Changes'}
-                  </button>
-                </div>
-              </form>
+              )}
             </div>
-          </div>,
-          document.body
-        )}
+          )}
+        </form>
+      </ResponsiveSheet>
     </div>
   );
 };

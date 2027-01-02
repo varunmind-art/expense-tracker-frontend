@@ -1,20 +1,10 @@
-import { useEffect, useMemo } from 'react';
-import { createPortal } from 'react-dom';
-import { XMarkIcon } from '@heroicons/react/24/outline';
+import { useMemo } from 'react';
 import { formatIndianCurrency } from '../../utils/helpers';
 import { useViewNavigate } from '../../hooks/useViewNavigate';
+import SlideOverDrawer from '../Common/SlideOverDrawer';
 
 const CategoryTransactionsDrawer = ({ categoryName, expenses = [], periodLabel = '', onClose }) => {
   const navigate = useViewNavigate();
-
-  useEffect(() => {
-    if (!categoryName) return undefined;
-    const onKeyDown = (event) => {
-      if (event.key === 'Escape') onClose();
-    };
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, [categoryName, onClose]);
 
   const breakdown = useMemo(() => {
     if (!categoryName) return null;
@@ -57,40 +47,15 @@ const CategoryTransactionsDrawer = ({ categoryName, expenses = [], periodLabel =
     navigate(`/expenses${query}`);
   };
 
-  return createPortal(
-    <div
-      className="fixed inset-0 glass-scrim fade-scrim z-50 flex justify-end"
-      onClick={onClose}
+  return (
+    <SlideOverDrawer
+      isOpen={Boolean(categoryName)}
+      onClose={onClose}
+      title={`${breakdown.icon} ${categoryName}`}
+      subtitle={periodLabel}
+      ariaLabel={`${categoryName} category breakdown`}
     >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label={`${categoryName} category breakdown`}
-        className="glass-drawer spring-drawer-right h-full w-full max-w-md overflow-y-auto"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="sticky top-0 glass-drawer-header z-10 p-4 flex items-center justify-between gap-3">
-          <div className="min-w-0">
-            <h2 className="text-lg font-semibold text-gray-800 dark:text-white glass:text-white glass-text-shadow truncate">
-              {breakdown.icon} {categoryName}
-            </h2>
-            {periodLabel && (
-              <p className="text-xs text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant">
-                {periodLabel}
-              </p>
-            )}
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close category drawer"
-            className="touch-target inline-flex items-center justify-center rounded-full p-1.5 text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-white glass:text-white/80 glass:hover:text-white glass:hover:bg-white/10"
-          >
-            <XMarkIcon className="h-5 w-5" />
-          </button>
-        </div>
-
-        <div className="p-4 space-y-5">
+      <div className="p-4 sm:p-5 space-y-5">
           {/* Summary cards */}
           <div className="grid grid-cols-3 gap-2.5">
             <div className="glass-subcard p-3">
@@ -165,7 +130,7 @@ const CategoryTransactionsDrawer = ({ categoryName, expenses = [], periodLabel =
                 Open in Expenses →
               </button>
             </div>
-            <div className="space-y-2">
+            <div className="stagger-children space-y-2">
               {breakdown.matching.map((exp) => (
                 <div
                   key={exp.id}
@@ -192,9 +157,7 @@ const CategoryTransactionsDrawer = ({ categoryName, expenses = [], periodLabel =
             </div>
           </div>
         </div>
-      </div>
-    </div>,
-    document.body
+    </SlideOverDrawer>
   );
 };
 

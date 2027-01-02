@@ -4,6 +4,8 @@ import api from '../../api/client';
 import toast from 'react-hot-toast';
 import { formatIndianCurrency } from '../../utils/helpers';
 import { BUTTON, CARD, INPUT, LABEL, LOAN_TYPES } from '../../utils/loans';
+import Breadcrumbs from '../Common/Breadcrumbs';
+import { SkeletonBlock } from '../Common/Skeleton';
 
 /** "2026-01-01" for a date input, from anything the API returns. */
 const toInputDate = (value) => {
@@ -156,12 +158,42 @@ const LoanForm = () => {
   };
 
   if (loading) {
-    return <div className="text-center py-10">Loading...</div>;
+    return (
+      <div className="max-w-3xl mx-auto space-y-6">
+        <SkeletonBlock className="h-4 w-44" />
+        <SkeletonBlock className="h-8 w-40" />
+        <div className={`${CARD} space-y-4`}>
+          <SkeletonBlock className="h-10 w-full" />
+          <div className="grid grid-cols-2 gap-4">
+            <SkeletonBlock className="h-10" />
+            <SkeletonBlock className="h-10" />
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <SkeletonBlock className="h-10" />
+            <SkeletonBlock className="h-10" />
+          </div>
+        </div>
+      </div>
+    );
   }
 
   return (
     <div className="max-w-3xl mx-auto">
-      <h1 className="page-title text-gray-800 dark:text-white glass:text-white glass-text-shadow mb-6">
+      <Breadcrumbs
+        items={
+          isEdit
+            ? [
+                { label: 'My Loans', to: '/loans' },
+                { label: form.name || 'Loan', to: `/loans/${id}` },
+                { label: 'Edit' },
+              ]
+            : [
+                { label: 'My Loans', to: '/loans' },
+                { label: 'New Loan' },
+              ]
+        }
+      />
+      <h1 className="page-title text-slate-900 dark:text-white glass:text-white glass-text-shadow mb-6">
         {isEdit ? 'Edit Loan' : 'Add Loan'}
       </h1>
 

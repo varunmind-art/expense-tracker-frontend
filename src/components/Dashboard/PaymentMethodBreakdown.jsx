@@ -1,25 +1,15 @@
-import { useEffect, useMemo, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { useMemo, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { XMarkIcon } from '@heroicons/react/24/outline';
 import { formatIndianCurrency } from '../../utils/helpers';
 import { computePaymentBreakdown } from '../../utils/paymentBreakdown';
 import { useTheme } from '../../context/ThemeContext';
 import { usePaymentModes } from '../../context/PaymentModesContext';
 import { useViewNavigate } from '../../hooks/useViewNavigate';
 import { runViewTransition } from '../../utils/viewTransitions';
+import SlideOverDrawer from '../Common/SlideOverDrawer';
 
 const PaymentMethodDrawer = ({ selected, mode, expenses, periodLabel, onClose }) => {
   const navigate = useViewNavigate();
-
-  useEffect(() => {
-    if (!selected) return undefined;
-    const onKeyDown = (event) => {
-      if (event.key === 'Escape') onClose();
-    };
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, [selected, onClose]);
 
   const details = useMemo(() => {
     if (!selected) return null;
@@ -42,7 +32,7 @@ const PaymentMethodDrawer = ({ selected, mode, expenses, periodLabel, onClose })
     return { matching, topCategories };
   }, [selected, mode, expenses]);
 
-  if (!selected || !details || typeof document === 'undefined') return null;
+  if (!selected || !details) return null;
 
   const canFilterDeepLink = Boolean(selected.rawKey);
   const openInExpenses = () => {
@@ -55,39 +45,15 @@ const PaymentMethodDrawer = ({ selected, mode, expenses, periodLabel, onClose })
     navigate(`/expenses?${param}=${encodeURIComponent(selected.rawKey)}`);
   };
 
-  return createPortal(
-    <div
-      className="fixed inset-0 glass-scrim fade-scrim z-50 flex justify-end"
-      onClick={onClose}
+  return (
+    <SlideOverDrawer
+      isOpen={Boolean(selected)}
+      onClose={onClose}
+      title={`${selected.icon} ${selected.label}`}
+      subtitle={`${selected.sublabel ? `${selected.sublabel} · ` : ''}${periodLabel || 'Selected period'}`}
+      ariaLabel={`${selected.label} payment breakdown`}
     >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label={`${selected.label} payment breakdown`}
-        className="glass-drawer spring-drawer-right h-full w-full max-w-md overflow-y-auto"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="sticky top-0 glass-drawer-header z-10 p-4 flex items-center justify-between gap-3">
-          <div className="min-w-0">
-            <h2 className="text-lg font-semibold text-gray-800 dark:text-white glass:text-white glass-text-shadow truncate">
-              {selected.icon} {selected.label}
-            </h2>
-            <p className="text-xs text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant">
-              {selected.sublabel ? `${selected.sublabel} · ` : ''}
-              {periodLabel || 'Selected period'}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close payment breakdown drawer"
-            className="touch-target inline-flex items-center justify-center rounded-lg p-2 text-slate-500 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-700 glass:text-slate-300 glass:hover:text-white glass:hover:bg-white/10"
-          >
-            <XMarkIcon className="h-5 w-5" />
-          </button>
-        </div>
-
-        <div className="p-4 space-y-5">
+      <div className="p-4 sm:p-5 space-y-5">
           <div className="grid grid-cols-3 gap-2.5">
             <div className="glass-subcard p-3">
               <p className="text-xs text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant">
@@ -162,7 +128,7 @@ const PaymentMethodDrawer = ({ selected, mode, expenses, periodLabel, onClose })
                 {canFilterDeepLink ? 'Open filtered in Expenses →' : 'Open Payment Insights →'}
               </button>
             </div>
-            <div className="space-y-2">
+            <div className="stagger-children space-y-2">
               {details.matching.map((exp) => (
                 <div
                   key={exp.id}
@@ -189,9 +155,7 @@ const PaymentMethodDrawer = ({ selected, mode, expenses, periodLabel, onClose })
             </div>
           </div>
         </div>
-      </div>
-    </div>,
-    document.body
+    </SlideOverDrawer>
   );
 };
 

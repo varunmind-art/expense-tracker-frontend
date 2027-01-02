@@ -3,6 +3,8 @@ import { createPortal } from 'react-dom';
 import api from '../../api/client';
 import toast from 'react-hot-toast';
 import FloatingPopover from '../Common/FloatingPopover';
+import { useConfirm } from '../../context/ConfirmContext';
+import { CardGridSkeleton } from '../Common/Skeleton';
 
 // ─── Color options ─────────────────────────────────────────────
 const COLOR_OPTIONS = [
@@ -281,6 +283,7 @@ const TypeToggle = ({ value, onChange }) => (
 
 // ─── Main Component ─────────────────────────────────────────────
 const CategoryManager = () => {
+  const confirm = useConfirm();
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [newCategory, setNewCategory] = useState({ name: '', icon: '🍎', color: '#FF6B6B', type: 'EXPENSE' });
@@ -342,7 +345,13 @@ const CategoryManager = () => {
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm('Delete this category?')) return;
+    const ok = await confirm({
+      title: 'Delete this category?',
+      message: 'Deleting a category removes it from future selection. Existing entries keep their history.',
+      confirmLabel: 'Delete Category',
+      variant: 'danger',
+    });
+    if (!ok) return;
     try {
       await api.delete(`/categories/${id}`);
       setCategories((prev) => prev.filter((c) => c.id !== id));
@@ -353,11 +362,7 @@ const CategoryManager = () => {
   };
 
   if (loading) {
-    return (
-      <div className="text-center py-10 text-gray-600 dark:text-gray-300 glass:text-glass-on-surface-variant">
-        Loading...
-      </div>
-    );
+    return <CardGridSkeleton cards={6} titleWidth="w-36" />;
   }
 
   return (

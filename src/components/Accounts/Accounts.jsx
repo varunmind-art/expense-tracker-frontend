@@ -8,6 +8,7 @@ import { formatIndianCurrency } from '../../utils/helpers';
 import { runViewTransition } from '../../utils/viewTransitions';
 import ConfirmDialog from '../Common/ConfirmDialog';
 import PaymentModesManager from './PaymentModesManager';
+import { CardGridSkeleton } from '../Common/Skeleton';
 
 /**
  * Payment accounts: tracked spending per funding account, and for a credit card
@@ -282,9 +283,7 @@ const Accounts = () => {
       {activeTab === 'modes' ? (
         <PaymentModesManager />
       ) : loading ? (
-        <div className="text-center py-10 text-gray-600 dark:text-gray-300 glass:text-glass-on-surface-variant">
-          Loading...
-        </div>
+        <CardGridSkeleton cards={4} titleWidth="w-36" />
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="glass-surface p-4 glass:p-5">

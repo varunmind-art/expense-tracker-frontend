@@ -1,6 +1,18 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
-import { createPortal, flushSync } from 'react-dom';
+import { flushSync } from 'react-dom';
 import { useSearchParams } from 'react-router-dom';
+import {
+  AdjustmentsHorizontalIcon,
+  ArrowDownTrayIcon,
+  BanknotesIcon,
+  BuildingLibraryIcon,
+  MagnifyingGlassIcon,
+  PencilSquareIcon,
+  PlusIcon,
+  ScissorsIcon,
+  TrashIcon,
+  CheckCircleIcon,
+} from '@heroicons/react/24/outline';
 import api from '../../api/client';
 import toast from 'react-hot-toast';
 import ExpenseForm from './ExpenseForm';
@@ -8,12 +20,24 @@ import ExpenseTrendChart from './ExpenseTrendChart';
 import PaymentInsights from './PaymentInsights';
 import SplitExpenseModal from './SplitExpenseModal';
 import QuickEntryBar from './QuickEntryBar';
+import { LedgerTableSkeleton } from '../Common/Skeleton';
+import SegmentedControl from '../Common/SegmentedControl';
+import SearchableCombobox from '../Common/SearchableCombobox';
+import SplitButton from '../Common/SplitButton';
+import KebabMenu from '../Common/KebabMenu';
+import FilterChip from '../Common/FilterChip';
+import Breadcrumbs from '../Common/Breadcrumbs';
+import ResponsiveSheet from '../Common/ResponsiveSheet';
+import SlideOverDrawer from '../Common/SlideOverDrawer';
 import { formatIndianCurrency } from '../../utils/helpers';
 import { extractExpenseTags } from '../../utils/phase2';
 import { usePaymentModes } from '../../context/PaymentModesContext';
 import { useAuth } from '../../context/AuthContext';
+import { useConfirm } from '../../context/ConfirmContext';
 import { runViewTransition } from '../../utils/viewTransitions';
+import { openCommandPalette } from '../../utils/quickAddParser';
 import { isLikelyEmiText, suggestLoanForTransaction } from '../../utils/emiDetection';
+import { buildActiveExpenseFilterChips } from '../../utils/uiPrimitives';
 import {
   buildDuplicateChargeKeyFromIds,
   loadDismissedDuplicateKeys,
@@ -31,6 +55,7 @@ import {
 
 const ExpenseList = () => {
   const { user } = useAuth();
+  const confirm = useConfirm();
   const { paymentModes, getModeDisplay } = usePaymentModes();
   const [searchParams, setSearchParams] = useSearchParams();
   const paramMerchant = searchParams.get('merchant') || '';
@@ -81,6 +106,8 @@ const ExpenseList = () => {
   const [movingLoan, setMovingLoan] = useState(false);
   const [view, setView] = useState(paramView === 'insights' ? 'insights' : 'transactions');
   const [filterYear, setFilterYear] = useState('');
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const [inspectedExpense, setInspectedExpense] = useState(null);
 
   if (paramNew !== '1' && paramMerchant !== prevParamMerchant) {
     setPrevParamMerchant(paramMerchant);
@@ -183,11 +210,18 @@ const ExpenseList = () => {
   }, []);
 
   const handleDelete = async (id) => {
-    if (!window.confirm('Delete this entry?')) return;
+    const ok = await confirm({
+      title: 'Delete entry?',
+      message: 'This transaction will be permanently removed from your ledger.',
+      confirmLabel: 'Delete',
+      variant: 'danger',
+    });
+    if (!ok) return;
     try {
       await api.delete(`/expenses/${id}`);
       toast.success('Deleted');
       setExpenses((prev) => prev.filter((e) => e.id !== id));
+      setInspectedExpense((prev) => (prev?.id === id ? null : prev));
     } catch {
       toast.error('Delete failed');
     }
@@ -405,99 +439,168 @@ const ExpenseList = () => {
     setExpenses((prev) =>
       prev.map((item) => (item.id === expenseId ? { ...item, splits: updatedSplits } : item))
     );
+    setInspectedExpense((prev) =>
+      prev?.id === expenseId ? { ...prev, splits: updatedSplits } : prev
+    );
   };
 
+  const categoryFilterOptions = useMemo(
+    () =>
+      categories.map((c) => ({
+        value: c.id,
+        label: c.name,
+        prefix: c.icon,
+        group: c.type === 'SAVINGS' ? 'Savings' : 'Expenses',
+      })),
+    [categories]
+  );
+
+  const merchantFilterOptions = useMemo(
+    () =>
+      merchantList.map((m) => ({
+        value: m.name,
+        label: m.name,
+      })),
+    [merchantList]
+  );
+
+  const activeFilterChips = useMemo(
+    () =>
+      buildActiveExpenseFilterChips({
+        search,
+        categoryId: filterCategory,
+        merchant: filterMerchant,
+        month: filterMonth,
+        year: filterYear,
+        accountId: filterAccount,
+        channel: filterChannel,
+        tagId: filterTag,
+        categories,
+        accounts,
+        tags,
+        monthOptions: MONTH_OPTIONS,
+        getModeDisplay,
+      }),
+    [
+      search,
+      filterCategory,
+      filterMerchant,
+      filterMonth,
+      filterYear,
+      filterAccount,
+      filterChannel,
+      filterTag,
+      categories,
+      accounts,
+      tags,
+      getModeDisplay,
+    ]
+  );
+
+  const removeSingleFilter = (key) => {
+    if (key === 'search') {
+      setSearch('');
+      if (searchParams.has('search')) {
+        const next = new URLSearchParams(searchParams);
+        next.delete('search');
+        setSearchParams(next, { replace: true });
+      }
+    } else if (key === 'categoryId') setFilterCategory('');
+    else if (key === 'merchant') setFilterMerchant('');
+    else if (key === 'month') setFilterMonth('');
+    else if (key === 'year') setFilterYear('');
+    else if (key === 'accountId') setFilterAccount('');
+    else if (key === 'channel') setFilterChannel('');
+    else if (key === 'tagId') setFilterTag('');
+  };
+
+  const deepLinkBreadcrumbLabel = useMemo(() => {
+    if (paramHighlight) return 'Duplicate review';
+    if (paramMerchant) return paramMerchant;
+    if (paramCategory) {
+      const cat = categories.find((c) => c.id === paramCategory);
+      return cat ? cat.name : 'Category';
+    }
+    if (paramAccount) {
+      const acc = accounts.find((a) => a.id === paramAccount);
+      return acc ? acc.name : 'Account';
+    }
+    if (paramChannel) return getModeDisplay(paramChannel)?.label || paramChannel;
+    return '';
+  }, [paramHighlight, paramMerchant, paramCategory, paramAccount, paramChannel, categories, accounts, getModeDisplay]);
+
   if (loading) {
-    return (
-      <div className="text-center py-10 text-gray-600 dark:text-gray-300 glass:text-glass-on-surface-variant">
-        Loading...
-      </div>
-    );
+    return <LedgerTableSkeleton rows={8} />;
   }
 
   // The summary cards follow the combined filters automatically.
   const { total: totalShown, savings: savingsShown } = summarizeTransactions(sorted);
   const filtersActive = hasActiveFilters(activeFilters);
+  const nonSearchFilterCount = activeFilterChips.filter((c) => c.key !== 'search').length;
 
-  return (
-    <div>
-      <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
-        <h1 className="page-title text-slate-900 dark:text-white glass:text-white">
-          Expenses &amp; Savings
-        </h1>
-        <button
-          onClick={() => { setEditingExpense(null); setShowForm(true); }}
-          className="px-4 py-2 text-sm glass-btn-primary touch-target"
-        >
-          + Add Entry
-        </button>
-      </div>
-
-      <QuickEntryBar
-        className="mb-6"
-        onCreated={(created) => setExpenses((prev) => [created, ...prev])}
-        onPrefillEdit={(parsed) => {
-          setEditingExpense(parsed);
-          setShowForm(true);
-        }}
-      />
-
-      <div className="inline-flex glass-tabs mb-4 w-fit gap-1">
-        {[
-          { key: 'ALL', label: 'All', activeCls: 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white glass:bg-white glass:text-slate-900' },
-          { key: 'EXPENSE', label: 'Expenses', activeCls: 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white glass:bg-white glass:text-slate-900' },
-          { key: 'SAVINGS', label: 'Savings', activeCls: 'bg-emerald-600 text-white shadow-sm dark:bg-emerald-600 glass:bg-emerald-400 glass:text-slate-950' },
-        ].map((tab) => (
-          <button
-            key={tab.key}
-            type="button"
-            onClick={() => runViewTransition(() => flushSync(() => setTypeTab(tab.key)))}
-            className={`px-4 py-1.5 rounded-lg text-sm font-medium transition-colors ${
-              typeTab === tab.key
-                ? tab.activeCls
-                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white glass:text-slate-300 glass:hover:text-white'
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
-
-      {/* Filters — strictly aligned responsive grid */}
-      <div className="mb-6 glass-surface p-4 space-y-3">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          <input
-            type="text"
-            placeholder="Search notes, merchant, or category..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="w-full px-3 py-2 text-sm glass-input sm:col-span-2"
-          />
-          <select
+  const renderFilterSelectors = (inSheet = false) => (
+    <div className={inSheet ? 'space-y-4' : 'space-y-3'}>
+      <div className={inSheet ? 'space-y-3' : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3'}>
+        {!inSheet && (
+          <div className="sm:col-span-2 relative">
+            <MagnifyingGlassIcon
+              className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+              aria-hidden="true"
+            />
+            <input
+              type="text"
+              placeholder="Search notes, merchant, or category..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="w-full pl-9 pr-3 py-2 text-sm glass-input"
+            />
+          </div>
+        )}
+        <div>
+          {inSheet && (
+            <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
+              Category
+            </label>
+          )}
+          <SearchableCombobox
+            ariaLabel="Filter by category"
+            options={categoryFilterOptions}
             value={filterCategory}
-            onChange={(e) => setFilterCategory(e.target.value)}
-            aria-label="Filter by category"
-            className="w-full px-3 py-2 text-sm glass-input"
-          >
-            <option value="">All Categories</option>
-            {categories.map((c) => (
-              <option key={c.id} value={c.id}>{c.icon} {c.name}</option>
-            ))}
-          </select>
-          <select
-            value={filterMerchant}
-            onChange={(e) => setFilterMerchant(e.target.value)}
-            aria-label="Filter by merchant"
-            className="w-full px-3 py-2 text-sm glass-input"
-          >
-            <option value="">All Merchants</option>
-            {merchantList.map((m) => (
-              <option key={m.name} value={m.name}>{m.name}</option>
-            ))}
-          </select>
+            onChange={setFilterCategory}
+            placeholder="All Categories"
+            emptyOptionLabel="All Categories"
+          />
         </div>
+        <div>
+          {inSheet && (
+            <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
+              Merchant
+            </label>
+          )}
+          <SearchableCombobox
+            ariaLabel="Filter by merchant"
+            options={merchantFilterOptions}
+            value={filterMerchant}
+            onChange={setFilterMerchant}
+            placeholder="All Merchants"
+            emptyOptionLabel="All Merchants"
+          />
+        </div>
+      </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 items-center">
+      <div
+        className={
+          inSheet
+            ? 'grid grid-cols-2 gap-3'
+            : 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 items-center'
+        }
+      >
+        <div>
+          {inSheet && (
+            <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
+              Month
+            </label>
+          )}
           <select
             value={filterMonth}
             onChange={(e) => setFilterMonth(e.target.value)}
@@ -508,6 +611,13 @@ const ExpenseList = () => {
               <option key={m.value || 'all'} value={m.value}>{m.label}</option>
             ))}
           </select>
+        </div>
+        <div>
+          {inSheet && (
+            <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
+              Year
+            </label>
+          )}
           <select
             value={filterYear}
             onChange={(e) => setFilterYear(e.target.value)}
@@ -519,6 +629,13 @@ const ExpenseList = () => {
               <option key={y} value={String(y)}>{y}</option>
             ))}
           </select>
+        </div>
+        <div>
+          {inSheet && (
+            <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
+              Account
+            </label>
+          )}
           <select
             value={filterAccount}
             onChange={(e) => setFilterAccount(e.target.value)}
@@ -530,6 +647,13 @@ const ExpenseList = () => {
               <option key={a.id} value={a.id}>{a.name}</option>
             ))}
           </select>
+        </div>
+        <div>
+          {inSheet && (
+            <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
+              Payment Mode
+            </label>
+          )}
           <select
             value={filterChannel}
             onChange={(e) => setFilterChannel(e.target.value)}
@@ -551,6 +675,13 @@ const ExpenseList = () => {
                 </option>
               )}
           </select>
+        </div>
+        <div className={inSheet ? 'col-span-2' : ''}>
+          {inSheet && (
+            <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
+              Sort By
+            </label>
+          )}
           <div className="flex items-center gap-2">
             <select
               value={sortBy}
@@ -572,6 +703,8 @@ const ExpenseList = () => {
               {sortOrder === 'asc' ? '↑' : '↓'}
             </button>
           </div>
+        </div>
+        {!inSheet && (
           <div className="flex items-center gap-2">
             <button
               type="button"
@@ -589,54 +722,215 @@ const ExpenseList = () => {
               CSV
             </button>
           </div>
-        </div>
+        )}
+      </div>
 
-        {/* Custom Tags filter chips */}
-        <div className="w-full flex flex-wrap items-center gap-2 pt-3 border-t border-slate-200/80 dark:border-slate-700 glass:border-white/10">
-          <span className="text-xs font-medium text-slate-500 dark:text-slate-400 glass:text-slate-400">
-            Tags:
-          </span>
+      {/* Custom Tags filter chips */}
+      <div
+        className={`w-full pt-3 border-t border-slate-200/80 dark:border-slate-700 glass:border-white/10 ${
+          inSheet ? 'space-y-3' : 'flex flex-wrap items-start gap-2'
+        }`}
+      >
+        <span
+          className={`text-xs font-medium text-slate-500 dark:text-slate-400 glass:text-slate-400 ${
+            inSheet ? 'block' : 'pt-1 shrink-0'
+          }`}
+        >
+          Tags:
+        </span>
+        <div
+          className={
+            inSheet
+              ? 'flex flex-wrap gap-1.5'
+              : 'snap-chip-rail flex-1 min-w-0 items-center'
+          }
+        >
+          <FilterChip
+            label="All"
+            active={!filterTag}
+            onClick={() => setFilterTag('')}
+          />
+          {tags.map((t) => (
+            <FilterChip
+              key={t.id}
+              label={`#${t.name}`}
+              active={filterTag === t.id}
+              showCheck
+              onClick={() => setFilterTag((prev) => (prev === t.id ? '' : t.id))}
+            />
+          ))}
+        </div>
+        <form
+          onSubmit={handleQuickCreateTag}
+          className={`flex items-center gap-2 ${inSheet ? 'w-full' : 'inline-flex ml-auto shrink-0'}`}
+        >
+          <input
+            type="text"
+            placeholder="+ New #tag"
+            value={newTagInput}
+            onChange={(e) => setNewTagInput(e.target.value)}
+            className={`px-2 py-1 text-xs glass-input ${inSheet ? 'flex-1' : 'w-28'}`}
+          />
+          {newTagInput.trim() && (
+            <button type="submit" className="px-2 py-1 text-xs glass-btn-ghost shrink-0">
+              Add
+            </button>
+          )}
+        </form>
+      </div>
+    </div>
+  );
+
+  return (
+    <div>
+      {deepLinkBreadcrumbLabel && (
+        <Breadcrumbs
+          items={[
+            { label: 'Dashboard', to: '/' },
+            {
+              label: 'Expenses',
+              onClick: () => {
+                clearFilters();
+                setSearchParams({}, { replace: true });
+              },
+            },
+            { label: deepLinkBreadcrumbLabel },
+          ]}
+        />
+      )}
+
+      <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
+        <h1 className="page-title text-slate-900 dark:text-white glass:text-white">
+          Expenses &amp; Savings
+        </h1>
+        <SplitButton
+          label="Add Expense"
+          icon={PlusIcon}
+          onClick={() => {
+            setEditingExpense({ type: 'EXPENSE' });
+            setShowForm(true);
+          }}
+          menuAriaLabel="More transaction actions"
+          items={[
+            {
+              id: 'log-savings',
+              label: 'Log Savings',
+              icon: BanknotesIcon,
+              onClick: () => {
+                setEditingExpense({ type: 'SAVINGS' });
+                setShowForm(true);
+              },
+            },
+            {
+              id: 'open-palette',
+              label: 'Quick Command',
+              icon: MagnifyingGlassIcon,
+              shortcut: '⌘K',
+              onClick: () => openCommandPalette(),
+            },
+            {
+              id: 'export-csv',
+              label: 'Export CSV',
+              icon: ArrowDownTrayIcon,
+              dividerBefore: true,
+              onClick: handleExportCSV,
+            },
+          ]}
+        />
+      </div>
+
+      <QuickEntryBar
+        className="mb-6"
+        onCreated={(created) => setExpenses((prev) => [created, ...prev])}
+        onPrefillEdit={(parsed) => {
+          setEditingExpense(parsed);
+          setShowForm(true);
+        }}
+      />
+
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <SegmentedControl
+          ariaLabel="Filter by entry type"
+          value={typeTab}
+          onChange={(nextKey) => runViewTransition(() => flushSync(() => setTypeTab(nextKey)))}
+          options={[
+            { value: 'ALL', label: 'All' },
+            { value: 'EXPENSE', label: 'Expenses' },
+            { value: 'SAVINGS', label: 'Savings', tone: 'emerald' },
+          ]}
+        />
+
+        <SegmentedControl
+          ariaLabel="Ledger view mode"
+          value={view}
+          onChange={(nextView) => runViewTransition(() => flushSync(() => setView(nextView)))}
+          options={[
+            { value: 'transactions', label: 'Transactions' },
+            { value: 'insights', label: 'Payment Insights' },
+          ]}
+        />
+      </div>
+
+      {/* Mobile compact search + Filter Bottom Sheet trigger */}
+      <div className="md:hidden mb-4 glass-surface p-3 flex items-center gap-2">
+        <div className="flex-1 relative min-w-0">
+          <MagnifyingGlassIcon
+            className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+            aria-hidden="true"
+          />
+          <input
+            type="text"
+            placeholder="Search notes, merchant..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="w-full pl-9 pr-3 py-2 text-sm glass-input"
+          />
+        </div>
+        <button
+          type="button"
+          onClick={() => setMobileFiltersOpen(true)}
+          className={`touch-target inline-flex items-center gap-1.5 px-3 py-2 text-sm rounded-lg border font-medium shrink-0 transition-colors ${
+            nonSearchFilterCount > 0
+              ? 'bg-teal-50 text-teal-800 border-teal-200 dark:bg-sky-500/15 dark:text-sky-200 dark:border-sky-400/35 glass:bg-sky-400/15 glass:text-sky-100 glass:border-sky-300/35'
+              : 'glass-btn-ghost'
+          }`}
+        >
+          <AdjustmentsHorizontalIcon className="h-4 w-4" aria-hidden="true" />
+          <span>Filters</span>
+          {nonSearchFilterCount > 0 && (
+            <span className="px-1.5 py-0.5 text-[11px] font-semibold rounded-md bg-teal-600 text-white dark:bg-sky-400 dark:text-slate-950 tabular-nums">
+              {nonSearchFilterCount}
+            </span>
+          )}
+        </button>
+      </div>
+
+      {/* Desktop full filter grid */}
+      <div className="hidden md:block mb-4 glass-surface p-4">
+        {renderFilterSelectors(false)}
+      </div>
+
+      {/* Active filter removable chips bar */}
+      {activeFilterChips.length > 0 && (
+        <div className="mb-4 flex items-center gap-2">
+          <div className="snap-chip-rail flex-1 min-w-0 items-center">
+            {activeFilterChips.map((chip) => (
+              <FilterChip
+                key={chip.key}
+                label={chip.label}
+                onRemove={() => removeSingleFilter(chip.key)}
+              />
+            ))}
+          </div>
           <button
             type="button"
-            onClick={() => setFilterTag('')}
-            className={`px-2 py-1 rounded-md text-xs font-medium transition-colors ${
-              !filterTag
-                ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 glass:bg-white glass:text-slate-900'
-                : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-700 dark:text-slate-300 glass:bg-white/10 glass:text-slate-300'
-            }`}
+            onClick={clearFilters}
+            className="text-xs font-medium text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white glass:text-slate-300 glass:hover:text-white whitespace-nowrap shrink-0 px-2 py-1 rounded-md hover:bg-slate-100 dark:hover:bg-slate-800"
           >
-            All
+            Clear all
           </button>
-          {tags.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => setFilterTag((prev) => (prev === t.id ? '' : t.id))}
-              className={`px-2 py-1 rounded-md text-xs font-medium transition-colors ${
-                filterTag === t.id
-                  ? 'bg-teal-700 text-white dark:bg-sky-500 dark:text-slate-950 glass:bg-sky-400 glass:text-slate-950'
-                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-700/80 dark:text-slate-200 glass:bg-white/10 glass:text-slate-200 glass:hover:bg-white/15'
-              }`}
-            >
-              #{t.name}
-            </button>
-          ))}
-          <form onSubmit={handleQuickCreateTag} className="inline-flex items-center gap-2 ml-auto">
-            <input
-              type="text"
-              placeholder="+ New #tag"
-              value={newTagInput}
-              onChange={(e) => setNewTagInput(e.target.value)}
-              className="px-2 py-1 text-xs glass-input w-28"
-            />
-            {newTagInput.trim() && (
-              <button type="submit" className="px-2 py-1 text-xs glass-btn-ghost">
-                Add
-              </button>
-            )}
-          </form>
         </div>
-      </div>
+      )}
 
       {/* Responsive summary strip — zero overflow at 768px tablet or 390px phone */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
@@ -652,26 +946,6 @@ const ExpenseList = () => {
           <span className="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400 glass:text-slate-400">Savings</span>
           <span className="text-base sm:text-lg font-semibold text-emerald-700 dark:text-emerald-400 glass:text-emerald-300 tabular-nums">{formatIndianCurrency(savingsShown)}</span>
         </div>
-      </div>
-
-      <div className="inline-flex glass-tabs mb-6 gap-1">
-        {[
-          ['transactions', 'Transactions'],
-          ['insights', 'Payment Insights'],
-        ].map(([key, label]) => (
-          <button
-            key={key}
-            type="button"
-            onClick={() => runViewTransition(() => flushSync(() => setView(key)))}
-            className={`px-4 py-1.5 rounded-lg text-sm font-medium transition-colors ${
-              view === key
-                ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white glass:bg-white glass:text-slate-900'
-                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white glass:text-slate-300 glass:hover:text-white'
-            }`}
-          >
-            {label}
-          </button>
-        ))}
       </div>
 
       {view === 'insights' ? (
@@ -739,25 +1013,25 @@ const ExpenseList = () => {
       )}
 
       <div className="glass-surface-dense cv-auto overflow-hidden">
-        <div className="overflow-x-auto">
+        <div className="overflow-auto max-h-[70vh]">
           <table className="w-full">
-            <thead className="glass-table-head">
+            <thead className="glass-table-head sticky-table-head">
               <tr>
-                <th className="px-4 py-3 text-left text-sm font-semibold text-gray-700 dark:text-gray-300 glass:text-glass-on-surface-variant">Date</th>
-                <th className="px-4 py-3 text-left text-sm font-semibold text-gray-700 dark:text-gray-300 glass:text-glass-on-surface-variant">Type</th>
-                <th className="px-4 py-3 text-left text-sm font-semibold text-gray-700 dark:text-gray-300 glass:text-glass-on-surface-variant">Category</th>
-                <th className="px-4 py-3 text-left text-sm font-semibold text-gray-700 dark:text-gray-300 glass:text-glass-on-surface-variant">Merchant</th>
-                <th className="px-4 py-3 text-left text-sm font-semibold text-gray-700 dark:text-gray-300 glass:text-glass-on-surface-variant">Paid with</th>
-                <th className="px-4 py-3 text-left text-sm font-semibold text-gray-700 dark:text-gray-300 glass:text-glass-on-surface-variant">Note</th>
-                <th className="px-4 py-3 text-right text-sm font-semibold text-gray-700 dark:text-gray-300 glass:text-glass-on-surface-variant">Amount</th>
-                <th className="px-4 py-3 text-center text-sm font-semibold text-gray-700 dark:text-gray-300 glass:text-glass-on-surface-variant">Actions</th>
+                <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400 glass:text-slate-400">Date</th>
+                <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400 glass:text-slate-400">Type</th>
+                <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400 glass:text-slate-400">Category</th>
+                <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400 glass:text-slate-400">Merchant</th>
+                <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400 glass:text-slate-400">Paid with</th>
+                <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400 glass:text-slate-400">Note</th>
+                <th className="px-4 py-3 text-right text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400 glass:text-slate-400">Amount</th>
+                <th className="px-4 py-3 text-right text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400 glass:text-slate-400">Actions</th>
               </tr>
             </thead>
             <tbody className="glass-table-body">
               {sorted.length === 0 ? (
                 <tr>
-                  <td colSpan="8" className="px-4 py-8 text-center text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant">
-                    No entries found
+                  <td colSpan="8" className="px-4 py-10 text-center text-sm text-slate-500 dark:text-slate-400 glass:text-glass-on-surface-variant">
+                    No entries match the current filters.
                   </td>
                 </tr>
               ) : (
@@ -769,10 +1043,11 @@ const ExpenseList = () => {
                     <tr
                       key={e.id}
                       data-expense-id={e.id}
+                      onClick={() => setInspectedExpense(e)}
                       className={
                         isHighlighted
-                          ? 'expense-row-highlighted transition'
-                          : 'hover:bg-gray-50 dark:hover:bg-gray-700 transition'
+                          ? 'expense-row-highlighted cursor-pointer transition'
+                          : 'hover:bg-slate-50 dark:hover:bg-slate-700/50 cursor-pointer transition'
                       }
                     >
                       <td className="px-4 py-3 text-sm text-gray-700 dark:text-gray-300 glass:text-glass-on-surface tabular-nums whitespace-nowrap">
@@ -903,47 +1178,57 @@ const ExpenseList = () => {
                       }`}>
                         {formatIndianCurrency(amount)}
                       </td>
-                      <td className="px-4 py-3 text-center whitespace-nowrap">
-                        <div className="inline-flex items-center gap-3">
-                          {isHighlighted && inspectedPairKey && (
-                            <button
-                              type="button"
-                              onClick={handleDismissInspectedDuplicate}
-                              title="Mark pair as genuine and dismiss duplicate alert"
-                              className="text-amber-700 dark:text-amber-300 glass:text-amber-200 font-medium hover:underline text-sm"
-                            >
-                              Dismiss
-                            </button>
-                          )}
-                          {!isSav && loans.length > 0 && (
-                            <button
-                              type="button"
-                              onClick={() => openMoveToLoan(e)}
-                              className="text-teal-700 dark:text-teal-300 glass:text-emerald-300 hover:underline text-xs font-medium"
-                            >
-                              To Loan
-                            </button>
-                          )}
-                          {!isSav && (
-                            <button
-                              onClick={() => setSplittingExpense(e)}
-                              className="text-slate-600 dark:text-slate-300 glass:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:underline text-xs font-medium"
-                            >
-                              {Array.isArray(e.splits) && e.splits.length > 0 ? 'Splits' : 'Split'}
-                            </button>
-                          )}
+                      <td className="px-4 py-3 text-right whitespace-nowrap" onClick={(ev) => ev.stopPropagation()}>
+                        <div className="inline-flex items-center justify-end gap-1">
                           <button
-                            onClick={() => { setEditingExpense(e); setShowForm(true); }}
-                            className="text-slate-700 dark:text-sky-300 glass:text-sky-300 hover:text-slate-900 hover:underline text-xs font-medium"
+                            type="button"
+                            onClick={() => {
+                              setEditingExpense(e);
+                              setShowForm(true);
+                            }}
+                            aria-label={`Edit ${e.merchant || e.category?.name || 'entry'}`}
+                            title="Edit entry"
+                            className="touch-target inline-flex items-center justify-center rounded-lg p-1.5 text-slate-500 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-700/70 glass:text-slate-300 glass:hover:text-white glass:hover:bg-white/10 transition-colors"
                           >
-                            Edit
+                            <PencilSquareIcon className="h-4 w-4" aria-hidden="true" />
                           </button>
-                          <button
-                            onClick={() => handleDelete(e.id)}
-                            className="text-rose-600 dark:text-rose-400 glass:text-rose-300 hover:underline text-xs font-medium"
-                          >
-                            Delete
-                          </button>
+                          <KebabMenu
+                            ariaLabel={`Actions for ${e.merchant || e.category?.name || 'entry'}`}
+                            items={[
+                              {
+                                id: 'dismiss-dup',
+                                label: 'Dismiss Duplicate',
+                                icon: CheckCircleIcon,
+                                hidden: !(isHighlighted && inspectedPairKey),
+                                onClick: () => handleDismissInspectedDuplicate(),
+                              },
+                              {
+                                id: 'split',
+                                label:
+                                  Array.isArray(e.splits) && e.splits.length > 0
+                                    ? 'Manage Splits'
+                                    : 'Split Expense',
+                                icon: ScissorsIcon,
+                                hidden: isSav,
+                                onClick: () => setSplittingExpense(e),
+                              },
+                              {
+                                id: 'move-to-loan',
+                                label: 'Move To Loan',
+                                icon: BuildingLibraryIcon,
+                                hidden: isSav || loans.length === 0,
+                                onClick: () => openMoveToLoan(e),
+                              },
+                              {
+                                id: 'delete',
+                                label: 'Delete',
+                                icon: TrashIcon,
+                                variant: 'danger',
+                                dividerBefore: true,
+                                onClick: () => handleDelete(e.id),
+                              },
+                            ]}
+                          />
                         </div>
                       </td>
                     </tr>
@@ -968,6 +1253,212 @@ const ExpenseList = () => {
         isLoading={submitting}
       />
 
+      {/* Mobile Filter Bottom Sheet */}
+      <ResponsiveSheet
+        isOpen={mobileFiltersOpen}
+        onClose={() => setMobileFiltersOpen(false)}
+        title="Filter Ledger"
+        subtitle={`${sorted.length} matching ${sorted.length === 1 ? 'entry' : 'entries'}`}
+        footer={
+          <div className="flex items-center justify-between gap-3">
+            <button
+              type="button"
+              onClick={clearFilters}
+              disabled={!filtersActive}
+              className="px-4 py-2 text-sm glass-btn-ghost disabled:opacity-40"
+            >
+              Reset all
+            </button>
+            <button
+              type="button"
+              onClick={() => setMobileFiltersOpen(false)}
+              className="px-5 py-2 text-sm glass-btn-primary"
+            >
+              Show {sorted.length} {sorted.length === 1 ? 'entry' : 'entries'}
+            </button>
+          </div>
+        }
+      >
+        {renderFilterSelectors(true)}
+      </ResponsiveSheet>
+
+      {/* Transaction Quick-Detail Slide-Over Drawer */}
+      {(() => {
+        const exp = inspectedExpense;
+        if (!exp) return null;
+        const expAmount = parseFloat(exp.amount || 0);
+        const expIsSav = (exp.type || 'EXPENSE') === 'SAVINGS';
+        const expAccount = accounts.find((a) => a.id === exp.accountId);
+        const expChannel = exp.paymentChannel ? getModeDisplay(exp.paymentChannel) : null;
+        const expTags = extractExpenseTags(exp);
+        return (
+          <SlideOverDrawer
+            isOpen={Boolean(exp)}
+            onClose={() => setInspectedExpense(null)}
+            title={exp.merchant || exp.category?.name || (expIsSav ? 'Savings Entry' : 'Expense Entry')}
+            subtitle={new Date(exp.date).toLocaleDateString('en-IN', {
+              weekday: 'short',
+              day: '2-digit',
+              month: 'short',
+              year: 'numeric',
+            })}
+            ariaLabel="Transaction details"
+          >
+            <div className="p-4 sm:p-5 space-y-5">
+              <div className="glass-subcard p-4 flex items-baseline justify-between gap-3">
+                <span className="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  {expIsSav ? 'Savings Logged' : 'Amount Spent'}
+                </span>
+                <span
+                  className={`kpi-hero ${
+                    expIsSav
+                      ? 'text-emerald-700 dark:text-emerald-400 glass:text-emerald-300'
+                      : 'text-slate-900 dark:text-white glass:text-white'
+                  }`}
+                >
+                  {formatIndianCurrency(expAmount)}
+                </span>
+              </div>
+
+              <dl className="divide-y divide-slate-200/80 dark:divide-slate-700/80 glass:divide-white/10 text-sm">
+                <div className="py-2.5 flex justify-between gap-4">
+                  <dt className="text-slate-500 dark:text-slate-400">Category</dt>
+                  <dd className="font-medium text-slate-900 dark:text-white text-right">
+                    {exp.category?.icon} {exp.category?.name || 'Uncategorized'}
+                  </dd>
+                </div>
+                <div className="py-2.5 flex justify-between gap-4">
+                  <dt className="text-slate-500 dark:text-slate-400">Merchant</dt>
+                  <dd className="font-medium text-slate-900 dark:text-white text-right">
+                    {exp.merchant || '—'}
+                  </dd>
+                </div>
+                <div className="py-2.5 flex justify-between gap-4">
+                  <dt className="text-slate-500 dark:text-slate-400">Payment Mode</dt>
+                  <dd className="font-medium text-slate-900 dark:text-white text-right">
+                    {expChannel ? `${expChannel.icon ? `${expChannel.icon} ` : ''}${expChannel.label}` : '—'}
+                  </dd>
+                </div>
+                <div className="py-2.5 flex justify-between gap-4">
+                  <dt className="text-slate-500 dark:text-slate-400">Account</dt>
+                  <dd className="font-medium text-slate-900 dark:text-white text-right">
+                    {expAccount ? expAccount.name : '—'}
+                  </dd>
+                </div>
+                {exp.note && (
+                  <div className="py-2.5 flex justify-between gap-4">
+                    <dt className="text-slate-500 dark:text-slate-400 shrink-0">Note</dt>
+                    <dd className="text-slate-800 dark:text-slate-200 text-right">{exp.note}</dd>
+                  </div>
+                )}
+                {exp.goal && (
+                  <div className="py-2.5 flex justify-between gap-4">
+                    <dt className="text-slate-500 dark:text-slate-400">Linked Goal</dt>
+                    <dd className="font-medium text-emerald-700 dark:text-emerald-300 text-right">
+                      {exp.goal.icon || '🎯'} {exp.goal.name}
+                    </dd>
+                  </div>
+                )}
+              </dl>
+
+              {expTags.length > 0 && (
+                <div>
+                  <p className="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
+                    Tags
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {expTags.map((tag) => (
+                      <FilterChip
+                        key={tag.id}
+                        label={`#${tag.name}`}
+                        active={filterTag === tag.id}
+                        onClick={() => {
+                          setFilterTag(tag.id);
+                          setInspectedExpense(null);
+                        }}
+                      />
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {Array.isArray(exp.splits) && exp.splits.length > 0 && (
+                <div>
+                  <p className="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
+                    Splits ({exp.splits.length})
+                  </p>
+                  <div className="space-y-1.5">
+                    {exp.splits.map((s) => (
+                      <div
+                        key={s.id}
+                        className="glass-subcard px-3 py-2 flex items-center justify-between text-xs"
+                      >
+                        <span className="font-medium text-slate-800 dark:text-slate-200">
+                          {s.label || s.category?.name || 'Split'}
+                          {s.isReimbursable ? (s.isSettled ? ' · Settled' : ' · Owed') : ''}
+                        </span>
+                        <span className="font-semibold tabular-nums text-slate-900 dark:text-white">
+                          {formatIndianCurrency(s.amount)}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div className="pt-3 border-t border-slate-200/80 dark:border-slate-700 glass:border-white/10 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setInspectedExpense(null);
+                    setEditingExpense(exp);
+                    setShowForm(true);
+                  }}
+                  className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2 text-sm glass-btn-primary"
+                >
+                  <PencilSquareIcon className="h-4 w-4" aria-hidden="true" />
+                  <span>Edit</span>
+                </button>
+                {!expIsSav && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setInspectedExpense(null);
+                      setSplittingExpense(exp);
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 text-sm glass-btn-ghost"
+                  >
+                    <ScissorsIcon className="h-4 w-4" aria-hidden="true" />
+                    <span>Split</span>
+                  </button>
+                )}
+                {!expIsSav && loans.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setInspectedExpense(null);
+                      openMoveToLoan(exp);
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 text-sm glass-btn-ghost"
+                  >
+                    <BuildingLibraryIcon className="h-4 w-4" aria-hidden="true" />
+                    <span>To Loan</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => handleDelete(exp.id)}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 text-sm rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 dark:border-rose-800/60 dark:text-rose-400 dark:hover:bg-rose-950/40 glass:border-rose-400/30 glass:text-rose-300 glass:hover:bg-rose-500/15 font-medium"
+                >
+                  <TrashIcon className="h-4 w-4" aria-hidden="true" />
+                  <span>Delete</span>
+                </button>
+              </div>
+            </div>
+          </SlideOverDrawer>
+        );
+      })()}
+
       <SplitExpenseModal
         expense={splittingExpense}
         categories={categories}
@@ -975,77 +1466,84 @@ const ExpenseList = () => {
         onSaved={handleSplitsSaved}
       />
 
-      {movingToLoanExpense &&
-        createPortal(
-          <div className="fixed inset-0 glass-scrim fade-scrim flex items-center justify-center z-50 p-4">
-            <div className="glass-surface-elevated spring-pop max-w-md w-full p-6">
-              <h2 className="text-xl font-bold text-gray-800 dark:text-white glass:text-white mb-2">
-                Move EMI to Loans
-              </h2>
-              <p className="text-xs text-gray-500 dark:text-gray-400 glass:text-glass-on-surface-variant mb-4">
-                Records{' '}
-                <span className="font-semibold text-gray-800 dark:text-white glass:text-white tabular-nums">
-                  {formatIndianCurrency(movingToLoanExpense.amount)}
-                </span>{' '}
-                {movingToLoanExpense.merchant ? `(${movingToLoanExpense.merchant}) ` : ''}
-                as a confirmed payment on the selected Loan and removes this Expense entry so it is never double-counted.
-              </p>
-              <form onSubmit={handleConfirmMoveToLoan} className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 glass:text-glass-on-surface mb-1">
-                    Loan
-                  </label>
-                  <select
-                    value={moveLoanId}
-                    onChange={(e) => setMoveLoanId(e.target.value)}
-                    className="w-full px-3 py-2 text-sm glass-input"
-                    required
-                  >
-                    <option value="">Select Loan</option>
-                    {loans.map((loan) => (
-                      <option key={loan.id} value={loan.id}>
-                        🏦 {loan.name}
-                        {loan.emiAmount ? ` (EMI ₹${Number(loan.emiAmount).toLocaleString('en-IN')})` : ''}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 glass:text-glass-on-surface mb-1">
-                    Payment Type
-                  </label>
-                  <select
-                    value={moveLoanKind}
-                    onChange={(e) => setMoveLoanKind(e.target.value)}
-                    className="w-full px-3 py-2 text-sm glass-input"
-                  >
-                    <option value="EMI">Scheduled EMI</option>
-                    <option value="PREPAYMENT">Prepayment</option>
-                    <option value="PART_PAYMENT">Part Payment</option>
-                  </select>
-                </div>
-                <div className="flex justify-end gap-3 pt-1">
-                  <button
-                    type="button"
-                    disabled={movingLoan}
-                    onClick={() => setMovingToLoanExpense(null)}
-                    className="px-4 py-2 glass-btn-ghost text-sm font-medium"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={movingLoan || !moveLoanId}
-                    className="px-4 py-2 glass-btn-primary text-sm disabled:opacity-50"
-                  >
-                    {movingLoan ? 'Moving...' : 'Move to Loans'}
-                  </button>
-                </div>
-              </form>
+      <ResponsiveSheet
+        isOpen={Boolean(movingToLoanExpense)}
+        onClose={() => !movingLoan && setMovingToLoanExpense(null)}
+        title="Move EMI to Loans"
+        subtitle={
+          movingToLoanExpense
+            ? `${formatIndianCurrency(movingToLoanExpense.amount)}${
+                movingToLoanExpense.merchant ? ` · ${movingToLoanExpense.merchant}` : ''
+              }`
+            : undefined
+        }
+        footer={
+          <div className="flex justify-end gap-3">
+            <button
+              type="button"
+              disabled={movingLoan}
+              onClick={() => setMovingToLoanExpense(null)}
+              className="px-4 py-2 glass-btn-ghost text-sm font-medium"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              form="move-to-loan-form"
+              disabled={movingLoan || !moveLoanId}
+              className="px-4 py-2 glass-btn-primary text-sm disabled:opacity-50"
+            >
+              {movingLoan ? 'Moving...' : 'Move to Loans'}
+            </button>
+          </div>
+        }
+      >
+        {movingToLoanExpense && (
+          <form id="move-to-loan-form" onSubmit={handleConfirmMoveToLoan} className="space-y-4">
+            <p className="text-xs text-slate-500 dark:text-slate-400 glass:text-glass-on-surface-variant">
+              Records{' '}
+              <span className="font-semibold text-slate-800 dark:text-white glass:text-white tabular-nums">
+                {formatIndianCurrency(movingToLoanExpense.amount)}
+              </span>{' '}
+              as a confirmed payment on the selected Loan and removes this Expense entry so it is
+              never double-counted.
+            </p>
+            <div>
+              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 glass:text-glass-on-surface mb-1">
+                Loan
+              </label>
+              <select
+                value={moveLoanId}
+                onChange={(e) => setMoveLoanId(e.target.value)}
+                className="w-full px-3 py-2 text-sm glass-input"
+                required
+              >
+                <option value="">Select Loan</option>
+                {loans.map((loan) => (
+                  <option key={loan.id} value={loan.id}>
+                    {loan.name}
+                    {loan.emiAmount ? ` (EMI ₹${Number(loan.emiAmount).toLocaleString('en-IN')})` : ''}
+                  </option>
+                ))}
+              </select>
             </div>
-          </div>,
-          document.body
+            <div>
+              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 glass:text-glass-on-surface mb-1">
+                Payment Type
+              </label>
+              <select
+                value={moveLoanKind}
+                onChange={(e) => setMoveLoanKind(e.target.value)}
+                className="w-full px-3 py-2 text-sm glass-input"
+              >
+                <option value="EMI">Scheduled EMI</option>
+                <option value="PREPAYMENT">Prepayment</option>
+                <option value="PART_PAYMENT">Part Payment</option>
+              </select>
+            </div>
+          </form>
         )}
+      </ResponsiveSheet>
     </div>
   );
 };
